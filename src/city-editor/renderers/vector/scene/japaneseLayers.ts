@@ -9,6 +9,7 @@ import {
 } from "@/city3d/three/japaneseTownMeshes";
 import type { RackPlace } from "@/city3d/three/paddyPlan";
 import { GATE_ROLE } from "../earthBanks";
+import { PRIVY_ROLE } from "../privies";
 import type { VectorRenderData } from "../renderDataTypes";
 import type { MassingHouse } from "./sceneBuildings";
 import { RELIEF_LIFT_METERS, type SceneContext, type VectorSceneLayer } from "./sceneContext";
@@ -48,15 +49,16 @@ export function addJapaneseWells(ctx: SceneContext, wells: NonNullable<VectorRen
   });
 }
 
-/** The plans of a capital's walls, fences and gates, and of the hedges and banks round plots, which their models stand for
- * (`capitalWalls`, `plotEnclosures`). */
+/** The plans of a capital's walls, fences and gates, of the hedges and banks round plots, and of the
+ * privies in them, which their models stand for (`capitalWalls`, `plotEnclosures`, `cellPrivies`). */
 export const STREET_WALL_ROLES: ReadonlySet<string> = new Set([
   "street-wall",
   "street-gate",
   GATE_ROLE,
   "plot-fence",
   "plot-hedge",
-  "plot-earth-wall"
+  "plot-earth-wall",
+  PRIVY_ROLE
 ]);
 export const drawsStreetWalls = (data: VectorRenderData): boolean =>
   !!data.streetWalls?.length && fortificationPartsAvailable();

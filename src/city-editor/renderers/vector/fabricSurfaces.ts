@@ -30,6 +30,7 @@ import { vectorJapaneseHouse } from "./japaneseHouses";
 import { hasWhiteStores, type JapaneseModel, japaneseHouseModel, japaneseModelFabric } from "./japaneseModels";
 import { type EnclosureStyle, plotEnclosures } from "./plotEnclosures";
 import { burgagePlotSurfaces, COMPOUND_LEAST_METERS, plotDoorOf, tenementDoorOf } from "./plotSurfaces";
+import { cellPrivies, facilityPrivies, offRoads, type Privies, privySurface } from "./privies";
 import type { VectorRenderSurface } from "./renderDataTypes";
 import { STREET_REACH_METERS, type SurfacePlacer } from "./surfacePlacer";
 import type { TownFlora } from "./townFlora";
@@ -82,7 +83,7 @@ export function addFabricSurfaces({
   /** The trees of the gardens; none where no trees grow. */
   flora: TownFlora | undefined;
   yardTrees: VectorLandscapeTree[];
-  /** Takes the pieces of the walls of a capital's blocks, and of the hedges round plots. */
+  /** Takes the pieces of the walls of a capital's blocks, of the hedges round plots, and the privies in their yards. */
   streetWalls: JapaneseModel[];
 }): void {
   if (!doc.fabric) return;
@@ -168,6 +169,15 @@ export function addFabricSurfaces({
   const modelled = japaneseFabric && MODELLED_ENCLOSURES[japaneseFabric];
   const whiteStores = hasWhiteStores(doc.context.historicalPeriod);
   if (modelled) streetWalls.push(...plotEnclosures(Object.values(doc.fabric.cells), modelled, facilitySites));
+  const roads = surfaces.filter(s => s.kind === "road").flatMap(s => s.polygons);
+  const addPrivies = (id: string, privies: Privies) => {
+    const { models, rings } = offRoads(privies, roads);
+    if (!rings.length) return;
+    add(privySurface(id, rings));
+    streetWalls.push(...models);
+  };
+  if (japaneseFabric && drawHouses)
+    for (const placement of Object.values(doc.placements)) addPrivies(placement.id, facilityPrivies(placement));
   for (const cell of Object.values(doc.fabric.cells)) {
     lines(cell.id, "l", cell.lanes, cell.origin, cell.detachedLines);
     // Burgage plots (docs/plan/ce-burgage-plot-fabric.md B4): yards and their boundary walls, under the houses.
@@ -212,8 +222,13 @@ export function addFabricSurfaces({
       }
       // The gardens' trees, clear of every house and of every facility's whole site (B5).
       const houseRings = Array.from({ length: cellHouseCount(cell) }, (_, i) => cellHouseRing(cell, i)),
-        blocked = [...houseRings, ...facilitySites],
+        privies =
+          japaneseFabric && drawHouses
+            ? cellPrivies(cell, japaneseFabric, doc.context.historicalPeriod, facilitySites)
+            : undefined,
+        blocked = [...houseRings, ...facilitySites, ...(privies?.rings ?? [])],
         enclosure = plotEnclosure(doc.urban?.settings.plotFabric);
+      if (privies) addPrivies(cell.id, privies);
       if (capital) yardTrees.push(...mansionGardenTrees(cell, blocked));
       if (flora)
         yardTrees.push(

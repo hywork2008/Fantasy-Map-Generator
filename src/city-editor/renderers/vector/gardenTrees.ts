@@ -87,10 +87,12 @@ const GARDENED: ReadonlySet<string> = new Set(["shop", "forge", "brewery", "meet
 export function shopGardenTrees(
   doc: Pick<VectorCityDocument, "placements">,
   drawn: ReadonlySet<string>,
-  flora: TownFlora
+  flora: TownFlora,
+  /** What else stands on their plots. */
+  privies: readonly Point[][] = []
 ): VectorLandscapeTree[] {
   const placements = Object.values(doc.placements).filter(p => p.building?.kind === "facility" && drawn.has(p.id)),
-    buildings = placements.flatMap(p => p.building!.footprint.map(part => part.outer));
+    buildings = [...placements.flatMap(p => p.building!.footprint.map(part => part.outer)), ...privies];
   return placements.flatMap(({ id, modelId, site, building }) =>
     hasGarden(modelId)
       ? gardenOf(site.outer, buildings, flora, {

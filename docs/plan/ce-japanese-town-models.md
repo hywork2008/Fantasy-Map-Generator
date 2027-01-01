@@ -29,16 +29,17 @@
 | `temple`・`town-temple`・`village-temple`・`head-temple`・`shrine` | 各1 | 檜皮葺きと瓦葺きの本堂、茅葺きの村の堂、寺内町の中心の寺、流造の社 |
 | `main-shrine`・`worship-hall` | 各1 | 町の総鎮守の三間の社殿と、その前の拝殿（[ce-meshless-japanese-shrines.md](ce-meshless-japanese-shrines.md)） |
 | `pagoda` | 2 | 五重塔と三重塔（[ce-meshless-japanese-pagodas.md](ce-meshless-japanese-pagodas.md)） |
+| `privy`・`shared-privy`・`tosu` | 3・2・2 | 厠・長屋の共同便所・寺の東司（[ce-meshless-japanese-privies.md](ce-meshless-japanese-privies.md)） |
 | `gate`・`belfry`・`precinct-wall`・`lantern`・`torii`・`shrine-fence`・`well` | 各1 | 寺の門・鐘楼・築地塀・石灯籠、鳥居・玉垣、屋根付きの井戸 |
 
 - 参考にしたのは、洛中洛外図の町家、一乗谷の復元町並、箱木家・古井家の低い軒。**個々の寸法と細部は【仮定】**で、実測図との照合はしていない。
 - 材木は1本ごとに明るさと色味を変え、単色に見えないようにした。板屋根・板壁・土壁・檜皮は新しい絵（各2 m 四方）で、石・茅・瓦・漆喰は城の、木は市壁の絵を使う。
 - 3段階の細かさを持つ。三角形は、家で近景 約2,200〜8,900、中景 約930〜2,800、遠景 200前後。
-- ファイルは全部で約25.9 MB（上限 26 MB をテストで見る。塔を足した時に 24 MB から上げた）。都市が読むのは使う分だけである。
+- ファイルは全部で約28.4 MiB（上限 29 MiB をテストで見る。便所を足した時に 26 MiB から上げた）。都市が読むのは使う分だけである。
 
 | 場所 | 役割 |
 | --- | --- |
-| [assets-src/japanese-town](../../assets-src/japanese-town) | `carpentry.py`（壁・建具・屋根）、`houses.py`、`halls.py`、`pagodas.py`（塔）、`catalogue.py`（一覧と寸法）、`town_surfaces.py`（絵）、`build.py` |
+| [assets-src/japanese-town](../../assets-src/japanese-town) | `carpentry.py`（壁・建具・屋根）、`houses.py`、`halls.py`、`pagodas.py`（塔）、`privies.py`（便所）、`catalogue.py`（一覧と寸法）、`town_surfaces.py`（絵）、`build.py` |
 | [part_export.py](../../assets-src/fort-facilities/part_export.py) | 部品を書き出す処理。城の `build.py` から分けて共用にした（城の部品を作り直しても同じファイルになることを確かめた） |
 | [japaneseTownManifest.ts](../../src/buildings/japanese/japaneseTownManifest.ts) | 一覧と、大きさ・職からモデルを選ぶ `fittedJapanesePart` |
 | [japaneseModels.ts](../../src/city-editor/renderers/vector/japaneseModels.ts) | 家・施設ごとの種類、向き、伸縮、寺社の境内の並べ方 |

@@ -1,7 +1,8 @@
 import {
   fittedJapanesePart,
   type JapaneseTownKind,
-  type JapaneseTownPart
+  type JapaneseTownPart,
+  japaneseTownPart
 } from "@/buildings/japanese/japaneseTownManifest";
 import { pointInPolygon, polygonArea, polygonCentroid } from "@/city-editor/generators/geom";
 import { japaneseFacilityKind, japanesePagoda } from "@/city-editor/generators/japaneseFacilities";
@@ -247,10 +248,22 @@ const EAVES_METERS = 2.2;
  * before it. */
 const WORSHIP_HALL = { width: 11.2, depth: 5.4, gap: 2.8, court: 4.6 };
 
+/** A pagoda's ground to its lowest eaves. */
+const TOWER_METERS = 11.1;
+
 const HEAD_TEMPLE_HALLS: readonly { part: string; size: Point; side: 1 | -1 }[] = [
   { part: "jp.temple", size: [11.4, 11.4], side: -1 },
   { part: "jp.manor.a", size: [13, 8], side: 1 }
 ];
+
+/** A temple's privy (tosu), largest first, its long side along the precinct's wall; what it keeps clear of the wall, of
+ * other buildings beyond their eaves, and of the way in. A village temple has a closet. */
+const PRECINCT_PRIVIES: Readonly<Record<string, readonly string[]>> = {
+  "head-temple": ["jp.tosu.large", "jp.tosu"],
+  "village-temple": ["jp.privy.boards"]
+};
+const TOSU = ["jp.tosu", "jp.privy.earthen"];
+const PRIVY_CLEAR = { wall: 1.1, building: 0.9, way: 4.4 };
 
 /** The gate, wall, belfry, lanterns and torii of a temple or shrine, laid in the site round its building. */
 function precinct(
@@ -274,6 +287,11 @@ function precinct(
     edge = Math.min(...local.filter(p => p[1] >= 0).map(p => p[1])) - ENCLOSURE_INSET_METERS,
     at = (s: number, t: number): Point => [center[0] - fy * s + fx * t, center[1] + fx * s + fy * t],
     pieces: JapaneseModel[] = [],
+    /** The ground the buildings take with their eaves, in the frame: from s0 to s1 and t0 to t1. */
+    taken: [number, number, number, number][] = [
+      [-width / 2 - EAVES_METERS, width / 2 + EAVES_METERS, -depth / 2 - EAVES_METERS, depth / 2 + EAVES_METERS]
+    ],
+    take = (s: number, t: number, w: number, d: number) => taken.push([s - w / 2, s + w / 2, t - d / 2, t + d / 2]),
     walled = isWalled(facility),
     shrine = isShrine(facility),
     opening = walled ? GATE_METERS : TORII_METERS;
@@ -333,16 +351,26 @@ function precinct(
       s = (towerSide ? towerSide < 0 : way <= 0) ? right - reach : left + reach,
       court = near - depth / 2 - EAVES_METERS >= BELFRY_METERS + BELFRY_CLEAR_METERS,
       beside = Math.abs(s) - BELFRY_METERS / 2 >= width / 2 + EAVES_METERS;
-    if ((court && Math.abs(s - way) > opening) || beside) lay("jp.belfry", s, court ? near - reach : 0);
+    if ((court && Math.abs(s - way) > opening) || beside) {
+      lay("jp.belfry", s, court ? near - reach : 0);
+      take(s, court ? near - reach : 0, BELFRY_METERS + 1, BELFRY_METERS + 1);
+    }
+    if (tower) take(towerSide, (tower[0] - center[0]) * fx + (tower[1] - center[1]) * fy, TOWER_METERS, TOWER_METERS);
   }
   // The great temple of a temple town: its founder's hall, and its kitchen and lodging, on either side of the main hall
   // (Tondabayashi's Koshoji has its halls in such a row). Which stand there is a hypothesis.
   if (facility === "head-temple" && enclosed)
     for (const { part, size, side } of HEAD_TEMPLE_HALLS) {
       const s = side * (width / 2 + 2 * EAVES_METERS + 1.5 + size[0] / 2);
-      if (Math.abs(s) + size[0] / 2 + EAVES_METERS < (side < 0 ? -left : right))
+      if (Math.abs(s) + size[0] / 2 + EAVES_METERS < (side < 0 ? -left : right)) {
         lay(part, s, (size[1] - depth) / 2 + 2);
+        take(s, (size[1] - depth) / 2 + 2, size[0] + 2 * EAVES_METERS, size[1] + 2 * EAVES_METERS);
+      }
     }
+  if (enclosed && !shrine) {
+    const privy = precinctPrivy(PRECINCT_PRIVIES[facility] ?? TOSU, { left, right, back, near, way }, taken);
+    if (privy) lay(privy.part, privy.s, privy.t);
+  }
   if (shrine) lay("jp.torii", way, near);
   // The hall the townspeople worship in stands before their guardian shrine, where its court has room.
   const hall = depth / 2 + WORSHIP_HALL.gap,
@@ -355,4 +383,28 @@ function precinct(
     step = Math.min(front + 3.4, (front + near) / 2 + 0.5);
   for (const side of [-1, 1]) lay("jp.lantern", side * (enclosed ? Math.min(2.6, right - 1) : 2.6), step);
   return pieces;
+}
+
+/** Where the privy of a precinct stands, in its frame: along a side wall, by the gate for choice, as the privies of the
+ * Zen temples stand by theirs; the largest that has room. */
+function precinctPrivy(
+  parts: readonly string[],
+  { left, right, back, near, way }: Record<"left" | "right" | "back" | "near" | "way", number>,
+  taken: readonly [number, number, number, number][]
+): { part: string; s: number; t: number } | undefined {
+  for (const part of parts) {
+    const [width, , depth] = japaneseTownPart(part)!.size,
+      [w, d] = [width / 2, depth / 2],
+      { wall, building, way: clear } = PRIVY_CLEAR;
+    for (let t = near - wall - d; t >= back + wall + d; t -= 0.5)
+      for (const s of way > 0 ? [left + wall + w, right - wall - w] : [right - wall - w, left + wall + w])
+        if (
+          Math.abs(s - way) - w >= clear &&
+          taken.every(
+            ([s0, s1, t0, t1]) =>
+              s + w + building <= s0 || s - w - building >= s1 || t + d + building <= t0 || t - d - building >= t1
+          )
+        )
+          return { part, s, t };
+  }
 }

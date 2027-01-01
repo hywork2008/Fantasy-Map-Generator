@@ -56,6 +56,7 @@ import { vectorOpenSpaces } from "./openSpaces";
 import { outsideStairPrisms } from "./outsideStairs";
 import { addFacilityPlinths, addFeatureSurfaces, addPlacementSurfaces } from "./placementSurfaces";
 import { churchyardTrees, monasteryTrees } from "./precinctTrees";
+import { PRIVY_ROLE } from "./privies";
 import { settleSurfacesOnRelief } from "./reliefHeights";
 import { ringCover } from "./reliefStreets";
 import type { VectorRenderData } from "./renderDataTypes";
@@ -394,7 +395,12 @@ export function vectorRenderData(
     precinctHalls = templeHallPlans(workshops),
     shopTrees =
       flora && stage === "housing"
-        ? shopGardenTrees(doc, new Set(surfaces.flatMap(s => (s.kind === "building" ? [s.id] : []))), flora)
+        ? shopGardenTrees(
+            doc,
+            new Set(surfaces.flatMap(s => (s.kind === "building" ? [s.id] : []))),
+            flora,
+            surfaces.flatMap(s => (s.pieceRole === PRIVY_ROLE ? s.polygons.map(p => p.outer) : []))
+          )
         : [],
     precinctTrees = flora ? monasteryTrees(doc, flora) : [],
     gardens = [

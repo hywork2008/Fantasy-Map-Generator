@@ -37,6 +37,9 @@ export const JAPANESE_TOWN_KINDS = [
   "precinct-wall",
   "shrine-fence",
   "well",
+  "privy",
+  "shared-privy",
+  "tosu",
   "rice-rack",
   "street-wall",
   "street-wall-corner",
@@ -80,9 +83,9 @@ export const JAPANESE_HALL_TRIANGLE_BUDGETS = [18000, 4500, 800] as const;
 export const JAPANESE_PAGODA_TRIANGLE_BUDGETS = [30000, 7600, 1100] as const;
 /** Upper limit for everything under public/models/japanese-town; a town loads only the parts it draws. Raised from 20 MB,
  * which the 73 parts before them filled, for a town's guardian shrine and its worship hall, from 21 MB for the long
- * houses of its tenants, from 22 MB for its hedges, of which a town loads one kind (under 1 MB) and their leaves, and from
- * 24 MB for its two pagodas. */
-export const JAPANESE_TOWN_FILES_LIMIT_BYTES = 26 * 1024 * 1024;
+ * houses of its tenants, from 22 MB for its hedges, of which a town loads one kind (under 1 MB) and their leaves, from
+ * 24 MB for its two pagodas, and from 26 MB for the temples under other roofs, which had passed it, and the privies. */
+export const JAPANESE_TOWN_FILES_LIMIT_BYTES = 29 * 1024 * 1024;
 
 const PARTS = new Map(JAPANESE_TOWN_MANIFEST.parts.map(part => [part.id, part])),
   BY_KIND = new Map(

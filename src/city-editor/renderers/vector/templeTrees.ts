@@ -71,39 +71,44 @@ export function templeTrees(
   });
 }
 
-/** The plans of the halls beside a great temple's main one, which the 3D view draws from its precinct's pieces. */
+/** The plans of temples' privies and of the halls beside a great temple's main one, which the 3D view draws from their
+ * precincts' pieces. */
 export function templeHallPlans(workshops: ReadonlyMap<string, JapaneseWorkshop> | undefined): VectorRenderSurface[] {
   return [...(workshops ?? [])].flatMap(([id, { precinct = [], ground }]) =>
-    ground
-      ? precinct
-          .filter(({ model }) => HALL_KINDS.has(japaneseTownPart(model.part)?.kind ?? ""))
-          .map(({ model: { part, center, angle, scale } }, i) => {
-            const [width, , depth] = japaneseTownPart(part)!.size,
-              [c, s] = [Math.cos(angle), Math.sin(angle)],
-              [w, d] = [(width * scale[0]) / 2, (depth * scale[2]) / 2];
-            return {
-              id: `${id}~hall${i}`,
-              kind: "feature" as const,
-              featureKind: "temple" as const,
-              pieceRole: "precinct-hall",
-              polygons: [
-                {
-                  outer: [
-                    [-w, -d],
-                    [w, -d],
-                    [w, d],
-                    [-w, d]
-                  ].map(([x, y]): Point => [center[0] + x * c - y * s, center[1] + x * s + y * c]),
-                  holes: []
-                }
-              ],
-              color: "#99816b",
-              heightMeters: 0,
-              elevationMeters: 0.06,
-              hidden3d: true as const
-            };
-          })
-      : []
+    precinct
+      .filter(({ model }) => isPlanned(model.part, !!ground))
+      .map(({ model: { part, center, angle, scale } }, i) => {
+        const [width, , depth] = japaneseTownPart(part)!.size,
+          [c, s] = [Math.cos(angle), Math.sin(angle)],
+          [w, d] = [(width * scale[0]) / 2, (depth * scale[2]) / 2];
+        return {
+          id: `${id}~hall${i}`,
+          kind: "feature" as const,
+          featureKind: "temple" as const,
+          pieceRole: "precinct-hall",
+          polygons: [
+            {
+              outer: [
+                [-w, -d],
+                [w, -d],
+                [w, d],
+                [-w, d]
+              ].map(([x, y]): Point => [center[0] + x * c - y * s, center[1] + x * s + y * c]),
+              holes: []
+            }
+          ],
+          color: "#99816b",
+          heightMeters: 0,
+          elevationMeters: 0.06,
+          hidden3d: true as const
+        };
+      })
   );
 }
 const HALL_KINDS: ReadonlySet<string> = new Set(["temple", "manor"]);
+const PRIVY_KINDS: ReadonlySet<string> = new Set(["tosu", "privy"]);
+/** Whether a plan shows a piece of a precinct: its privy, and a great temple's other halls. */
+const isPlanned = (part: string, great: boolean): boolean => {
+  const kind = japaneseTownPart(part)?.kind ?? "";
+  return PRIVY_KINDS.has(kind) || (great && HALL_KINDS.has(kind));
+};

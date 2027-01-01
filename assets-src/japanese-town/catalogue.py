@@ -10,6 +10,7 @@ import halls
 import hedges
 import houses as h
 import pagodas
+import privies
 from carpentry import HEMP, INDIGO, MADDER, RUST
 
 PARTS = {}
@@ -117,6 +118,15 @@ add("pagoda.three", "pagoda", (6.6, 22, 6.6), partial(pagodas.pagoda, spec=pagod
 add("precinct-wall", "precinct-wall", (2, 2.3, 1.3), halls.precinct_wall)
 add("shrine-fence", "shrine-fence", (2, 1.3, 0.2), halls.shrine_fence)
 add("well", "well", (2.7, 3.1, 2.5), halls.well)
+
+# The privies of yards and long houses, and a temple's (privies.py).
+add("privy.boards", "privy", (1.2, 2.3, 1.45), partial(privies.closet, width=1.2, depth=1.45, seed=101))
+add("privy.earthen", "privy", (1.9, 2.3, 1.5), partial(privies.closet, width=1.9, depth=1.5, stalls=2, seed=102, earth=True, urinal=True, fence=True))
+add("privy.thatched", "privy", (1.85, 3, 1.7), partial(privies.closet, width=1.85, depth=1.7, stalls=2, seed=103, earth=True, thatch=True, urinal=True))
+for stalls in (2, 3):
+    add(f"shared-privy.s{stalls}", "shared-privy", (0.92 * stalls, 2.3, 1.25), partial(privies.closet, width=0.92 * stalls, depth=1.25, stalls=stalls, seed=103 + stalls, half_doors=True))
+add("tosu", "tosu", (3.2, 3.9, 5.4), partial(privies.tosu, width=3.2, depth=5.4, bays=3, seed=108))
+add("tosu.large", "tosu", (4.4, 4.2, 8.4), partial(privies.tosu, width=4.4, depth=8.4, bays=4, seed=109))
 
 # The walls of a capital's blocks (enclosures.py), in runs of 6 m, and their gates.
 for style, top, thick in (("earth", 3.15, 1.64), ("white", 3.5, 1.8), ("lined", 3.83, 2.0)):

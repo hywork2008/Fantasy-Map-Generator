@@ -3690,6 +3690,320 @@
       "sha256": "e1a4ade4980f2ba5e550ea31d20833b404e41f811368533966cabf89ff072609"
     },
     {
+      "id": "jp.privy.boards",
+      "file": "jp.privy.boards.glb",
+      "kind": "privy",
+      "size": [
+        1.2,
+        2.3,
+        1.45
+      ],
+      "lods": [
+        {
+          "name": "lod0",
+          "triangles": 999,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.privy.boards.lod0.ishigaki",
+              "triangles": 219
+            },
+            "itabuki": {
+              "node": "jp.privy.boards.lod0.itabuki",
+              "triangles": 92
+            },
+            "itakabe": {
+              "node": "jp.privy.boards.lod0.itakabe",
+              "triangles": 100
+            },
+            "timber": {
+              "node": "jp.privy.boards.lod0.timber",
+              "triangles": 588
+            }
+          }
+        },
+        {
+          "name": "lod1",
+          "triangles": 546,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.privy.boards.lod1.ishigaki",
+              "triangles": 102
+            },
+            "itabuki": {
+              "node": "jp.privy.boards.lod1.itabuki",
+              "triangles": 40
+            },
+            "itakabe": {
+              "node": "jp.privy.boards.lod1.itakabe",
+              "triangles": 76
+            },
+            "timber": {
+              "node": "jp.privy.boards.lod1.timber",
+              "triangles": 328
+            }
+          }
+        },
+        {
+          "name": "lod2",
+          "triangles": 92,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.privy.boards.lod2.ishigaki",
+              "triangles": 12
+            },
+            "itabuki": {
+              "node": "jp.privy.boards.lod2.itabuki",
+              "triangles": 4
+            },
+            "itakabe": {
+              "node": "jp.privy.boards.lod2.itakabe",
+              "triangles": 64
+            },
+            "timber": {
+              "node": "jp.privy.boards.lod2.timber",
+              "triangles": 12
+            }
+          }
+        }
+      ],
+      "bounds": {
+        "min": [
+          -0.87,
+          -0.7,
+          -0.984
+        ],
+        "max": [
+          0.87,
+          2.464,
+          1.153
+        ]
+      },
+      "blender": "5.3.1",
+      "seed": 1,
+      "bytes": 90052,
+      "sha256": "fc1c9f8e95f46f69c851cfa7c9e671a16ace3bd0a296ee488e0f5a406d531904"
+    },
+    {
+      "id": "jp.privy.earthen",
+      "file": "jp.privy.earthen.glb",
+      "kind": "privy",
+      "size": [
+        1.9,
+        2.3,
+        1.5
+      ],
+      "lods": [
+        {
+          "name": "lod0",
+          "triangles": 1378,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.privy.earthen.lod0.ishigaki",
+              "triangles": 342
+            },
+            "itabuki": {
+              "node": "jp.privy.earthen.lod0.itabuki",
+              "triangles": 92
+            },
+            "itakabe": {
+              "node": "jp.privy.earthen.lod0.itakabe",
+              "triangles": 56
+            },
+            "thatch": {
+              "node": "jp.privy.earthen.lod0.thatch",
+              "triangles": 12
+            },
+            "timber": {
+              "node": "jp.privy.earthen.lod0.timber",
+              "triangles": 800
+            },
+            "tsuchikabe": {
+              "node": "jp.privy.earthen.lod0.tsuchikabe",
+              "triangles": 76
+            }
+          }
+        },
+        {
+          "name": "lod1",
+          "triangles": 704,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.privy.earthen.lod1.ishigaki",
+              "triangles": 112
+            },
+            "itabuki": {
+              "node": "jp.privy.earthen.lod1.itabuki",
+              "triangles": 40
+            },
+            "itakabe": {
+              "node": "jp.privy.earthen.lod1.itakabe",
+              "triangles": 48
+            },
+            "thatch": {
+              "node": "jp.privy.earthen.lod1.thatch",
+              "triangles": 12
+            },
+            "timber": {
+              "node": "jp.privy.earthen.lod1.timber",
+              "triangles": 440
+            },
+            "tsuchikabe": {
+              "node": "jp.privy.earthen.lod1.tsuchikabe",
+              "triangles": 52
+            }
+          }
+        },
+        {
+          "name": "lod2",
+          "triangles": 104,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.privy.earthen.lod2.ishigaki",
+              "triangles": 12
+            },
+            "itabuki": {
+              "node": "jp.privy.earthen.lod2.itabuki",
+              "triangles": 4
+            },
+            "itakabe": {
+              "node": "jp.privy.earthen.lod2.itakabe",
+              "triangles": 24
+            },
+            "timber": {
+              "node": "jp.privy.earthen.lod2.timber",
+              "triangles": 12
+            },
+            "tsuchikabe": {
+              "node": "jp.privy.earthen.lod2.tsuchikabe",
+              "triangles": 52
+            }
+          }
+        }
+      ],
+      "bounds": {
+        "min": [
+          -1.22,
+          -0.7,
+          -1.009
+        ],
+        "max": [
+          1.225,
+          2.473,
+          1.74
+        ]
+      },
+      "blender": "5.3.1",
+      "seed": 1,
+      "bytes": 117116,
+      "sha256": "efcad045709ed71476d3b20928c9acb00d0a882bef7c1ec41007989b516f2853"
+    },
+    {
+      "id": "jp.privy.thatched",
+      "file": "jp.privy.thatched.glb",
+      "kind": "privy",
+      "size": [
+        1.85,
+        3,
+        1.7
+      ],
+      "lods": [
+        {
+          "name": "lod0",
+          "triangles": 870,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.privy.thatched.lod0.ishigaki",
+              "triangles": 66
+            },
+            "itakabe": {
+              "node": "jp.privy.thatched.lod0.itakabe",
+              "triangles": 44
+            },
+            "thatch": {
+              "node": "jp.privy.thatched.lod0.thatch",
+              "triangles": 156
+            },
+            "timber": {
+              "node": "jp.privy.thatched.lod0.timber",
+              "triangles": 512
+            },
+            "tsuchikabe": {
+              "node": "jp.privy.thatched.lod0.tsuchikabe",
+              "triangles": 92
+            }
+          }
+        },
+        {
+          "name": "lod1",
+          "triangles": 440,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.privy.thatched.lod1.ishigaki",
+              "triangles": 32
+            },
+            "itakabe": {
+              "node": "jp.privy.thatched.lod1.itakabe",
+              "triangles": 36
+            },
+            "thatch": {
+              "node": "jp.privy.thatched.lod1.thatch",
+              "triangles": 72
+            },
+            "timber": {
+              "node": "jp.privy.thatched.lod1.timber",
+              "triangles": 232
+            },
+            "tsuchikabe": {
+              "node": "jp.privy.thatched.lod1.tsuchikabe",
+              "triangles": 68
+            }
+          }
+        },
+        {
+          "name": "lod2",
+          "triangles": 128,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.privy.thatched.lod2.ishigaki",
+              "triangles": 12
+            },
+            "itakabe": {
+              "node": "jp.privy.thatched.lod2.itakabe",
+              "triangles": 24
+            },
+            "thatch": {
+              "node": "jp.privy.thatched.lod2.thatch",
+              "triangles": 12
+            },
+            "timber": {
+              "node": "jp.privy.thatched.lod2.timber",
+              "triangles": 12
+            },
+            "tsuchikabe": {
+              "node": "jp.privy.thatched.lod2.tsuchikabe",
+              "triangles": 68
+            }
+          }
+        }
+      ],
+      "bounds": {
+        "min": [
+          -1.185,
+          -0.7,
+          -1.2
+        ],
+        "max": [
+          1.185,
+          3,
+          1.3
+        ]
+      },
+      "blender": "5.3.1",
+      "seed": 1,
+      "bytes": 83044,
+      "sha256": "31b562fe83c3cd2fba0cf79ea59e38c36f5a4f096369539df8f7da723216c78f"
+    },
+    {
       "id": "jp.rice-rack",
       "file": "jp.rice-rack.glb",
       "kind": "rice-rack",
@@ -5122,6 +5436,194 @@
       "seed": 1,
       "bytes": 358400,
       "sha256": "03e801647e649e10d3b99d9bc8dee5879615b04bd57822d6efb45351eeb1ecc7"
+    },
+    {
+      "id": "jp.shared-privy.s2",
+      "file": "jp.shared-privy.s2.glb",
+      "kind": "shared-privy",
+      "size": [
+        1.84,
+        2.3,
+        1.25
+      ],
+      "lods": [
+        {
+          "name": "lod0",
+          "triangles": 1238,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.shared-privy.s2.lod0.ishigaki",
+              "triangles": 342
+            },
+            "itabuki": {
+              "node": "jp.shared-privy.s2.lod0.itabuki",
+              "triangles": 92
+            },
+            "itakabe": {
+              "node": "jp.shared-privy.s2.lod0.itakabe",
+              "triangles": 120
+            },
+            "timber": {
+              "node": "jp.shared-privy.s2.lod0.timber",
+              "triangles": 684
+            }
+          }
+        },
+        {
+          "name": "lod1",
+          "triangles": 616,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.shared-privy.s2.lod1.ishigaki",
+              "triangles": 112
+            },
+            "itabuki": {
+              "node": "jp.shared-privy.s2.lod1.itabuki",
+              "triangles": 40
+            },
+            "itakabe": {
+              "node": "jp.shared-privy.s2.lod1.itakabe",
+              "triangles": 112
+            },
+            "timber": {
+              "node": "jp.shared-privy.s2.lod1.timber",
+              "triangles": 352
+            }
+          }
+        },
+        {
+          "name": "lod2",
+          "triangles": 116,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.shared-privy.s2.lod2.ishigaki",
+              "triangles": 12
+            },
+            "itabuki": {
+              "node": "jp.shared-privy.s2.lod2.itabuki",
+              "triangles": 4
+            },
+            "itakabe": {
+              "node": "jp.shared-privy.s2.lod2.itakabe",
+              "triangles": 88
+            },
+            "timber": {
+              "node": "jp.shared-privy.s2.lod2.timber",
+              "triangles": 12
+            }
+          }
+        }
+      ],
+      "bounds": {
+        "min": [
+          -1.19,
+          -0.7,
+          -0.884
+        ],
+        "max": [
+          1.19,
+          2.427,
+          1.075
+        ]
+      },
+      "blender": "5.3.1",
+      "seed": 1,
+      "bytes": 105148,
+      "sha256": "ce89fd9782030fbee2b16bc15c7e3f1940af7c11692a5ad5ed058a10bef044bb"
+    },
+    {
+      "id": "jp.shared-privy.s3",
+      "file": "jp.shared-privy.s3.glb",
+      "kind": "shared-privy",
+      "size": [
+        2.7600000000000002,
+        2.3,
+        1.25
+      ],
+      "lods": [
+        {
+          "name": "lod0",
+          "triangles": 1517,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.shared-privy.s3.lod0.ishigaki",
+              "triangles": 457
+            },
+            "itabuki": {
+              "node": "jp.shared-privy.s3.lod0.itabuki",
+              "triangles": 92
+            },
+            "itakabe": {
+              "node": "jp.shared-privy.s3.lod0.itakabe",
+              "triangles": 168
+            },
+            "timber": {
+              "node": "jp.shared-privy.s3.lod0.timber",
+              "triangles": 800
+            }
+          }
+        },
+        {
+          "name": "lod1",
+          "triangles": 686,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.shared-privy.s3.lod1.ishigaki",
+              "triangles": 122
+            },
+            "itabuki": {
+              "node": "jp.shared-privy.s3.lod1.itabuki",
+              "triangles": 40
+            },
+            "itakabe": {
+              "node": "jp.shared-privy.s3.lod1.itakabe",
+              "triangles": 148
+            },
+            "timber": {
+              "node": "jp.shared-privy.s3.lod1.timber",
+              "triangles": 376
+            }
+          }
+        },
+        {
+          "name": "lod2",
+          "triangles": 140,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.shared-privy.s3.lod2.ishigaki",
+              "triangles": 12
+            },
+            "itabuki": {
+              "node": "jp.shared-privy.s3.lod2.itabuki",
+              "triangles": 4
+            },
+            "itakabe": {
+              "node": "jp.shared-privy.s3.lod2.itakabe",
+              "triangles": 112
+            },
+            "timber": {
+              "node": "jp.shared-privy.s3.lod2.timber",
+              "triangles": 12
+            }
+          }
+        }
+      ],
+      "bounds": {
+        "min": [
+          -1.65,
+          -0.7,
+          -0.884
+        ],
+        "max": [
+          1.65,
+          2.427,
+          1.065
+        ]
+      },
+      "blender": "5.3.1",
+      "seed": 1,
+      "bytes": 120184,
+      "sha256": "6a07916e1e41e2bc421981e0a7384f046d5820ed3087e1f2f35bcdcc95553d9b"
     },
     {
       "id": "jp.shed.boarded",
@@ -7741,6 +8243,218 @@
       "seed": 1,
       "bytes": 28624,
       "sha256": "36fb2f46524c5c379b859cda6ea0ed389bcb7ac9cfeef05e3aed3102cee3ac73"
+    },
+    {
+      "id": "jp.tosu",
+      "file": "jp.tosu.glb",
+      "kind": "tosu",
+      "size": [
+        3.2,
+        3.9,
+        5.4
+      ],
+      "lods": [
+        {
+          "name": "lod0",
+          "triangles": 2618,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.tosu.lod0.ishigaki",
+              "triangles": 68
+            },
+            "itakabe": {
+              "node": "jp.tosu.lod0.itakabe",
+              "triangles": 84
+            },
+            "kawara": {
+              "node": "jp.tosu.lod0.kawara",
+              "triangles": 196
+            },
+            "shikkui": {
+              "node": "jp.tosu.lod0.shikkui",
+              "triangles": 198
+            },
+            "timber": {
+              "node": "jp.tosu.lod0.timber",
+              "triangles": 2072
+            }
+          }
+        },
+        {
+          "name": "lod1",
+          "triangles": 1076,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.tosu.lod1.ishigaki",
+              "triangles": 32
+            },
+            "itakabe": {
+              "node": "jp.tosu.lod1.itakabe",
+              "triangles": 84
+            },
+            "kawara": {
+              "node": "jp.tosu.lod1.kawara",
+              "triangles": 88
+            },
+            "shikkui": {
+              "node": "jp.tosu.lod1.shikkui",
+              "triangles": 24
+            },
+            "timber": {
+              "node": "jp.tosu.lod1.timber",
+              "triangles": 848
+            }
+          }
+        },
+        {
+          "name": "lod2",
+          "triangles": 140,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.tosu.lod2.ishigaki",
+              "triangles": 12
+            },
+            "itakabe": {
+              "node": "jp.tosu.lod2.itakabe",
+              "triangles": 12
+            },
+            "kawara": {
+              "node": "jp.tosu.lod2.kawara",
+              "triangles": 16
+            },
+            "shikkui": {
+              "node": "jp.tosu.lod2.shikkui",
+              "triangles": 16
+            },
+            "timber": {
+              "node": "jp.tosu.lod2.timber",
+              "triangles": 84
+            }
+          }
+        }
+      ],
+      "bounds": {
+        "min": [
+          -2.35,
+          -0.8,
+          -3.37
+        ],
+        "max": [
+          2.35,
+          4.16,
+          3.45
+        ]
+      },
+      "blender": "5.3.1",
+      "seed": 1,
+      "bytes": 167632,
+      "sha256": "65246a1112b4281e368923d2b5bbcd3e6b7cf55ba1b47eb40a219ddfdf52dc6d"
+    },
+    {
+      "id": "jp.tosu.large",
+      "file": "jp.tosu.large.glb",
+      "kind": "tosu",
+      "size": [
+        4.4,
+        4.2,
+        8.4
+      ],
+      "lods": [
+        {
+          "name": "lod0",
+          "triangles": 3592,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.tosu.large.lod0.ishigaki",
+              "triangles": 104
+            },
+            "itakabe": {
+              "node": "jp.tosu.large.lod0.itakabe",
+              "triangles": 108
+            },
+            "kawara": {
+              "node": "jp.tosu.large.lod0.kawara",
+              "triangles": 244
+            },
+            "shikkui": {
+              "node": "jp.tosu.large.lod0.shikkui",
+              "triangles": 336
+            },
+            "timber": {
+              "node": "jp.tosu.large.lod0.timber",
+              "triangles": 2800
+            }
+          }
+        },
+        {
+          "name": "lod1",
+          "triangles": 1366,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.tosu.large.lod1.ishigaki",
+              "triangles": 56
+            },
+            "itakabe": {
+              "node": "jp.tosu.large.lod1.itakabe",
+              "triangles": 108
+            },
+            "kawara": {
+              "node": "jp.tosu.large.lod1.kawara",
+              "triangles": 88
+            },
+            "shikkui": {
+              "node": "jp.tosu.large.lod1.shikkui",
+              "triangles": 26
+            },
+            "timber": {
+              "node": "jp.tosu.large.lod1.timber",
+              "triangles": 1088
+            }
+          }
+        },
+        {
+          "name": "lod2",
+          "triangles": 164,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.tosu.large.lod2.ishigaki",
+              "triangles": 12
+            },
+            "itakabe": {
+              "node": "jp.tosu.large.lod2.itakabe",
+              "triangles": 12
+            },
+            "kawara": {
+              "node": "jp.tosu.large.lod2.kawara",
+              "triangles": 16
+            },
+            "shikkui": {
+              "node": "jp.tosu.large.lod2.shikkui",
+              "triangles": 16
+            },
+            "timber": {
+              "node": "jp.tosu.large.lod2.timber",
+              "triangles": 108
+            }
+          }
+        }
+      ],
+      "bounds": {
+        "min": [
+          -2.95,
+          -0.8,
+          -4.87
+        ],
+        "max": [
+          2.95,
+          4.49,
+          4.95
+        ]
+      },
+      "blender": "5.3.1",
+      "seed": 1,
+      "bytes": 209844,
+      "sha256": "28db68c07a3cbe265fa886592a949b39f60d54dcf3c31c8b8a1e78d36fa51368"
     },
     {
       "id": "jp.town-house.w38-d70-a",
