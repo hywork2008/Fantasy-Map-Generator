@@ -49,6 +49,11 @@ export const isPlotFabric = (value: unknown): value is PlotFabric =>
 /** The culture areas the plot patterns are grouped by. */
 export const PLOT_REGIONS = ["europe", "japan"] as const;
 export type PlotRegion = (typeof PLOT_REGIONS)[number];
+/** The plot pattern an area opens with when none of it was picked yet. */
+export const PLOT_REGION_DEFAULTS: Readonly<Record<PlotRegion, PlotFabric>> = {
+  europe: "compact-medium-v2",
+  japan: "jp-strip-town"
+};
 /** The culture area of a plot pattern; a city without one has the European compact lots. */
 export const plotRegionOf = (fabric: PlotFabric | undefined): PlotRegion =>
   PLOT_FABRIC_TRAITS[fabric ?? "compact"].region;

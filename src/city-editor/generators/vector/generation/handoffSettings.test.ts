@@ -143,6 +143,26 @@ describe("the settings a standalone city opens the meshless editor with", () => 
     warn.mockRestore();
   });
 
+  it("reads the plot culture area from VITE_CE_PLOT_REGION and scopes VITE_CE_PLOT_FABRIC to it", () => {
+    expect(vectorStandaloneDefaults({ VITE_CE_PLOT_REGION: "japan" }).plotFabric).toBe("jp-strip-town");
+    expect(
+      vectorStandaloneDefaults({ VITE_CE_PLOT_REGION: "japan", VITE_CE_PLOT_FABRIC: "jp-castle-town" }).plotFabric
+    ).toBe("jp-castle-town");
+    expect(vectorStandaloneDefaults({ VITE_CE_PLOT_FABRIC: "jp-castle-town" }).plotFabric).toBe("jp-castle-town");
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    // A plot pattern from another culture area is ignored in favour of VITE_CE_PLOT_REGION's default.
+    expect(
+      vectorStandaloneDefaults({ VITE_CE_PLOT_REGION: "japan", VITE_CE_PLOT_FABRIC: "compact-medium-v2" }).plotFabric
+    ).toBe("jp-strip-town");
+    expect(warn).toHaveBeenCalledTimes(1);
+    // An unknown culture area warns and leaves VITE_CE_PLOT_FABRIC to resolve across all patterns.
+    expect(
+      vectorStandaloneDefaults({ VITE_CE_PLOT_REGION: "mars", VITE_CE_PLOT_FABRIC: "jp-castle-town" }).plotFabric
+    ).toBe("jp-castle-town");
+    expect(warn).toHaveBeenCalledTimes(2);
+    warn.mockRestore();
+  });
+
   it("keeps the meshless settings the user had before switching to the mesh editor and back", () => {
     const previous = {
       ...defaultGenerationSettings(),

@@ -60,6 +60,7 @@ import {
   isVillageFabric,
   type JapaneseTownFabric,
   PLOT_FABRICS,
+  PLOT_REGION_DEFAULTS,
   PLOT_REGIONS,
   type PlotFabric,
   type PlotRegion,
@@ -95,8 +96,6 @@ const FRAME_LIMIT_MAX = 40;
 const FORT_DEFAULT_POPULATION = 350;
 /** Default population chosen when switching to a village pattern from a larger urban population. */
 const VILLAGE_DEFAULT_POPULATION = 800;
-/** The plot pattern an area opens with when none of it was picked yet. */
-const PLOT_REGION_DEFAULTS: Record<PlotRegion, PlotFabric> = { europe: "compact-medium-v2", japan: "jp-strip-town" };
 /** A typed number held to its field's bounds, or the fallback when it is not a number. */
 const clampNumber = (value: string, min: number, max: number, fallback: number) => {
   const n = Number(value);

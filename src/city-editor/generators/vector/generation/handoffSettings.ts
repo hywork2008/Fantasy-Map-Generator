@@ -3,7 +3,14 @@ import {
   defaultPopulationSettings,
   MAX_CITY_POPULATION
 } from "@/city-editor/generators/populationPlan";
-import { PLOT_FABRICS, type PlotFabric } from "@/city-editor/types/contracts/burgage";
+import {
+  PLOT_FABRICS,
+  PLOT_REGION_DEFAULTS,
+  PLOT_REGIONS,
+  type PlotFabric,
+  type PlotRegion,
+  plotRegionOf
+} from "@/city-editor/types/contracts/burgage";
 import type { BurgSiteDescriptor } from "@/city-editor/types/contracts/burgSiteDescriptor";
 import type { GenerationSettings, WallShapeChoice } from "@/city-editor/types/generation";
 import type { SettlementGroup } from "@/city-editor/types/generationSettings";
@@ -120,11 +127,23 @@ export const VECTOR_STANDALONE_DEFAULTS: Readonly<VectorStandaloneDefaults> = {
   citadel: true
 };
 
+function envPlotFabric(env: EnvValues, fallback: PlotFabric): PlotFabric {
+  const rawRegion = env.VITE_CE_PLOT_REGION,
+    regionText = typeof rawRegion === "string" ? rawRegion.trim() : "";
+  if (!regionText) return envChoice(env, "VITE_CE_PLOT_FABRIC", PLOT_FABRICS, fallback);
+  const region = envChoice(env, "VITE_CE_PLOT_REGION", PLOT_REGIONS, plotRegionOf(fallback));
+  if (!PLOT_REGIONS.includes(regionText as PlotRegion)) {
+    return envChoice(env, "VITE_CE_PLOT_FABRIC", PLOT_FABRICS, fallback);
+  }
+  const regionFabrics = PLOT_FABRICS.filter(fabric => plotRegionOf(fabric) === region);
+  return envChoice(env, "VITE_CE_PLOT_FABRIC", regionFabrics, PLOT_REGION_DEFAULTS[region]);
+}
+
 /** `VECTOR_STANDALONE_DEFAULTS` with the values of the `VITE_CE_*` variables that are set (`.env.sample`). */
 export function vectorStandaloneDefaults(env: EnvValues = pageEnv()): VectorStandaloneDefaults {
   const base = VECTOR_STANDALONE_DEFAULTS;
   return {
-    plotFabric: envChoice(env, "VITE_CE_PLOT_FABRIC", PLOT_FABRICS, base.plotFabric),
+    plotFabric: envPlotFabric(env, base.plotFabric),
     historicalPeriod: envChoice(env, "VITE_CE_HISTORICAL_PERIOD", HISTORICAL_PERIODS, base.historicalPeriod),
     wallShape: envChoice<WallShapeChoice>(env, "VITE_CE_WALL_SHAPE", ["auto", ...VECTOR_WALL_SHAPES], base.wallShape),
     settlementGroup: envChoice(env, "VITE_CE_SETTLEMENT_GROUP", SETTLEMENT_GROUPS, base.settlementGroup),
