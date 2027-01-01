@@ -44,7 +44,15 @@ import {
 } from "./miningTownProgramme";
 
 /** Whose facilities a town has. */
-type JapaneseFacilityCulture = "japanese" | "japanese-road" | "japanese-shallow";
+type JapaneseFacilityCulture =
+  | "japanese"
+  | "japanese-castle"
+  | "japanese-capital"
+  | "japanese-temple-town"
+  | "japanese-shallow"
+  | "japanese-road";
+/** Those whose rows of plots are some 20 m deep. */
+const SHALLOW: ReadonlySet<FacilityCulture> = new Set(["japanese-shallow", "japanese-capital", "japanese-temple-town"]);
 export type FacilityCulture = OpusWorkhomeCulture | JapaneseFacilityCulture;
 const isJapanese = (culture: FacilityCulture | undefined): culture is JapaneseFacilityCulture =>
   !!culture?.startsWith("japanese");
@@ -133,7 +141,15 @@ export function buildPopulationFacilityRequests(
       requests: japaneseFacilityRequests(population, {
         port: options.port,
         road: options.culture === "japanese-road",
-        shallow: options.culture === "japanese-shallow"
+        shallow: SHALLOW.has(options.culture),
+        standing:
+          options.culture === "japanese-capital"
+            ? "capital"
+            : options.culture === "japanese-castle" || options.port
+              ? "seat"
+              : options.culture === "japanese-temple-town"
+                ? "temple-town"
+                : "town"
       })
     };
   const requests: BVFacilityRequest[] = [];

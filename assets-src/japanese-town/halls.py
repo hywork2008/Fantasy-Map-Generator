@@ -98,27 +98,7 @@ def temple(lod, width=11.4, depth=11.4, seed=3, roof="bark", bays=5, side_bays=5
             part.rail(face, -half - 0.05, half + 0.05, y, t, 0.11)
         brackets(part, face, spots, head, out=0.55)
     if lod < 2:
-        # The veranda, its boards laid outward, on short posts.
-        w, d = width / 2, depth / 2
-        for x0, x1, z0, z1 in ((-w, w, hz + 0.05, d), (-w, w, -d, -hz - 0.05), (hx + 0.05, w, -hz, hz), (-w, -hx - 0.05, -hz, hz)):
-            along = x1 - x0 > z1 - z0
-            n = max(1, round(max(x1 - x0, z1 - z0) / 0.55)) if lod == 0 else 1
-            for k in range(n):
-                if along:
-                    wood.box(x0 + (x1 - x0) * k / n, x0 + (x1 - x0) * (k + 1) / n - 0.012, floor - 0.09, floor, z0, z1, part.tone(PLANK), upright=True)
-                else:
-                    wood.box(x0, x1, floor - 0.09, floor, z0 + (z1 - z0) * k / n, z0 + (z1 - z0) * (k + 1) / n - 0.012, part.tone(PLANK))
-        for half, place in ((w, lambda s, o: (s, o * (d - 0.14))), (d, lambda s, o: (o * (w - 0.14), s))):
-            n = max(2, round(half * 2 / 2.1))
-            for k in range(n + 1):
-                for o in (-1, 1):
-                    x, z = place(-half + 0.14 + (2 * half - 0.28) * k / n, o)
-                    wood.box(x - 0.07, x + 0.07, 0.1, floor - 0.08, z - 0.07, z + 0.07, part.tone(POST), upright=True)
-        # Steps up the front.
-        steps = 4
-        for k in range(steps):
-            y = floor * (1 - (k + 1) / (steps + 1))
-            wood.box(-1.35, 1.35, y - 0.1, y, d + 0.3 * k, d + 0.3 * (k + 1) + 0.04, part.tone(PLANK))
+        _veranda(part, width, depth, hx, hz, floor)
     out = v + (1.5 if width > 9 else 0.95)
     eave, lift = head + 0.25, 0.34 if width > 9 and roof != "thatch" else 0.0 if roof == "thatch" else 0.2
     top = top or eave + (hz + out) * (0.78 if roof != "thatch" else 1.0)
@@ -140,6 +120,31 @@ def temple(lod, width=11.4, depth=11.4, seed=3, roof="bark", bays=5, side_bays=5
     if canopy:
         _canopy(part, depth / 2, eave, style, ridge_material, ridge_color, 1.65, 2.5 if width > 9 else 1.7)
     return part
+
+
+def _veranda(part, width, depth, hx, hz, floor):
+    """A veranda round walls of half sizes hx, hz, its boards laid outward, on short posts; steps up its front."""
+    wood, lod = part.loose(TIMBER), part.lod
+    w, d = width / 2, depth / 2
+    for x0, x1, z0, z1 in ((-w, w, hz + 0.05, d), (-w, w, -d, -hz - 0.05), (hx + 0.05, w, -hz, hz), (-w, -hx - 0.05, -hz, hz)):
+        along = x1 - x0 > z1 - z0
+        n = max(1, round(max(x1 - x0, z1 - z0) / 0.55)) if lod == 0 else 1
+        for k in range(n):
+            if along:
+                wood.box(x0 + (x1 - x0) * k / n, x0 + (x1 - x0) * (k + 1) / n - 0.012, floor - 0.09, floor, z0, z1, part.tone(PLANK), upright=True)
+            else:
+                wood.box(x0, x1, floor - 0.09, floor, z0 + (z1 - z0) * k / n, z0 + (z1 - z0) * (k + 1) / n - 0.012, part.tone(PLANK))
+    for half, place in ((w, lambda s, o: (s, o * (d - 0.14))), (d, lambda s, o: (o * (w - 0.14), s))):
+        n = max(2, round(half * 2 / 2.1))
+        for k in range(n + 1):
+            for o in (-1, 1):
+                x, z = place(-half + 0.14 + (2 * half - 0.28) * k / n, o)
+                wood.box(x - 0.07, x + 0.07, 0.1, floor - 0.08, z - 0.07, z + 0.07, part.tone(POST), upright=True)
+    # Steps up the front.
+    steps = 4
+    for k in range(steps):
+        y = floor * (1 - (k + 1) / (steps + 1))
+        wood.box(-1.35, 1.35, y - 0.1, y, d + 0.3 * k, d + 0.3 * (k + 1) + 0.04, part.tone(PLANK))
 
 
 def _finial(part, top, material, color):

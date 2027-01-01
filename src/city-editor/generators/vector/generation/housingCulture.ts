@@ -146,6 +146,14 @@ export function vectorTownCulture(profile: BuildingAppearanceProfile): OpusWorkh
   return hasDetailedHouses(profile) ? profile : "atlantic";
 }
 
+const JAPANESE_FACILITIES: Partial<Record<PlotFabric, FacilityCulture>> = {
+  "jp-road-town": "japanese-road",
+  "jp-castle-town": "japanese-castle",
+  "jp-capital-town": "japanese-capital",
+  "jp-temple-town": "japanese-temple-town",
+  "jp-enclosed-town": "japanese-shallow"
+};
+
 /** Whose facilities the town has: a Japanese plot pattern's own, else those of its housing profile. */
 export const vectorFacilityCulture = (
   profile: BuildingAppearanceProfile,
@@ -153,9 +161,5 @@ export const vectorFacilityCulture = (
 ): FacilityCulture => {
   if (plotHousingCulture(settings) !== "japanese") return vectorTownCulture(profile);
   const { plotFabric } = settings as { plotFabric?: PlotFabric };
-  return plotFabric === "jp-road-town"
-    ? "japanese-road"
-    : plotFabric === "jp-temple-town" || plotFabric === "jp-enclosed-town" || plotFabric === "jp-capital-town"
-      ? "japanese-shallow"
-      : "japanese";
+  return (plotFabric && JAPANESE_FACILITIES[plotFabric]) ?? "japanese";
 };

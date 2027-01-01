@@ -9,7 +9,7 @@ import {
   lotMassing,
   massingContext
 } from "@/city-editor/generators/buildingMassing";
-import { japaneseFacilityKind } from "@/city-editor/generators/japaneseFacilities";
+import { japaneseFacilityKind, japanesePagoda } from "@/city-editor/generators/japaneseFacilities";
 import { vectorAppearanceContext } from "@/city-editor/generators/vector/generation/housingCulture";
 import type { BuildingMassing } from "@/city-editor/types/contracts/buildingMassing";
 import { isVillageFabric } from "@/city-editor/types/contracts/burgage";
@@ -78,9 +78,15 @@ export function japaneseWorkshops(
       const facility = japaneseFacilityKind(placement.modelId);
       if (!facility && !streetHouseKind(placement.modelId)) return [];
       const { id } = placement,
-        sacred = !!facility && SACRED.has(facility),
+        sacred = !!facility && (SACRED.has(facility) || !!japanesePagoda(facility)),
         context = sacred ? sacredContext : houseContext,
-        models = modelled ? japaneseFacilityModels(placement, polygons[0].outer, precinctOf.get(id)) : undefined;
+        models = modelled
+          ? japaneseFacilityModels(
+              placement,
+              polygons.map(p => p.outer),
+              precinctOf.get(id)
+            )
+          : undefined;
       return [
         [
           id,

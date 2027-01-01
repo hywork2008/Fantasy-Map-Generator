@@ -12,14 +12,14 @@ import { defaultVectorCityChoices, vectorCityRequest } from "./editorCity";
 
 const GUARDIAN = "urban:population-facility:hall:shrine:main";
 
-function town(seed: string, { river = false, relief = false }) {
+function town(seed: string, { river = false, relief = false, people = 1500 }) {
   const settings = {
     ...defaultGenerationSettings(),
     plotFabric: "jp-strip-town" as const,
     historicalPeriod: "lateMedieval" as const,
     settlementGroup: "auto" as const,
     facilityLayout: "population" as const,
-    population: defaultPopulationSettings(1500),
+    population: defaultPopulationSettings(people),
     ...(relief ? { terrainField: { template: "noise" as const } } : {})
   };
   settings.config = { ...settings.config, rivers: river ? [{ placement: "through", form: "gentle" }] : [] };
@@ -31,7 +31,7 @@ function town(seed: string, { river = false, relief = false }) {
 }
 
 describe("The guardian shrine of a Japanese town (docs/plan/ce-meshless-japanese-shrines.md)", () => {
-  it("stands by the water, and the plan marks it with a torii", () => {
+  it("stands by the water, and the plan draws its halls and grove", () => {
     const doc = town("d", { river: true });
     expect(validateVectorDocument(doc)).toEqual([]);
     const at = doc.placements[GUARDIAN].position,
@@ -39,6 +39,17 @@ describe("The guardian shrine of a Japanese town (docs/plan/ce-meshless-japanese
     expect(shore).toBeLessThan(80);
     const marked = renderVectorDocument(doc).querySelector(`[data-vector-shrine="${GUARDIAN}"]`);
     expect(marked?.querySelectorAll("path").length).toBeGreaterThan(10);
+  }, 60000);
+
+  it("leaves room for a temple with a pagoda away from it, whose roofs the plan draws", () => {
+    const doc = town("d", { people: 3000 }),
+      temple = doc.placements["urban:population-facility:hall:temple:three-storied"];
+    expect(validateVectorDocument(doc)).toEqual([]);
+    expect(temple.building!.footprint).toHaveLength(2);
+    const [x, y] = doc.placements[GUARDIAN].position;
+    expect(Math.hypot(temple.position[0] - x, temple.position[1] - y)).toBeGreaterThan(100);
+    const mark = renderVectorDocument(doc).querySelector(`[data-vector-pagoda="${temple.id}"]`);
+    expect(mark?.getAttribute("data-storeys")).toBe("3");
   }, 60000);
 
   it("stands on the higher ground of a town with relief", () => {

@@ -3096,6 +3096,210 @@
       "sha256": "8589b2454f5fd51dda1949fd92776fbaf5992ec36c6f9ac921467007695376de"
     },
     {
+      "id": "jp.pagoda.five",
+      "file": "jp.pagoda.five.glb",
+      "kind": "pagoda",
+      "size": [
+        8.1,
+        34.2,
+        8.1
+      ],
+      "lods": [
+        {
+          "name": "lod0",
+          "triangles": 28544,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.pagoda.five.lod0.ishigaki",
+              "triangles": 344
+            },
+            "itakabe": {
+              "node": "jp.pagoda.five.lod0.itakabe",
+              "triangles": 352
+            },
+            "kawara": {
+              "node": "jp.pagoda.five.lod0.kawara",
+              "triangles": 2664
+            },
+            "shikkui": {
+              "node": "jp.pagoda.five.lod0.shikkui",
+              "triangles": 2856
+            },
+            "timber": {
+              "node": "jp.pagoda.five.lod0.timber",
+              "triangles": 22328
+            }
+          }
+        },
+        {
+          "name": "lod1",
+          "triangles": 7436,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.pagoda.five.lod1.ishigaki",
+              "triangles": 136
+            },
+            "itakabe": {
+              "node": "jp.pagoda.five.lod1.itakabe",
+              "triangles": 288
+            },
+            "kawara": {
+              "node": "jp.pagoda.five.lod1.kawara",
+              "triangles": 1120
+            },
+            "shikkui": {
+              "node": "jp.pagoda.five.lod1.shikkui",
+              "triangles": 660
+            },
+            "timber": {
+              "node": "jp.pagoda.five.lod1.timber",
+              "triangles": 5232
+            }
+          }
+        },
+        {
+          "name": "lod2",
+          "triangles": 1068,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.pagoda.five.lod2.ishigaki",
+              "triangles": 24
+            },
+            "kawara": {
+              "node": "jp.pagoda.five.lod2.kawara",
+              "triangles": 100
+            },
+            "shikkui": {
+              "node": "jp.pagoda.five.lod2.shikkui",
+              "triangles": 104
+            },
+            "timber": {
+              "node": "jp.pagoda.five.lod2.timber",
+              "triangles": 840
+            }
+          }
+        }
+      ],
+      "bounds": {
+        "min": [
+          -5.535,
+          -0.8,
+          -5.532
+        ],
+        "max": [
+          5.535,
+          33.088,
+          5.532
+        ]
+      },
+      "blender": "5.3.1",
+      "seed": 1,
+      "bytes": 1588664,
+      "sha256": "02010b5ba518f4464a2f51733f3a74702bcb6b4ef181a80375315757ae5aa57c"
+    },
+    {
+      "id": "jp.pagoda.three",
+      "file": "jp.pagoda.three.glb",
+      "kind": "pagoda",
+      "size": [
+        6.6,
+        22,
+        6.6
+      ],
+      "lods": [
+        {
+          "name": "lod0",
+          "triangles": 17120,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.pagoda.three.lod0.ishigaki",
+              "triangles": 96
+            },
+            "itakabe": {
+              "node": "jp.pagoda.three.lod0.itakabe",
+              "triangles": 192
+            },
+            "kawara": {
+              "node": "jp.pagoda.three.lod0.kawara",
+              "triangles": 1584
+            },
+            "shikkui": {
+              "node": "jp.pagoda.three.lod0.shikkui",
+              "triangles": 2216
+            },
+            "timber": {
+              "node": "jp.pagoda.three.lod0.timber",
+              "triangles": 13032
+            }
+          }
+        },
+        {
+          "name": "lod1",
+          "triangles": 4656,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.pagoda.three.lod1.ishigaki",
+              "triangles": 32
+            },
+            "itakabe": {
+              "node": "jp.pagoda.three.lod1.itakabe",
+              "triangles": 192
+            },
+            "kawara": {
+              "node": "jp.pagoda.three.lod1.kawara",
+              "triangles": 672
+            },
+            "shikkui": {
+              "node": "jp.pagoda.three.lod1.shikkui",
+              "triangles": 564
+            },
+            "timber": {
+              "node": "jp.pagoda.three.lod1.timber",
+              "triangles": 3196
+            }
+          }
+        },
+        {
+          "name": "lod2",
+          "triangles": 668,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.pagoda.three.lod2.ishigaki",
+              "triangles": 12
+            },
+            "kawara": {
+              "node": "jp.pagoda.three.lod2.kawara",
+              "triangles": 60
+            },
+            "shikkui": {
+              "node": "jp.pagoda.three.lod2.shikkui",
+              "triangles": 80
+            },
+            "timber": {
+              "node": "jp.pagoda.three.lod2.timber",
+              "triangles": 516
+            }
+          }
+        }
+      ],
+      "bounds": {
+        "min": [
+          -4.635,
+          -0.8,
+          -4.631
+        ],
+        "max": [
+          4.635,
+          20.416,
+          4.631
+        ]
+      },
+      "blender": "5.3.1",
+      "seed": 1,
+      "bytes": 979284,
+      "sha256": "ae1e77dce1b1b9db66383929066d29f3b8c5151f01994b93a20fb750ce0885ae"
+    },
+    {
       "id": "jp.plot-fence.boards",
       "file": "jp.plot-fence.boards.glb",
       "kind": "plot-fence",

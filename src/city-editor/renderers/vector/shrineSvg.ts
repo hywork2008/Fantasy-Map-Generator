@@ -7,10 +7,6 @@ import type { ShrinePrecinct } from "./shrinePrecincts";
 /** What the roofs reach beyond the walls, metres. */
 const EAVES_METERS = 0.8;
 const RED = "#b5341c";
-/** The torii drawn upright as the sign of a shrine, as on Japanese maps: its width in metres. */
-const SIGN_METERS = { shrine: 7.5, guardian: 10 };
-/** Pillars, tie beam and rising lintel of a torii one unit wide, its feet at 0. */
-const SIGN = "M-.31 0V-.78 M.31 0V-.78 M-.4 -.52H.4 M-.5 -.84Q0 -.74 .5 -.84";
 
 const round = (n: number) => String(Math.round(n * 100) / 100);
 
@@ -65,7 +61,7 @@ function roof(model: JapaneseModel, hipped: boolean, paint: (tone: MapTone, colo
   return group;
 }
 
-/** The fence, grove and halls of each shrine, and the torii that marks it. */
+/** The fence, grove and halls of each shrine. */
 export function buildShrineLayer(
   shrines: readonly ShrinePrecinct[],
   paint: (tone: MapTone, color: string) => string
@@ -79,9 +75,7 @@ export function buildShrineLayer(
         const half = scale[0],
           [c, s] = [Math.cos(angle) * half, Math.sin(angle) * half];
         return `M${round(x - c)} ${round(s - y)}L${round(x + c)} ${round(-s - y)}`;
-      }),
-      torii = of("jp.torii")[0],
-      guardian = sanctuary.part === "jp.main-shrine";
+      });
     if (fence.length)
       shrine.append(
         element("path", { d: fence.join(""), fill: "none", stroke: paint("line", "#5d4a38"), "stroke-width": ".45" })
@@ -105,22 +99,6 @@ export function buildShrineLayer(
         })
       );
     }
-    const [x, y] = (torii ?? sanctuary).center,
-      size = guardian ? SIGN_METERS.guardian : SIGN_METERS.shrine;
-    for (const [stroke, width] of [
-      ["#fbf3df", 0.22],
-      [RED, 0.11]
-    ] as const)
-      shrine.append(
-        element("path", {
-          d: SIGN,
-          transform: `translate(${round(x)} ${round(-y + size * 0.4)}) scale(${size})`,
-          fill: "none",
-          stroke: stroke === RED ? paint("facility", RED) : stroke,
-          "stroke-width": String(width),
-          "stroke-linecap": "round"
-        })
-      );
     layer.append(shrine);
   }
   return layer;

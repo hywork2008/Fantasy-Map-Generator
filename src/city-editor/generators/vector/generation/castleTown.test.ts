@@ -2,7 +2,11 @@ import { describe, expect, it } from "vitest";
 import { planCastleTownCell } from "@/city-editor/generators/burgage/castleTownCell";
 import { defaultGenerationSettings } from "@/city-editor/generators/generation/settings";
 import { nearestOnPolyline } from "@/city-editor/generators/geom";
-import { japaneseFacilityKind, japaneseFacilityRequests } from "@/city-editor/generators/japaneseFacilities";
+import {
+  japaneseFacilityKind,
+  japaneseFacilityRequests,
+  japanesePagoda
+} from "@/city-editor/generators/japaneseFacilities";
 import { defaultPopulationSettings } from "@/city-editor/generators/populationPlan";
 import { unpackPoints } from "@/city-editor/generators/vector/fabric/pack";
 import { samplePath } from "@/city-editor/generators/vector/geometry/sampling";
@@ -159,6 +163,24 @@ describe("Japanese facilities (docs/plan/ce-meshless-japanese-plot-patterns.md ย
       ).toEqual([shallow ? "town-shrine" : "main-shrine", "shrine"]);
     const ids = japaneseFacilityRequests(15000, { port: true }).map(r => r.id);
     expect(new Set(ids).size).toBe(ids.length);
+  });
+
+  it("gives pagodas by a town's standing and people (docs/plan/ce-meshless-japanese-pagodas.md ยง3)", () => {
+    const pagodas = (population: number, options: Partial<Parameters<typeof japaneseFacilityRequests>[1]> = {}) =>
+      japaneseFacilityRequests(population, { port: false, ...options }).flatMap(
+        r => japanesePagoda(japaneseFacilityKind(r.asset.id)) ?? []
+      );
+    expect(pagodas(2999)).toEqual([]);
+    expect(pagodas(3000)).toEqual(["three"]);
+    expect(pagodas(1500, { standing: "seat" })).toEqual(["three"]);
+    expect(pagodas(4000, { standing: "seat" })).toEqual(["five"]);
+    expect(pagodas(5000, { standing: "capital", shallow: true })).toEqual(["five", "three"]);
+    expect(pagodas(15000, { standing: "temple-town", shallow: true })).toEqual([]);
+    expect(pagodas(900, { road: true, standing: "capital" })).toEqual([]);
+    // They are among the town's temples, not besides them.
+    const temples = (standing: "town" | "temple-town") =>
+      japaneseFacilityRequests(8000, { port: false, standing }).filter(r => /hall:temple/.test(r.id)).length;
+    expect(temples("town")).toBe(temples("temple-town"));
   });
 
   it("stands a village's leading man on the widest homestead, with its temple and shrine", () => {

@@ -11,7 +11,7 @@ import {
   polygonArea,
   polygonCentroid
 } from "@/city-editor/generators/geom";
-import { japaneseLesserHall } from "@/city-editor/generators/japaneseFacilities";
+import { japaneseFacilityKind, japaneseLesserHall, japanesePagoda } from "@/city-editor/generators/japaneseFacilities";
 import { evaluateAnchor } from "@/city-editor/generators/vector/geometry/curves";
 import { nearestRoadAnchor } from "@/city-editor/generators/vector/geometry/network";
 import { regionBoolean, regionsExceed, regionsOverlap } from "@/city-editor/generators/vector/geometry/regions";
@@ -36,7 +36,7 @@ import {
   rearWorksAsset,
   shopHouseAsset
 } from "./rearWorksAssets";
-import { shrineGround } from "./shrineGround";
+import { sacredGround } from "./sacredGround";
 import { connectTanneryRow } from "./tanneryRowSteps/doors";
 import { isWetTannery } from "./tanneryRowSteps/wetTannery";
 import { waterDistance } from "./urbanPacking";
@@ -54,6 +54,8 @@ const boxOf = (ring: Point[], pad = 0): Box => ({
  * three is the game's allowance, four for the large halls and inns. */
 const MAX_PLOTS = 3;
 const MAX_PLOTS_LARGE = 4;
+/** A temple whose pagoda stands beside its hall is some 30 m wide, on plots as narrow as 5 m. */
+const MAX_PLOTS_PAGODA = 7;
 /** A plot's front lies this close to the street, lane or road it faces. */
 const FRONT_METERS = 6;
 /** Fronts this close end to end are neighbours on one row; a binaire venelle (0.4 m) between two heads is too. */
@@ -215,7 +217,8 @@ export function placeFacilitiesOnPlots(
     });
 
   const queue = requests.map(request => ({ request, spilt: false }));
-  for (const { request, spilt } of queue) {
+  for (const item of queue) {
+    const { request, spilt } = item;
     // A wet tannery stands only in the tanners' row, reserved on the bank before the street plan. One the row did
     // not take (an edit keeps the row as it was, and lays no new one) is reported, not dropped.
     if (isWetTannery(request)) {
@@ -230,7 +233,7 @@ export function placeFacilitiesOnPlots(
       continue;
     }
     const outskirts = request.zone === "outskirts",
-      sacred = request.sacredGround ? shrineGround(doc, plots) : undefined,
+      sacred = request.sacredGround && sacredGround(doc, plots, request.sacredGround),
       commerce = facilityUseOf(request) === "commerce",
       // Fishmongers and butchers keep their shops in the rows facing the market place (Fish Row, Butcher Row;
       // docs/plan/ce-town-trade-rear-works.md §5.4, R3): the plots nearest the square first.
@@ -242,7 +245,12 @@ export function placeFacilitiesOnPlots(
         !capital ||
         p.frontage < JP_CAPITAL_TOWN_PROFILE.mansionFrontageMeters ||
         /:hall:(temple|shrine)/.test(request.id),
-      limit = (isLarge(request) ? MAX_PLOTS_LARGE : MAX_PLOTS) * (dense ? 2 : 1);
+      limit =
+        (japanesePagoda(japaneseFacilityKind(asset.id))
+          ? MAX_PLOTS_PAGODA
+          : isLarge(request)
+            ? MAX_PLOTS_LARGE
+            : MAX_PLOTS) * (dense ? 2 : 1);
     const seeds = plots
       .filter(
         p =>
@@ -403,7 +411,10 @@ export function placeFacilitiesOnPlots(
     } else if (options?.spill && !spilt && !outskirts && !wantsWater) {
       queue.push({ request, spilt: true });
     } else if (japaneseLesserHall(asset.id)) {
-      queue.push({ request: { ...request, asset: japaneseLesserHall(asset.id)! }, spilt: false });
+      const lesser = { request: { ...request, asset: japaneseLesserHall(asset.id)! }, spilt: false };
+      // A pagoda's wide precinct is sought again at once, before the workshops break up the rows.
+      if (japanesePagoda(japaneseFacilityKind(asset.id))) queue.splice(queue.indexOf(item) + 1, 0, lesser);
+      else queue.push(lesser);
     } else
       result.unplaced.push({
         id: request.id,

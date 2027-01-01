@@ -9,6 +9,7 @@ import fields
 import halls
 import hedges
 import houses as h
+import pagodas
 from carpentry import HEMP, INDIGO, MADDER, RUST
 
 PARTS = {}
@@ -106,6 +107,8 @@ add("torii", "torii", (5.2, 4.5, 0.4), halls.torii)
 add("lantern", "lantern", (0.9, 1.9, 0.9), halls.lantern)
 add("gate", "gate", (5.2, 4.8, 4.2), halls.gate)
 add("belfry", "belfry", (4.3, 6.1, 4.3), halls.belfry)
+add("pagoda.five", "pagoda", (8.1, 34.2, 8.1), partial(pagodas.pagoda, spec=pagodas.FIVE, seed=61))
+add("pagoda.three", "pagoda", (6.6, 22, 6.6), partial(pagodas.pagoda, spec=pagodas.THREE, seed=62))
 add("precinct-wall", "precinct-wall", (2, 2.3, 1.3), halls.precinct_wall)
 add("shrine-fence", "shrine-fence", (2, 1.3, 0.2), halls.shrine_fence)
 add("well", "well", (2.7, 3.1, 2.5), halls.well)

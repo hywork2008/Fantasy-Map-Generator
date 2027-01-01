@@ -26,10 +26,25 @@ type Building =
   | "meeting-hall"
   | "inn"
   | "town-temple"
-  | "head-temple";
+  | "head-temple"
+  | "five-storied-temple"
+  | "five-storied-town-temple"
+  | "three-storied-temple"
+  | "three-storied-town-temple";
+
+/** The storeys of a pagoda; the sides of its podium or veranda and of its lowest eaves, metres (the plan of
+ * assets-src/japanese-town/pagodas.py). */
+export type Storeys = "five" | "three";
+const PAGODAS: Readonly<Record<Storeys, { base: number; eaves: number }>> = {
+  five: { base: 8.1, eaves: 11.1 },
+  three: { base: 6.6, eaves: 9.3 }
+};
+/** Between a temple's wall and the eaves of its hall and its pagoda, and the hall's eaves beyond its veranda. */
+const PRECINCT_EDGE_METERS = 1.5;
+const HALL_EAVES_METERS = 1.6;
 
 /** Width along the street and depth of each building, and the ground it asks for with it. */
-const BUILDINGS: Readonly<Record<Building, { name: string; size: Point; site: Point }>> = {
+const BUILDINGS: Readonly<Record<Building, { name: string; size: Point; site: Point; pagoda?: Storeys }>> = {
   shop: { name: "Shop-house", size: [4, 7.6], site: [4.2, 9] },
   forge: { name: "Forge", size: [5.4, 8], site: [5.6, 10] },
   brewery: { name: "Sake brewery", size: [8, 11], site: [8.6, 14] },
@@ -46,6 +61,31 @@ const BUILDINGS: Readonly<Record<Building, { name: string; size: Point; site: Po
   inn: { name: "Inn", size: [7.6, 13], site: [8.2, 16] },
   // Placed by a temple town itself (`raiseHeadTemple`), on a block of its own.
   "head-temple": { name: "Head temple", size: [19, 19], site: [40, 34] },
+  // A temple with a pagoda beside its hall (docs/plan/ce-meshless-japanese-pagodas.md), in a deep row and in a shallow one.
+  "five-storied-temple": {
+    name: "Temple with a five-storied pagoda",
+    size: [11.4, 9.5],
+    site: [29, 34],
+    pagoda: "five"
+  },
+  "five-storied-town-temple": {
+    name: "Temple with a five-storied pagoda",
+    size: [11.4, 9.5],
+    site: [29, 19],
+    pagoda: "five"
+  },
+  "three-storied-temple": {
+    name: "Temple with a three-storied pagoda",
+    size: [11.4, 9.5],
+    site: [27, 34],
+    pagoda: "three"
+  },
+  "three-storied-town-temple": {
+    name: "Temple with a three-storied pagoda",
+    size: [11.4, 9.5],
+    site: [27, 19],
+    pagoda: "three"
+  },
   "meeting-hall": { name: "Meeting hall", size: [7.6, 11.4], site: [8.4, 14] }
 };
 
@@ -81,11 +121,19 @@ const rect = ([w, d]: Point, front: number): Point[] => [
 ];
 
 function asset(kind: Building, label = BUILDINGS[kind].name): LandmarkAsset {
-  const { size, site } = BUILDINGS[kind],
+  const { size, site, pagoda } = BUILDINGS[kind],
     front = site[1] / 2,
     // A temple or shrine stands back in its precinct; any other building on its street.
     set = /temple|shrine/.test(kind) ? (site[1] - size[1]) * 0.65 : 0,
-    building = rect(size, front - set);
+    // The hall to the right as one comes in, its pagoda to the left of it, as at Horyuji.
+    hallAt = pagoda ? PRECINCT_EDGE_METERS + HALL_EAVES_METERS + (size[0] - site[0]) / 2 : 0,
+    towerAt = pagoda ? site[0] / 2 - PRECINCT_EDGE_METERS - PAGODAS[pagoda].eaves / 2 : 0,
+    at = (ring: Point[], x: number) => ring.map(([px, y]): Point => [px + x, y]),
+    buildings = [at(rect(size, front - set), hallAt)];
+  if (pagoda) {
+    const { base } = PAGODAS[pagoda];
+    buildings.push(at(rect([base, base], front - set - (size[1] - base) / 2), towerAt));
+  }
   return {
     id: `${ASSET_PREFIX}${kind}`,
     revision: "1",
@@ -94,11 +142,13 @@ function asset(kind: Building, label = BUILDINGS[kind].name): LandmarkAsset {
     referenceSizeMeters: site,
     dimensionSource: "Hypothesis (docs/plan/ce-meshless-japanese-plot-patterns.md §6.1)",
     provenanceId: "ce-provisional",
-    footprint: [{ outer: building, holes: [] }],
+    footprint: buildings.map(outer => ({ outer, holes: [] })),
     minimumSite: [{ outer: rect(site, front), holes: [] }],
-    entrances: [{ id: "main", point: [0, front - set], outward: [0, 1], widthMeters: 1.6, required: true }],
+    entrances: [{ id: "main", point: [hallAt, front - set], outward: [0, 1], widthMeters: 1.6, required: true }],
     ...(kind === "shop" ? { residentialDwellings: 1 } : {}),
-    renderSvg: `<svg xmlns="http://www.w3.org/2000/svg"><rect x="${-size[0] / 2}" y="${-(front - set)}" width="${size[0]}" height="${size[1]}" fill="#a98f6b" stroke="#5f4a33"/></svg>`
+    renderSvg: `<svg xmlns="http://www.w3.org/2000/svg">${buildings
+      .map(ring => `<path d="M${ring.map(([x, y]) => `${x} ${-y}`).join("L")}Z" fill="#a98f6b" stroke="#5f4a33"/>`)
+      .join("")}</svg>`
   };
 }
 
@@ -108,10 +158,24 @@ export function japaneseFacilityKind(modelId: string): Building | undefined {
   return Object.hasOwn(BUILDINGS, kind) ? (kind as Building) : undefined;
 }
 
-/** The hall on shallower ground that stands where no plots take a temple's or the guardian shrine's deep precinct. */
+/** The pagoda that stands beside a temple's hall, the second part of its footprint. */
+export const japanesePagoda = (kind: string | undefined): Storeys | undefined =>
+  kind && Object.hasOwn(BUILDINGS, kind) ? BUILDINGS[kind as Building].pagoda : undefined;
+
+/** What stands where no plots take a precinct: the same on shallower ground, then the lesser pagoda, then none. */
+const LESSER: Partial<Record<Building, Building>> = {
+  temple: "town-temple",
+  "main-shrine": "town-shrine",
+  "five-storied-temple": "five-storied-town-temple",
+  "five-storied-town-temple": "three-storied-town-temple",
+  "three-storied-temple": "three-storied-town-temple",
+  "three-storied-town-temple": "town-temple"
+};
+
 export function japaneseLesserHall(modelId: string): LandmarkAsset | undefined {
-  const kind = japaneseFacilityKind(modelId);
-  return kind === "temple" ? asset("town-temple") : kind === "main-shrine" ? asset("town-shrine") : undefined;
+  const kind = japaneseFacilityKind(modelId),
+    lesser = kind && LESSER[kind];
+  return lesser && asset(lesser);
 }
 
 /** The temple in the middle of a temple town, and the ground it needs. */
@@ -126,11 +190,37 @@ const SMALL_SHRINE_PEOPLE = 300;
 /** Inns of a post town, per 1,000 people (a hypothesis). */
 const POST_TOWN_INNS = 8;
 
+/** What a town is to its country: the pagodas follow from it. `seat`: a lord's castle town, or a port. */
+export type JapaneseTownStanding = "capital" | "seat" | "town" | "temple-town";
+/**
+ * The people from which a town has a pagoda, from which that one has five storeys, and from which it has both. Those
+ * standing in towns about 1500 were in the capitals (Hokanji; Kofukuji and Gangoji), a great lord's seat (Yamaguchi) and
+ * ports (Onomichi, Kusado). None in a temple town: its temple is of the True Pure Land school, which built none. The
+ * numbers are hypotheses.
+ */
+const PAGODA_PEOPLE: Readonly<Record<JapaneseTownStanding, { first: number; five: number; both: number }>> = {
+  capital: { first: 1000, five: 2000, both: 5000 },
+  seat: { first: 1500, five: 4000, both: 8000 },
+  town: { first: 3000, five: 8000, both: 12000 },
+  "temple-town": { first: Infinity, five: Infinity, both: Infinity }
+};
+
+/** The pagodas of a town of this many people, the greatest first. */
+export function japanesePagodas(population: number, standing: JapaneseTownStanding): Storeys[] {
+  const { first, five, both } = PAGODA_PEOPLE[standing];
+  return population >= both ? ["five", "three"] : population >= five ? ["five"] : population >= first ? ["three"] : [];
+}
+
 export function japaneseFacilityRequests(
   population: number,
   /** `road`: a post town, which has a town's trades and its inns however few its people. `shallow`: a town whose rows
    * of plots are too shallow for a temple's precinct behind the street. */
-  { port, road = false, shallow = false }: { port: boolean; road?: boolean; shallow?: boolean }
+  {
+    port,
+    road = false,
+    shallow = false,
+    standing = "town"
+  }: { port: boolean; road?: boolean; shallow?: boolean; standing?: JapaneseTownStanding }
 ): BVFacilityRequest[] {
   const requests: BVFacilityRequest[] = [],
     add = (id: string, count: number, kind: Building, use: FacilityUse, zone: "core" | "outskirts", label?: string) => {
@@ -155,10 +245,19 @@ export function japaneseFacilityRequests(
     id: `${PREFIX}hall:shrine:main`,
     asset: asset(population <= SMALL_SHRINE_PEOPLE ? "shrine" : shallow ? "town-shrine" : "main-shrine"),
     use: "hazard",
-    sacredGround: true
+    sacredGround: "shrine"
   });
+  // Then the temples with a pagoda, which are among the town's temples.
+  const pagodas = road ? [] : japanesePagodas(population, standing);
+  for (const storeys of pagodas)
+    requests.push({
+      id: `${PREFIX}hall:temple:${storeys}-storied`,
+      asset: asset(`${storeys}-storied-${shallow ? "town-" : ""}temple`),
+      use: "hazard",
+      sacredGround: "pagoda"
+    });
   // Ichijodani lined its western foot with temples: they stand towards the edge, one or two in the middle.
-  const temples = Math.min(16, Math.max(1, Math.round(population / 900))),
+  const temples = Math.min(16, Math.max(1, Math.round(population / 900))) - pagodas.length,
     central = Math.ceil(temples / 5),
     temple = shallow ? "town-temple" : "temple";
   add("hall:temple", central, temple, "commerce", "core");

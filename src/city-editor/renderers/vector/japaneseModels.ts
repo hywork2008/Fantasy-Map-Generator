@@ -4,7 +4,7 @@ import {
   type JapaneseTownPart
 } from "@/buildings/japanese/japaneseTownManifest";
 import { pointInPolygon, polygonArea, polygonCentroid } from "@/city-editor/generators/geom";
-import { japaneseFacilityKind } from "@/city-editor/generators/japaneseFacilities";
+import { japaneseFacilityKind, japanesePagoda } from "@/city-editor/generators/japaneseFacilities";
 import { isVillageFabric, type PlotFabric, plotRegionOf } from "@/city-editor/types/contracts/burgage";
 import type { Point } from "@/city-editor/types/primitives";
 import type { VectorCityDocument, VectorPlacement } from "@/city-editor/types/vector/document";
@@ -162,12 +162,15 @@ const SHARED_SHOPS: Readonly<Record<string, string>> = { cooperage: "bentwood", 
 /** Temples with a wall and a gate round their precinct. */
 const WALLED: ReadonlySet<string> = new Set(["temple", "town-temple", "head-temple"]);
 
+const isWalled = (facility: string): boolean => WALLED.has(facility) || !!japanesePagoda(facility);
+
 export const isShrine = (facility: string | undefined): boolean => !!facility?.endsWith("shrine");
 
-/** The model of a Japanese facility on its footprint, and the pieces that stand in its precinct. */
+/** The model of a Japanese facility on its footprint, and the pieces that stand in its precinct: the second part of the
+ * footprint, where it has one, is its pagoda's. */
 export function japaneseFacilityModels(
   placement: VectorPlacement,
-  footprint: readonly Point[],
+  [footprint, towerRing]: readonly (readonly Point[])[],
   /** The ground its precinct fills, where that is more than the placement's own site. */
   ground: readonly Point[] = placement.site.outer
 ): { building: JapaneseModel; precinct: JapaneseModel[] } | undefined {
@@ -183,13 +186,30 @@ export function japaneseFacilityModels(
     lot = lotOf(footprint, door);
   if (!lot) return;
   const trade = /workshop:(\w+)/.exec(placement.id)?.[1] ?? "",
-    kind: JapaneseTownKind = facility === "town-shrine" ? "main-shrine" : (facility ?? "town-house"),
+    storeys = japanesePagoda(facility),
+    kind = (
+      storeys ? "town-temple" : facility === "town-shrine" ? "main-shrine" : (facility ?? "town-house")
+    ) as JapaneseTownKind,
     part = fittedJapanesePart(kind, lot.width, lot.depth, placement.id, SHARED_SHOPS[trade] ?? trade),
     building = standOn(part, lot, placement.id),
-    sacred = facility && (WALLED.has(facility) || facility === "village-temple" || shrine);
+    // It faces as its hall does, and keeps its own proportions.
+    tower: JapaneseModel | undefined =
+      storeys && towerRing
+        ? {
+            part: `jp.pagoda.${storeys}`,
+            center: polygonCentroid([...towerRing]),
+            angle: building.angle,
+            scale: [1, 0.97 + 0.06 * growthRandom(`${placement.id}:pagoda`), 1],
+            shade: building.shade
+          }
+        : undefined,
+    sacred = facility && (isWalled(facility) || facility === "village-temple" || shrine);
   return {
     building,
-    precinct: sacred ? precinct(placement.id, ground, facility, lot, entrance?.connector.at(-1)) : []
+    precinct: [
+      ...(tower ? [tower] : []),
+      ...(sacred ? precinct(placement.id, ground, facility, lot, entrance?.connector.at(-1), tower?.center) : [])
+    ]
   };
 }
 
@@ -213,7 +233,9 @@ function precinct(
   ring: readonly Point[],
   facility: string,
   { center, front: [fx, fy], width, depth }: Lot,
-  wayOut: Point | undefined
+  wayOut: Point | undefined,
+  /** Where its pagoda stands. */
+  tower?: Point
 ): JapaneseModel[] {
   // In the building's frame: `s` along its front, `t` out of it.
   const local = ring.map(([x, y]): Point => {
@@ -227,7 +249,7 @@ function precinct(
     edge = Math.min(...local.filter(p => p[1] >= 0).map(p => p[1])) - ENCLOSURE_INSET_METERS,
     at = (s: number, t: number): Point => [center[0] - fy * s + fx * t, center[1] + fx * s + fy * t],
     pieces: JapaneseModel[] = [],
-    walled = WALLED.has(facility),
+    walled = isWalled(facility),
     shrine = isShrine(facility),
     opening = walled ? GATE_METERS : TORII_METERS;
   // The way in is where the site's path leaves it, or straight ahead of the door.
@@ -282,7 +304,8 @@ function precinct(
     lay("jp.gate", way, near);
     // The belfry stands beside the way, in the front court if it has room there, else beside the hall.
     const reach = BELFRY_METERS / 2 + BELFRY_CLEAR_METERS,
-      s = way <= 0 ? right - reach : left + reach,
+      towerSide = tower ? -(tower[0] - center[0]) * fy + (tower[1] - center[1]) * fx : 0,
+      s = (towerSide ? towerSide < 0 : way <= 0) ? right - reach : left + reach,
       court = near - depth / 2 - EAVES_METERS >= BELFRY_METERS + BELFRY_CLEAR_METERS,
       beside = Math.abs(s) - BELFRY_METERS / 2 >= width / 2 + EAVES_METERS;
     if ((court && Math.abs(s - way) > opening) || beside) lay("jp.belfry", s, court ? near - reach : 0);

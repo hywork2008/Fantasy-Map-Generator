@@ -88,7 +88,7 @@ describe("the Japanese models' places (docs/plan/ce-japanese-town-models.md)", (
         site: { outer: site.ring, holes: [] },
         building: { entrances: [{ point: hall.door, connector: [hall.door, site.at(1, 21)] }] }
       } as unknown as VectorPlacement,
-      { building, precinct } = japaneseFacilityModels(placement, hall.ring)!;
+      { building, precinct } = japaneseFacilityModels(placement, [hall.ring])!;
     expect(building.part).toBe("jp.temple");
     const of = (part: string) => precinct.filter(piece => piece.part === part),
       [gate] = of("jp.gate");
@@ -101,7 +101,32 @@ describe("the Japanese models' places (docs/plan/ce-japanese-town-models.md)", (
     expect(facing(gate)[0]).toBeCloseTo(site.front[0]);
     // The hall fills a site of its own size: no precinct to lay.
     const bare = { ...placement, site: { outer: hall.ring, holes: [] } } as VectorPlacement;
-    expect(japaneseFacilityModels(bare, hall.ring)!.precinct).toEqual([]);
+    expect(japaneseFacilityModels(bare, [hall.ring])!.precinct).toEqual([]);
+  });
+
+  it("stands a pagoda beside its temple's hall, and the belfry across the way in (ce-meshless-japanese-pagodas.md)", () => {
+    const site = lot([0, 0], 29, 34, 0.5),
+      hall = lot(site.at(-5.7, -3.2), 11.4, 9.5, 0.5),
+      tower = lot(site.at(7.45, -3.2), 8.1, 8.1, 0.5),
+      placement = {
+        id: "urban:population-facility:hall:temple:five-storied",
+        modelId: "jp-facility:five-storied-temple",
+        position: [0, 0],
+        facingDegrees: (0.5 * 180) / Math.PI,
+        site: { outer: site.ring, holes: [] },
+        building: { entrances: [{ point: hall.door, connector: [hall.door, site.at(-5.7, 19)] }] }
+      } as unknown as VectorPlacement,
+      { building, precinct } = japaneseFacilityModels(placement, [hall.ring, tower.ring])!,
+      of = (part: string) => precinct.filter(piece => piece.part === part),
+      [pagoda] = of("jp.pagoda.five"),
+      [belfry] = of("jp.belfry"),
+      [gate] = of("jp.gate"),
+      across = ({ center }: JapaneseModel) => center[0] * Math.cos(0.5) + center[1] * Math.sin(0.5);
+    expect(building.part).toBe("jp.town-temple");
+    expect(across(pagoda)).toBeCloseTo(7.45);
+    expect(pagoda.angle).toBe(building.angle);
+    expect(gate).toBeDefined();
+    if (belfry) expect(across(belfry)).toBeLessThan(0);
   });
 
   it("gives a guardian shrine its torii, worship hall and a grove clear of them (ce-meshless-japanese-shrines.md)", () => {
@@ -116,7 +141,7 @@ describe("the Japanese models' places (docs/plan/ce-japanese-town-models.md)", (
           site: { outer: ring, holes: [] },
           building: { entrances: [{ point: hall.door, connector: [hall.door, site.at(0, 21)] }] }
         } as unknown as VectorPlacement,
-        models = japaneseFacilityModels(placement, hall.ring)!;
+        models = japaneseFacilityModels(placement, [hall.ring])!;
       return shrinePrecincts(
         { placements: { [placement.id]: placement } },
         new Map([

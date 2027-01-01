@@ -9,6 +9,7 @@ import { baseGroundLayer } from "./baseGround";
 import { appendBlockGroundPatterns, type BlockGroundStyle } from "./blockTextures";
 import { paperLayer, restyleDrawing, shoreLayer } from "./mapStyleSvg";
 import { type MapTone, mapStyleLook, styledColor, styledSurface, type VectorMapStyle } from "./mapStyles";
+import { buildPagodaLayer } from "./pagodaSvg";
 import { vectorRenderData } from "./renderData";
 import { buildShrineLayer } from "./shrineSvg";
 import { buildTownTreeLayer } from "./townTreeSvg";
@@ -177,6 +178,8 @@ export function renderVectorDocument(
   if (townTrees) svg.append(townTrees);
   const shrines = buildShrineLayer(data.shrines ?? [], paint);
   if (shrines) svg.append(shrines);
+  const pagodas = buildPagodaLayer(data.japaneseWorkshops, paint);
+  if (pagodas) svg.append(pagodas);
   // A placed landmark's schematic art over its footprint, as the mesh editor draws it (P9k-3).
   const placed = document.environment?.placedLandmarks;
   for (const instance of Object.values(placed?.instances ?? {})) {

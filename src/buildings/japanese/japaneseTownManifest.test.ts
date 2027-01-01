@@ -7,6 +7,7 @@ import { FORT_FACILITY_MANIFEST } from "@/buildings/fortresses/fortFacilityManif
 import {
   fittedJapanesePart,
   JAPANESE_HALL_TRIANGLE_BUDGETS,
+  JAPANESE_PAGODA_TRIANGLE_BUDGETS,
   JAPANESE_TOWN_FILES_LIMIT_BYTES,
   JAPANESE_TOWN_KINDS,
   JAPANESE_TOWN_MANIFEST,
@@ -36,7 +37,9 @@ describe("Japanese town manifest", () => {
     for (const part of parts) {
       const budgets = /temple$|^manor$|^mansion-hall$|^worship-hall$/.test(part.kind)
         ? JAPANESE_HALL_TRIANGLE_BUDGETS
-        : JAPANESE_TOWN_TRIANGLE_BUDGETS;
+        : part.kind === "pagoda"
+          ? JAPANESE_PAGODA_TRIANGLE_BUDGETS
+          : JAPANESE_TOWN_TRIANGLE_BUDGETS;
       part.lods.forEach((lod, i) => {
         expect(lod.triangles, `${part.id} ${lod.name}`).toBeLessThanOrEqual(budgets[i]);
         for (const id of Object.keys(lod.meshes))
