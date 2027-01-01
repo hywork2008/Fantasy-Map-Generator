@@ -476,6 +476,43 @@ describe("ruralOccupationAllocation", () => {
     expect(getViticultureWorkerFactor(0)).toBeCloseTo(1, 5);
   });
 
+  it("loses only the orchard work of a month the fields fill, not the year's", () => {
+    worldContext.pack = {
+      cells: {
+        i: new Uint16Array([0]),
+        h: new Uint8Array([30]),
+        biomeCode: new Uint8Array([1]),
+        pop: new Float32Array([140]),
+        maleAdults: new Float32Array([40]),
+        femaleAdults: new Float32Array([40]),
+        area: new Float32Array([50]),
+        c: [[]]
+      },
+      burgs: []
+    } as unknown as PackedGraph;
+    worldContext.populationRate = 1;
+    worldContext.distanceScale = 1;
+    worldContext.biomesData = biomesData({ 1: ["scrub"] }) as never;
+    worldContext.grid = { cells: { temp: new Int8Array([12]), prec: new Uint8Array([8]) } } as never;
+    setGoods([GRAPES_GOOD] as never);
+    setGoodCellColumn(new Uint16Array([0]));
+    const run = (fullMonths: readonly number[]) => {
+      const days = new Float32Array(12);
+      for (const month of fullMonths) days[month] = 1_000_000;
+      const result = allocateRuralOccupations(worldContext, {
+        cropLaborDaysByMonth: days,
+        minimumCropLaborDaysByMonth: days.slice(),
+        farmLaborRequired: new Float32Array([0]),
+        migratableAdults: new Float32Array([80])
+      });
+      return result.viticultureWorkers[0] / result.viticultureRequiredWorkers[0];
+    };
+    // No cell position in this fixture, so the vineyard's work is spread evenly over the year.
+    expect(run([])).toBeCloseTo(1, 5);
+    expect(run([5])).toBeCloseTo(11 / 12, 5);
+    expect(run([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11])).toBe(0);
+  });
+
   it("splits a water-held Fish slot's required workers across its land neighbors", () => {
     worldContext.pack = {
       cells: {

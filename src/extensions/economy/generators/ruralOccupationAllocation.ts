@@ -621,6 +621,23 @@ function allocateRuralOccupationsFromCalendar(
         husbandryRequiredWorkers[cellId] -= unmilkedDays / WORKABLE_DAYS_PER_ADULT;
         continue;
       }
+      if (candidate.kind === "viticulture") {
+        // Pruning, tending and picking are month-local too: one full month of field work loses that month's
+        // orchard work, not the year's crop (docs/analytics/orchard-hands-20270101.md).
+        const monthDays = getAssignableMonthlyDays(
+          currentDays,
+          candidate.requiredWorkers,
+          candidate.monthlyWeights,
+          residentAdults,
+          workDaysPerAdult
+        );
+        for (let month = 0; month < 12; month++) {
+          currentDays[month] += monthDays[month];
+          minimumDays[month] += monthDays[month];
+        }
+        viticultureWorkers[cellId] += monthDays.reduce((sum, days) => sum + days, 0) / WORKABLE_DAYS_PER_ADULT;
+        continue;
+      }
       const factor = getMaximumAssignableFactor(
         currentDays,
         candidate.requiredWorkers,
@@ -629,8 +646,7 @@ function allocateRuralOccupationsFromCalendar(
         workDaysPerAdult
       );
       const assigned = candidate.requiredWorkers * factor;
-      if (candidate.kind === "viticulture") viticultureWorkers[cellId] += assigned;
-      else fishingWorkers[candidate.holderId!] += assigned;
+      fishingWorkers[candidate.holderId!] += assigned;
       addWorkerDays(currentDays, assigned, candidate.monthlyWeights);
       addWorkerDays(minimumDays, assigned, candidate.monthlyWeights);
     }
@@ -1326,6 +1342,22 @@ function spendOffField(offField: OffFieldDays | undefined, index: number, days: 
 function addWorkerDays(target: number[], workers: number, monthlyWeights: readonly number[]): void {
   const annualDays = Math.max(0, workers) * WORKABLE_DAYS_PER_ADULT;
   for (let month = 0; month < 12; month++) target[month] += annualDays * (monthlyWeights[month] ?? 0);
+}
+
+/** The days of each month's work that the cell's adults can still do in that month, in adult work-days. */
+function getAssignableMonthlyDays(
+  existingDays: readonly number[],
+  requiredWorkers: number,
+  monthlyWeights: readonly number[],
+  residentAdults: number,
+  workDaysPerAdult: readonly number[]
+): number[] {
+  return existingDays.map((days, month) =>
+    Math.min(
+      Math.max(0, requiredWorkers) * WORKABLE_DAYS_PER_ADULT * (monthlyWeights[month] ?? 0),
+      Math.max(0, residentAdults * workDaysPerAdult[month] - days)
+    )
+  );
 }
 
 function getMaximumAssignableFactor(
