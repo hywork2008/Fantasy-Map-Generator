@@ -13,21 +13,13 @@ import {
 import { samplePath } from "@/city-editor/generators/vector/geometry/sampling";
 import { pathSurface } from "@/city-editor/generators/vector/geometry/surfaces";
 import { allVectorWater } from "@/city-editor/generators/vector/geometry/water";
-import { plotRegionOf } from "@/city-editor/types/contracts/burgage";
+import { isJapaneseTown, plotRegionOf } from "@/city-editor/types/contracts/burgage";
 import type { Point } from "@/city-editor/types/primitives";
 import type { CurveAnchor, VectorCityDocument, VectorPath } from "@/city-editor/types/vector/document";
 import type { VectorBlock } from "@/city-editor/types/vector/generation";
 import { CASTLE_SITE_ID } from "./castleIds";
 import { seedVectorCivicCentre, vectorBurial } from "./civic";
-import {
-  CAPITAL_TOWN_GRID,
-  CASTLE_TOWN_ACROSS_COST,
-  CASTLE_TOWN_GRID,
-  ENCLOSED_TOWN_GRID,
-  gridTownCells,
-  planGridTown,
-  TEMPLE_TOWN_GRID
-} from "./gridTown";
+import { CASTLE_TOWN_ACROSS_COST, gridTownCells, planGridTown, TOWN_GRIDS } from "./gridTown";
 import { raiseHeadTemple } from "./headTemple";
 import { siteDisk } from "./input";
 import { joinedLand } from "./joinedLand";
@@ -189,23 +181,21 @@ export function layIrregularTown(
     fabric = doc.context.requestedSettings?.plotFabric,
     // Nobody lives along the roads beyond a bank and moat as they do by an open town: the blocks hold them.
     ringed = hasSogamae({ ...doc.context.requestedSettings, descriptor: site.descriptor }),
-    strung =
-      fabric === "jp-castle-town"
-        ? {
-            acrossCost: CASTLE_TOWN_ACROSS_COST,
-            grid: CASTLE_TOWN_GRID,
-            // Its castle may stand on a block of the grid laid by these roads (`gridCastleSite`).
-            bearing: gridTownCells({ ...input, roads: kept.map(lineOf) }, CASTLE_TOWN_GRID).angle,
-            areaMeters2:
-              Math.max(input.areaMeters2, Math.PI * plan.radiusMeters ** 2 * 0.8) * (ringed ? RINGED_LAND : 1)
-          }
-        : fabric === "jp-temple-town"
-          ? { grid: TEMPLE_TOWN_GRID }
-          : fabric === "jp-enclosed-town"
-            ? { grid: ENCLOSED_TOWN_GRID }
-            : fabric === "jp-capital-town"
-              ? { grid: CAPITAL_TOWN_GRID, areaMeters2: input.areaMeters2 + CAPITAL_SPARE_LAND_M2 }
-              : {},
+    strung = isJapaneseTown(fabric)
+      ? {
+          grid: TOWN_GRIDS[fabric],
+          // Its castle may stand on blocks of the grid laid by these roads (`gridCastleSite`).
+          bearing: gridTownCells({ ...input, roads: kept.map(lineOf) }, TOWN_GRIDS[fabric]).angle,
+          ...(fabric === "jp-castle-town"
+            ? {
+                acrossCost: CASTLE_TOWN_ACROSS_COST,
+                areaMeters2:
+                  Math.max(input.areaMeters2, Math.PI * plan.radiusMeters ** 2 * 0.8) * (ringed ? RINGED_LAND : 1)
+              }
+            : {}),
+          ...(fabric === "jp-capital-town" ? { areaMeters2: input.areaMeters2 + CAPITAL_SPARE_LAND_M2 } : {})
+        }
+      : {},
     onStreets = grid ? planGridTown({ ...input, ...strung, roads: kept.map(lineOf) }) : undefined,
     laid: TownPatchPlan & { widths?: number[] } = !onStreets
       ? planTownPatches(input)

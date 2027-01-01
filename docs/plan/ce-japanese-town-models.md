@@ -75,7 +75,7 @@ MV では「Japanese town and village (Blender)」に1つずつ載せた。
 
 ## 6. 生け垣（2027-01-01）
 
-**武家屋敷の囲いは、同日中に生け垣から土塀へ替えた**（ユーザーの決定。根拠と寸法は [ce-meshless-japanese-castle-town-review.md](ce-meshless-japanese-castle-town-review.md) §3.1）。下の表と寸法のうち `bank` は、CE では使わなくなったモデルの記録である。環濠の村の `plain` は今も使う。
+**武家屋敷の囲いは、同日中に生け垣から土塀へ替えた**（ユーザーの決定。根拠と寸法は [ce-meshless-japanese-castle-town-review.md](ce-meshless-japanese-castle-town-review.md) §3.1）。環濠の村の生け垣も、同日中に柴垣（`jp.plot-fence.brush`）へ替えた（[ce-meshless-japanese-patterns-review.md](ce-meshless-japanese-patterns-review.md)）。下の表と寸法は、CE では使わなくなったモデルの記録である。
 
 城下町の武家屋敷と、環濠の村の屋敷の囲いは、単色の箱だった。これを刈り込んだ生け垣のモデル8個に替えた。
 

@@ -99,7 +99,8 @@ export function groundLookOf(
       case "ground-packed-earth":
         return soil(0.2 * growth, 0.9);
       case "ground-earth-weeds":
-        return soil(0.5 * growth, 1);
+        // The open middle of a Japanese block was its people's kitchen ground.
+        return japaneseMonth ? soil(0.62 * growth, 0.9, { beds: 0.5, crop }) : soil(0.5 * growth, 1);
       default:
         return undefined;
     }
@@ -136,6 +137,7 @@ export function groundLookOf(
           return undefined;
       }
     case "burgage":
+      if (role === "mansion-yard") return soil(0.6 * tended, 0.9);
       return role === "yard"
         ? garden()
         : role === "venelle"

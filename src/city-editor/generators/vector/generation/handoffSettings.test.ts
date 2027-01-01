@@ -143,6 +143,16 @@ describe("the settings a standalone city opens the meshless editor with", () => 
     warn.mockRestore();
   });
 
+  it("opens a Japanese pattern with a castle only where such a place had one", () => {
+    const citadel = (fabric: string, more = {}) =>
+      vectorStandaloneDefaults({ VITE_CE_PLOT_REGION: "japan", VITE_CE_PLOT_FABRIC: fabric, ...more }).citadel;
+    expect(vectorStandaloneDefaults({}).citadel).toBe(true);
+    for (const fabric of ["jp-castle-town", "jp-strip-town"]) expect(citadel(fabric), fabric).toBe(true);
+    for (const fabric of ["jp-clustered-village", "jp-moated-village", "jp-road-town", "jp-temple-town"])
+      expect(citadel(fabric), fabric).toBe(false);
+    expect(citadel("jp-temple-town", { VITE_CE_CITADEL: "true" })).toBe(true);
+  });
+
   it("reads the plot culture area from VITE_CE_PLOT_REGION and scopes VITE_CE_PLOT_FABRIC to it", () => {
     expect(vectorStandaloneDefaults({ VITE_CE_PLOT_REGION: "japan" }).plotFabric).toBe("jp-strip-town");
     expect(

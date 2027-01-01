@@ -66,7 +66,7 @@ import { placedShowCastles } from "./showCastles";
 import { shrinePrecincts } from "./shrinePrecincts";
 import { vectorStructures } from "./structureMassing";
 import { createSurfacePlacer } from "./surfacePlacer";
-import { templeTrees } from "./templeTrees";
+import { templeHallPlans, templeTrees } from "./templeTrees";
 import { vectorTerrainMesh } from "./terrainMesh";
 import { townFlora } from "./townFlora";
 import { vectorVillageProfile } from "./villageHouses";
@@ -391,6 +391,7 @@ export function vectorRenderData(
   const villageProfile = vectorVillageProfile(doc),
     workshops = japaneseWorkshops(doc, surfaces, groundAt),
     shrines = shrinePrecincts(doc, workshops),
+    precinctHalls = templeHallPlans(workshops),
     shopTrees =
       flora && stage === "housing"
         ? shopGardenTrees(doc, new Set(surfaces.flatMap(s => (s.kind === "building" ? [s.id] : []))), flora)
@@ -498,7 +499,7 @@ export function vectorRenderData(
     stage,
     center,
     extentMeters: extent,
-    surfaces,
+    surfaces: [...surfaces, ...precinctHalls],
     paths,
     nodes: nodes.map(n => ({ id: n.id, position: n.position })),
     warnings,

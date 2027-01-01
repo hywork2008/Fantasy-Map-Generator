@@ -80,7 +80,8 @@ export function burgagePlotSurfaces(
     id: `${cell.id}~yards`,
     kind: "feature",
     featureKind: "burgage",
-    pieceRole: "yard",
+    // A capital's blocks, whose walls the caller lays, are a mansion's gardens far more than its kitchen beds.
+    pieceRole: enclosure === "none" ? "mansion-yard" : "yard",
     polygons: yards,
     color: YARD_COLOR,
     heightMeters: 0,

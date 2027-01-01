@@ -19,7 +19,7 @@ import {
   type VectorEditorGenerationInput
 } from "@/city-editor/generators/vector/generation/editorInput";
 import { japaneseTownMaxPopulation } from "@/city-editor/generators/vector/generation/gridTown";
-import { vectorGroupPlotFabric } from "@/city-editor/generators/vector/generation/handoffSettings";
+import { standaloneCitadel, vectorGroupPlotFabric } from "@/city-editor/generators/vector/generation/handoffSettings";
 import {
   siteDisk,
   syntheticVectorInput,
@@ -713,8 +713,19 @@ export function createVectorGenerationPanel(
   // Choosing City gives a walled medieval city its plots with yards, unless a pattern was picked by hand.
   let pickedFabric = false,
     fabricBefore: string | undefined;
+  // A pattern brings its own castle or none, until the castle is turned on or off by hand.
+  const ownCitadel = () => standaloneCitadel(plotFabric.value as PlotFabric);
+  let citadelWas = editorInput?.settings.config.features.citadel;
+  const showCitadel = () => {
+    if (!editorInput || editorInput.settings.descriptor) return;
+    const { config } = editorInput.settings;
+    if (config.features.citadel !== citadelWas) return;
+    citadelWas = ownCitadel();
+    editorInput.settings.config = { ...config, features: { ...config.features, citadel: citadelWas } };
+  };
   scope.listen(plotFabric, "change", () => {
     pickedFabric = true;
+    showCitadel();
     showGroup(true);
   });
   // Each area keeps the pattern last picked in it while the panel is open.
@@ -726,6 +737,7 @@ export function createVectorGenerationPanel(
     pickedFabric = true;
     showPlotFabric(lastFabric[region] ?? PLOT_REGION_DEFAULTS[region]);
     showBlockScale();
+    showCitadel();
     showGroup(true);
   });
   scope.listen(settlementGroup, "change", () => {

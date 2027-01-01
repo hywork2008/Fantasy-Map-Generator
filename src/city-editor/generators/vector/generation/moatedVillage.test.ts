@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { defaultGenerationSettings } from "@/city-editor/generators/generation/settings";
-import { pointInPolygon } from "@/city-editor/generators/geom";
+import { nearestOnPolyline, pointInPolygon } from "@/city-editor/generators/geom";
 import { defaultPopulationSettings } from "@/city-editor/generators/populationPlan";
 import { prepareVectorEdit, reconcileVectorEdit } from "@/city-editor/generators/vector/editing/dependencies";
 import { replaceVectorPath } from "@/city-editor/generators/vector/editing/paths";
@@ -95,6 +95,22 @@ describe("Japanese moated village (docs/plan/ce-meshless-japanese-plot-patterns.
     },
     60000
   );
+
+  it("fills the ring from the river, with a gate within each bridge", () => {
+    const doc = village(400, "b", true),
+      feeder = doc.paths[`${TOWN_MOAT_ID}:feeder`];
+    expect(validateVectorDocument(doc)).toEqual([]);
+    const [from, to] = [samplePath(feeder)[0].point, samplePath(feeder).at(-1)!.point];
+    expect(nearestOnPolyline(from, moatLine(doc)).dist).toBeLessThan(0.1);
+    expect(
+      [...vectorWaterSurfaces(doc)].some(([id, { outer }]) => !id.includes("moat") && pointInPolygon(to, outer))
+    ).toBe(true);
+    const ring = moatLine(doc),
+      gates = vectorRenderData(doc).streetWalls!.filter(w => w.model.part === "jp.kido"),
+      bridges = Object.values(doc.connections.bridges).filter(b => b.riverAnchor?.pathId === TOWN_MOAT_ID);
+    expect(gates).toHaveLength(bridges.length);
+    for (const { model } of gates) expect(pointInPolygon(model.center, ring)).toBe(true);
+  }, 60000);
 
   it("digs a wider ring for a village that builds on part of its plots", () => {
     const doc = village(360, "a", false, 0.7);

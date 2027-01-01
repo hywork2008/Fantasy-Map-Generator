@@ -89,6 +89,11 @@ for homes, width in ((3, 8.0), (4, 10.7)):
 # Facilities at the sizes of src/city-editor/generators/japaneseFacilities.ts.
 add("temple", "temple", (11.4, 9.5, 11.4), partial(halls.temple, width=11.4, depth=11.4, seed=51))
 add("town-temple", "town-temple", (11.4, 9, 9.5), partial(halls.temple, width=11.4, depth=9.5, seed=52, roof="tiles", side_bays=3))
+# The same halls under other roofs, so that a town's temples are not all alike.
+add("temple.tiled", "temple", (11.4, 9.5, 11.4), partial(halls.temple, width=11.4, depth=11.4, seed=57, roof="tiles", bays=3, side_bays=3, canopy=False))
+add("temple.thatched", "temple", (11.4, 9.5, 11.4), partial(halls.temple, width=11.4, depth=11.4, seed=58, roof="thatch", bays=5, side_bays=5, floor=0.7, head=3.5, pyramid=True, plain=True, canopy=False))
+add("town-temple.bark", "town-temple", (11.4, 9, 9.5), partial(halls.temple, width=11.4, depth=9.5, seed=59, bays=3, side_bays=3, canopy=False))
+add("town-temple.thatched", "town-temple", (11.4, 9, 9.5), partial(halls.temple, width=11.4, depth=9.5, seed=60, roof="thatch", bays=5, side_bays=3, floor=0.7, head=3.4, plain=True, canopy=False))
 add("village-temple", "village-temple", (7.6, 7.3, 7.6),
     partial(halls.temple, width=7.6, depth=7.6, seed=53, roof="thatch", bays=3, side_bays=3, floor=0.7, head=3.15, pyramid=True, plain=True, canopy=False))
 add("head-temple", "head-temple", (19, 14, 19),
@@ -119,6 +124,7 @@ for style, top, thick in (("earth", 3.15, 1.64), ("white", 3.5, 1.8), ("lined", 
     add(f"street-wall-corner.{style}", "street-wall-corner", (2 * enclosures.ARM, top, 2 * enclosures.ARM), partial(enclosures.tsuiji, style=style, corner=True))
 add("plot-fence.earth", "plot-fence", (enclosures.RUN, 2, 0.84), enclosures.earth_fence)
 add("plot-fence.boards", "plot-fence", (enclosures.RUN, 1.86, 0.22), enclosures.board_fence)
+add("plot-fence.brush", "plot-fence", (enclosures.RUN, 1.5, 0.24), enclosures.brush_fence)
 add("mansion-gate.yakui", "mansion-gate", (5.5, 5.1, 3), enclosures.physician_gate)
 add("mansion-gate.muna", "mansion-gate", (3.6, 3.8, 1.6), enclosures.ridge_gate)
 # The gate where a road leaves through a town's bank and moat.

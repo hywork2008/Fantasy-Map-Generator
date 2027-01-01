@@ -247,6 +247,11 @@ const EAVES_METERS = 2.2;
  * before it. */
 const WORSHIP_HALL = { width: 11.2, depth: 5.4, gap: 2.8, court: 4.6 };
 
+const HEAD_TEMPLE_HALLS: readonly { part: string; size: Point; side: 1 | -1 }[] = [
+  { part: "jp.temple", size: [11.4, 11.4], side: -1 },
+  { part: "jp.manor.a", size: [13, 8], side: 1 }
+];
+
 /** The gate, wall, belfry, lanterns and torii of a temple or shrine, laid in the site round its building. */
 function precinct(
   id: string,
@@ -330,6 +335,14 @@ function precinct(
       beside = Math.abs(s) - BELFRY_METERS / 2 >= width / 2 + EAVES_METERS;
     if ((court && Math.abs(s - way) > opening) || beside) lay("jp.belfry", s, court ? near - reach : 0);
   }
+  // The great temple of a temple town: its founder's hall, and its kitchen and lodging, on either side of the main hall
+  // (Tondabayashi's Koshoji has its halls in such a row). Which stand there is a hypothesis.
+  if (facility === "head-temple" && enclosed)
+    for (const { part, size, side } of HEAD_TEMPLE_HALLS) {
+      const s = side * (width / 2 + 2 * EAVES_METERS + 1.5 + size[0] / 2);
+      if (Math.abs(s) + size[0] / 2 + EAVES_METERS < (side < 0 ? -left : right))
+        lay(part, s, (size[1] - depth) / 2 + 2);
+    }
   if (shrine) lay("jp.torii", way, near);
   // The hall the townspeople worship in stands before their guardian shrine, where its court has room.
   const hall = depth / 2 + WORSHIP_HALL.gap,

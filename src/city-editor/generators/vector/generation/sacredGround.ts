@@ -1,10 +1,11 @@
 import { nearestOnPolyline } from "@/city-editor/generators/geom";
 import { japaneseFacilityKind, japanesePagoda } from "@/city-editor/generators/japaneseFacilities";
-import { allVectorWater } from "@/city-editor/generators/vector/geometry/water";
+import { vectorWaterSurfaces } from "@/city-editor/generators/vector/geometry/water";
 import { vectorTerrainNow } from "@/city-editor/generators/vector/terrain";
 import type { Point } from "@/city-editor/types/primitives";
 import type { VectorCityDocument } from "@/city-editor/types/vector/document";
 import { growthRandom } from "@/utils/urbanMorphology";
+import { isNaturalRiverPath } from "./townMoat";
 
 /** Ground that rises less than this across the town is level. */
 const LEAST_RISE_METERS = 4;
@@ -14,9 +15,10 @@ const WATERSIDE_METERS = 70;
 /** Shares of the towns on level ground whose shrine or pagoda stands among the houses, and how far out each stands. */
 const STANDS = {
   shrine: { inTown: 0.4, among: 0.35, edge: 0.9 },
-  pagoda: { inTown: 0.5, among: 0.35, edge: 0.7 }
+  pagoda: { inTown: 0.5, among: 0.35, edge: 0.7 },
+  temple: { inTown: 0.25, among: 0.3, edge: 0.88 }
 };
-/** A pagoda keeps this far from the guardian shrine, and from another pagoda, where it can. */
+/** A pagoda keeps this far from the guardian shrine, and from another pagoda, where it can; so does one temple from the next. */
 const APART_METERS = 130;
 /**
  * A pagoda stands by the hills too, as at Kyoto's eastern foot, Yamaguchi and Onomichi, or in the streets, as at Nara;
@@ -24,7 +26,8 @@ const APART_METERS = 130;
  */
 const WEIGHTS = {
   shrine: { height: 1, foot: 0.6, water: 0.7, place: 0.6, draw: 0.3, apart: 0.8 },
-  pagoda: { height: 0.6, foot: 0.6, water: 0, place: 1.5, draw: 0.3, apart: 1.5 }
+  pagoda: { height: 0.6, foot: 0.6, water: 0, place: 1.5, draw: 0.3, apart: 1.5 },
+  temple: { height: 0.2, foot: 0.6, water: 0, place: 1, draw: 0.5, apart: 1.5 }
 };
 
 /**
@@ -36,7 +39,7 @@ const WEIGHTS = {
 export function sacredGround(
   doc: VectorCityDocument,
   plots: readonly { centroid: Point; draw: number }[],
-  use: "shrine" | "pagoda"
+  use: "shrine" | "pagoda" | "temple"
 ): (plot: { centroid: Point; draw: number }) => number {
   const center = doc.site!.center,
     out = ([x, y]: Point) => Math.hypot(x - center[0], y - center[1]),
@@ -45,11 +48,20 @@ export function sacredGround(
     heights = terrain.hasRelief ? plots.map(p => terrain.heightAt(p.centroid)) : [],
     low = heights.reduce((a, b) => Math.min(a, b), Infinity),
     rise = heights.reduce((a, b) => Math.max(a, b), -Infinity) - low,
-    shores = allVectorWater(doc).flatMap(w => [w.outer, ...w.holes].map(ring => [...ring, ring[0]])),
+    // A moat the town dug draws no shrine.
+    shores = [...vectorWaterSurfaces(doc)].flatMap(([id, w]) =>
+      doc.paths[id] && !isNaturalRiverPath(doc.paths[id]) ? [] : [w.outer, ...w.holes].map(ring => [...ring, ring[0]])
+    ),
     weights = WEIGHTS[use],
     others = Object.values(doc.placements).filter(({ modelId }) => {
       const kind = japaneseFacilityKind(modelId);
-      return kind === "main-shrine" || kind === "town-shrine" || japanesePagoda(kind);
+      // Two temples alike would face one another across a street.
+      return (
+        kind === "main-shrine" ||
+        kind === "town-shrine" ||
+        japanesePagoda(kind) ||
+        (use === "temple" && kind?.endsWith("temple"))
+      );
     }),
     { inTown, among, edge } = STANDS[use],
     place =

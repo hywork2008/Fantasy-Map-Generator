@@ -49,6 +49,8 @@ export interface JapaneseWorkshop {
   appearance?: BuildingAppearance;
   model?: JapaneseModel;
   precinct?: { model: JapaneseModel; elevationMeters: number }[];
+  /** The ground its precinct fills, where that is more than its placement's site. */
+  ground?: readonly Point[];
 }
 
 /**
@@ -94,7 +96,8 @@ export function japaneseWorkshops(
             ...(models
               ? {
                   model: models.building,
-                  precinct: models.precinct.map(model => ({ model, elevationMeters: groundAt(model.center) }))
+                  precinct: models.precinct.map(model => ({ model, elevationMeters: groundAt(model.center) })),
+                  ...(precinctOf.has(id) ? { ground: precinctOf.get(id)! } : {})
                 }
               : {}),
             massing: lotMassing(

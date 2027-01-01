@@ -49,7 +49,7 @@ const PLOT_ENCLOSURES: Partial<Record<PlotFabric, "ditch" | "hedge" | "earth-wal
 };
 /** What stands for these in the 3D view of a town of Japanese models. */
 const MODELLED_ENCLOSURES: Partial<Record<PlotFabric, EnclosureStyle>> = {
-  "jp-moated-village": "hedge",
+  "jp-moated-village": "brush",
   "jp-castle-town": "wall"
 };
 /** How far a garden's trees keep from what bounds its plot, which these lay within it. */

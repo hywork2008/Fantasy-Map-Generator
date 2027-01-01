@@ -1,5 +1,5 @@
 import RBush from "rbush";
-import { nearestOnPolyline, polygonArea } from "@/city-editor/generators/geom";
+import { nearestOnPolyline, polygonArea, segmentsIntersect } from "@/city-editor/generators/geom";
 import { TOWN_MOAT_ID } from "@/city-editor/generators/vector/generation/townMoatIds";
 import { regionContains } from "@/city-editor/generators/vector/geometry/regions";
 import { samplePath } from "@/city-editor/generators/vector/geometry/sampling";
@@ -164,6 +164,38 @@ interface Gate {
   posts: [Point, Point];
 }
 
+/** A gate square across a road this wide, its front to `out`. */
+function gateAcross(id: string, center: Point, out: Point, half: number): Gate {
+  const scale = Math.min(GATE_SHARES[1], Math.max(GATE_SHARES[0], (2 * half + GATE_SPARE_METERS) / GATE.width)),
+    reach = (GATE.width * scale) / 2,
+    post = (side: number): Point => [center[0] - out[1] * reach * side, center[1] + out[0] * reach * side];
+  return {
+    id,
+    model: { part: GATE.part, center, angle: angleTo(out), scale: [scale, 1, 1], shade: 1 },
+    posts: [post(-1), post(1)]
+  };
+}
+
+/** The gates within a village's ring, where its lanes come in over their bridges. */
+function ringGates(crest: readonly Point[], roads: readonly Road[]): Gate[] {
+  return roads.flatMap(({ id, line, half }) =>
+    line.slice(1).flatMap((b, i) =>
+      crest.slice(1).flatMap((d, k): Gate[] => {
+        const a = line[i],
+          c = crest[k];
+        if (!segmentsIntersect(a, b, c, d)) return [];
+        // The town lies on the left of its ring.
+        const l = length(c, d) || 1,
+          out: Point = [(d[1] - c[1]) / l, (c[0] - d[0]) / l],
+          [ex, ey] = [b[0] - a[0], b[1] - a[1]],
+          t =
+            ((c[0] - a[0]) * (d[1] - c[1]) - (c[1] - a[1]) * (d[0] - c[0])) / (ex * (d[1] - c[1]) - ey * (d[0] - c[0]));
+        return [gateAcross(`moat-kido:${id}:${i}:${k}`, [a[0] + ex * t, a[1] + ey * t], out, half)];
+      })
+    )
+  );
+}
+
 /** Two ends of the moat this near each other along a road leave one gate between them: a road may run on beside the moat
  * before it turns out through it. */
 const ONE_GATE_METERS = 60;
@@ -212,15 +244,8 @@ function gatesOf(ends: readonly { point: Point; inward: Point }[], roads: readon
         second = beside.findIndex(o => length(o.at, first.at) < ONE_GATE_METERS),
         other = second < 0 ? first : beside.splice(second, 1)[0],
         further = (other.at[0] - first.at[0]) * first.out[0] + (other.at[1] - first.at[1]) * first.out[1] > 0,
-        { at: center, out } = further ? other : first,
-        scale = Math.min(GATE_SHARES[1], Math.max(GATE_SHARES[0], (2 * half + GATE_SPARE_METERS) / GATE.width)),
-        reach = (GATE.width * scale) / 2,
-        post = (side: number): Point => [center[0] - out[1] * reach * side, center[1] + out[0] * reach * side];
-      gates.push({
-        id: `sogamae-kido:${id}:${gates.length}`,
-        model: { part: GATE.part, center, angle: angleTo(out), scale: [scale, 1, 1], shade: 1 },
-        posts: [post(-1), post(1)]
-      });
+        { at: center, out } = further ? other : first;
+      gates.push(gateAcross(`sogamae-kido:${id}:${gates.length}`, center, out, half));
     }
     return gates;
   });
@@ -308,10 +333,8 @@ export function earthBanks(doc: VectorCityDocument): EarthBanks {
     banks = lines.flatMap(course => banksAlong(course, openFor(course.id))),
     crest = PROFILE.length >> 1,
     tips = banks.flatMap(({ sections }) => [sections[0], sections.at(-1)!].map(({ points }) => points[crest])),
-    ringed = !!doc.paths[TOWN_MOAT_ID],
-    // A village's lanes cross its ring on bridges without a gate.
-    gates = ringed
-      ? []
+    gates = doc.paths[TOWN_MOAT_ID]
+      ? lines.flatMap(({ line, from, to }) => ringGates(lineBeside(line, (from + to) / 2), roads))
       : gatesOf(
           lines.flatMap(course => course.ends),
           roads
@@ -377,4 +400,4 @@ export function earthBanks(doc: VectorCityDocument): EarthBanks {
 
 /** What the plan shows of a bank, and of a gate. */
 export const BANK_ROLE = "moat-bank";
-export const GATE_ROLE = "street-gate";
+export const GATE_ROLE = "moat-gate";

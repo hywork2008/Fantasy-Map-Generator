@@ -10,28 +10,24 @@ import { builtPlots, COMPOUND_GATE_METERS, COMPOUND_LEAST_METERS } from "./plotS
  * What bounds the plots of a Japanese block as Blender-built pieces (docs/plan/ce-japanese-town-models.md §6), from the
  * plots themselves. `wall`: an earthen wall on a stone foot round each compound of a castle town, with a gate of two posts
  * in the middle of its front, as the warriors' houses of Ichijodani are restored from their excavated foundations.
- * `hedge`: a clipped hedge along the sides and backs of a moated village's homesteads. Neighbours share one.
+ * `brush`: a fence of brushwood along the sides and backs of a moated village's homesteads. Neighbours share one.
  */
-export type EnclosureStyle = "wall" | "hedge";
+export type EnclosureStyle = "wall" | "brush";
 
-/** Half the width of the ground it takes, a wall's under its coping; a hedge's end piece is as long
- * (assets-src/japanese-town/hedges.py, enclosures.py). */
-const HALF_METERS: Record<EnclosureStyle, number> = { wall: 0.42, hedge: 0.35 };
+/** Half the width of the ground it takes, a wall's under its coping (assets-src/japanese-town/enclosures.py). */
+const HALF_METERS: Record<EnclosureStyle, number> = { wall: 0.42, brush: 0.12 };
 /** How far it runs on past the middle of another it meets at a corner: to the outer face of a wall, not of its coping. */
-const REACH_METERS: Record<EnclosureStyle, number> = { wall: 0.13, hedge: 0.35 };
-const WALL_PART = "jp.plot-fence.earth";
+const REACH_METERS: Record<EnclosureStyle, number> = { wall: 0.13, brush: 0.08 };
+const PARTS: Record<EnclosureStyle, string> = { wall: "jp.plot-fence.earth", brush: "jp.plot-fence.brush" };
 const RUN_METERS = 6;
-const SHORT_RUN_METERS = 2;
-/** A stretch shorter than this is laid in the short runs. */
-const LEAST_LONG_METERS = 4.2;
-const LEAST_WALL_METERS = 0.3;
+const LEAST_METERS = 0.3;
 const SAMPLE_METERS = 0.2;
 /** Width of the gate's model. */
 const GATE_MODEL_METERS = 3.6;
 const HOUSE_GAP_METERS = 0.15;
 const ON_LINE_METERS = 0.06;
 const JOINED_METERS = 0.1;
-/** A hedge runs on past a corner by half its width where that is square, and by no less than this share of it. */
+/** An enclosure runs on past a corner by half its width where that is square, and by no less than this share of it. */
 const LEAST_REACH = 0.3;
 
 interface Line {
@@ -62,13 +58,13 @@ export function plotEnclosures(
   facilitySites: readonly Point[][]
 ): JapaneseModel[] {
   const half = HALF_METERS[style],
-    // Of every block at once: the homesteads on either side of a hedge may be of two.
+    // Of every block at once: the homesteads on either side of a fence may be of two.
     plots = cells.flatMap(cell => plotsOf(cell, style)),
     gates = style === "wall" ? plots : [],
     blocked = [
       ...facilitySites.map(ring => ({ ring, gap: half })),
       // A compound's buildings stand clear of its wall; a homestead's may stand on its very edge.
-      ...(style === "hedge"
+      ...(style === "brush"
         ? cells.flatMap(cell =>
             Array.from({ length: cellHouseCount(cell) }, (_, i) => ({
               ring: cellHouseRing(cell, i),
@@ -78,11 +74,11 @@ export function plotEnclosures(
         : [])
     ].map(({ ring, gap }) => ({ ring, gap, box: boxOf(ring, gap) })),
     models: JapaneseModel[] = [];
-  for (const line of hedgeLines(
+  for (const line of enclosureLines(
     plots.map(p => plotSides(p, plots)),
     half,
     REACH_METERS[style],
-    style === "hedge"
+    style === "brush"
   )) {
     const around = boxOf([line.a, line.b], 0),
       near = blocked.filter(({ box }) => meets(box, around)),
@@ -107,7 +103,7 @@ export function plotEnclosures(
   return models;
 }
 
-/** The plots of a block that have hedges: those a house stands on, in a castle town only its compounds. */
+/** The plots of a block that are enclosed: those a house stands on, in a castle town only its compounds. */
 function plotsOf(cell: VectorFabricCell, style: EnclosureStyle): Plot[] {
   const packed = cell.plots;
   if (!packed || packed.venelles?.widths.length || !cellHouseCount(cell)) return [];
@@ -121,7 +117,7 @@ function plotsOf(cell: VectorFabricCell, style: EnclosureStyle): Plot[] {
       front: unpackPoints(packed.fronts, cell.origin, i * 2, i * 2 + 2) as [Point, Point],
       box: boxOf(ring, ON_LINE_METERS)
     }))
-    .filter(({ front }, i) => built[i] && (style === "hedge" || length(...front) >= COMPOUND_LEAST_METERS));
+    .filter(({ front }, i) => built[i] && (style === "brush" || length(...front) >= COMPOUND_LEAST_METERS));
 }
 
 type Box = readonly [number, number, number, number];
@@ -148,7 +144,7 @@ function gateOf(ring: readonly Point[], [a, b]: readonly [Point, Point], half: n
   };
 }
 
-/** Whether a point of the hedge along a front lies in the opening at its middle. */
+/** Whether a point of the wall along a front lies in the opening at its middle. */
 function inGate(p: Point, [a, b]: readonly [Point, Point], half: number): boolean {
   const l = length(a, b),
     m = middle(a, b),
@@ -195,13 +191,13 @@ function plotSides(plot: Plot, plots: readonly Plot[]): Side[] {
 }
 
 /**
- * The middle lines of the hedges, from outer face to outer face: one along each side that two plots share, and one half
+ * The middle lines of the enclosures, from outer face to outer face: one along each side that two plots share, and one half
  * its width within any other side, so that none reaches a road.
  */
-function hedgeLines(plots: readonly Side[][], half: number, past: number, openFronts: boolean): Line[] {
+function enclosureLines(plots: readonly Side[][], half: number, past: number, openFronts: boolean): Line[] {
   const lines: Line[] = [],
     shared = new Map<string, Line>(),
-    /** Corners with a hedge within its own plot: a shared one stops at its outer face. */
+    /** Corners with one within its own plot: a shared one stops at its outer face. */
     outer = new Set<string>();
   for (const sides of plots) {
     sides.forEach((side, k) => {
@@ -217,10 +213,10 @@ function hedgeLines(plots: readonly Side[][], half: number, past: number, openFr
         b = cornerOf(side, after, side.b, half),
         bare = (next: Side) => openFronts && next.front && !next.shared,
         reach = (next: Side) => (next.shared || bare(next) ? 0 : past * Math.max(LEAST_REACH, turnOf(side, next))),
-        // A hedge runs out to the edge of a front that has none.
+        // It runs out to the edge of a front that has none.
         from = bare(before) ? moved(side.a, side.out, half) : a,
         to = bare(after) ? moved(side.b, side.out, half) : b;
-      // A side so short that its ends have passed one another is closed by the hedges beside it.
+      // A side so short that its ends have passed one another is closed by those beside it.
       if ((to[0] - from[0]) * (side.b[0] - side.a[0]) + (to[1] - from[1]) * (side.b[1] - side.a[1]) <= 0) return;
       lines.push({ a: toward(from, to, -reach(before)), b: toward(to, from, -reach(after)) });
     });
@@ -294,50 +290,22 @@ function openStretches({ a, b }: Line, open: (p: Point) => boolean): Line[] {
   return out;
 }
 
-/** Two ends and the runs between them. */
+/** The runs along a stretch, end to end. */
 function lay(models: JapaneseModel[], style: EnclosureStyle, { a, b }: Line): void {
-  const half = HALF_METERS[style],
-    l = length(a, b),
-    between = l - 2 * half;
-  if (between < 0) return;
-  const place = (part: string, center: Point, from: Point, to: Point, stretch: number) => {
-    models.push({
-      part,
-      center,
-      // A piece's +x runs from `from` to `to`.
-      angle: Math.atan2(to[1] - from[1], to[0] - from[0]),
-      scale: [stretch, 1, 1],
-      shade: 0.9 + 0.16 * growthRandom(`hedge-shade:${pointKey(center)}`),
-      along: [from, to]
-    });
-  };
-  if (style === "wall") {
-    if (l < LEAST_WALL_METERS) return;
-    const count = Math.max(1, Math.round(l / RUN_METERS));
-    for (let k = 0; k < count; k++) {
-      const ends = [toward(a, b, (l * k) / count), toward(a, b, (l * (k + 1)) / count)];
-      place(WALL_PART, middle(ends[0], ends[1]), ends[0], ends[1], l / count / RUN_METERS);
-    }
-    return;
-  }
-  const [p, q] = [toward(a, b, half), toward(b, a, half)];
-  place("jp.hedge-end.plain", p, p, a, 1);
-  place("jp.hedge-end.plain", q, q, b, 1);
-  if (between < 0.02) return;
-  const long = between >= LEAST_LONG_METERS,
-    run = long ? RUN_METERS : SHORT_RUN_METERS,
-    count = Math.max(1, Math.round(between / run));
+  const l = length(a, b),
+    count = Math.max(1, Math.round(l / RUN_METERS));
+  if (l < LEAST_METERS) return;
   for (let k = 0; k < count; k++) {
-    const ends = [toward(p, q, (between * k) / count), toward(p, q, (between * (k + 1)) / count)],
-      draw = growthRandom(`hedge-run:${pointKey(ends[0])}:${pointKey(ends[1])}`);
-    // Either way round, so that two models make four.
-    if (draw < 0.5) ends.reverse();
-    place(
-      `jp.hedge.plain-${long ? ((draw * 4) % 2 < 1 ? "a" : "b") : "short"}`,
-      middle(ends[0], ends[1]),
-      ends[0],
-      ends[1],
-      between / count / run
-    );
+    const ends = [toward(a, b, (l * k) / count), toward(a, b, (l * (k + 1)) / count)],
+      center = middle(ends[0], ends[1]);
+    models.push({
+      part: PARTS[style],
+      center,
+      // A piece's +x runs from its first end to its second.
+      angle: Math.atan2(ends[1][1] - ends[0][1], ends[1][0] - ends[0][0]),
+      scale: [l / count / RUN_METERS, 1, 1],
+      shade: 0.9 + 0.16 * growthRandom(`enclosure-shade:${pointKey(center)}`),
+      along: [ends[0], ends[1]]
+    });
   }
 }

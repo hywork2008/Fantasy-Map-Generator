@@ -3440,6 +3440,72 @@
       "sha256": "1022da57597fec2813dab698b06be480d533c4b39da0967a32131314975065b6"
     },
     {
+      "id": "jp.plot-fence.brush",
+      "file": "jp.plot-fence.brush.glb",
+      "kind": "plot-fence",
+      "size": [
+        6,
+        1.5,
+        0.24
+      ],
+      "lods": [
+        {
+          "name": "lod0",
+          "triangles": 1068,
+          "meshes": {
+            "thatch": {
+              "node": "jp.plot-fence.brush.lod0.thatch",
+              "triangles": 240
+            },
+            "timber": {
+              "node": "jp.plot-fence.brush.lod0.timber",
+              "triangles": 828
+            }
+          }
+        },
+        {
+          "name": "lod1",
+          "triangles": 180,
+          "meshes": {
+            "thatch": {
+              "node": "jp.plot-fence.brush.lod1.thatch",
+              "triangles": 72
+            },
+            "timber": {
+              "node": "jp.plot-fence.brush.lod1.timber",
+              "triangles": 108
+            }
+          }
+        },
+        {
+          "name": "lod2",
+          "triangles": 12,
+          "meshes": {
+            "thatch": {
+              "node": "jp.plot-fence.brush.lod2.thatch",
+              "triangles": 12
+            }
+          }
+        }
+      ],
+      "bounds": {
+        "min": [
+          -3.01,
+          -0.5,
+          -0.12
+        ],
+        "max": [
+          3.01,
+          1.681,
+          0.12
+        ]
+      },
+      "blender": "5.3.1",
+      "seed": 1,
+      "bytes": 64408,
+      "sha256": "17a7e08ec076d170c709c2e2a304daf4dd08ac487179f14107b6b47cb0b9ab7d"
+    },
+    {
       "id": "jp.plot-fence.earth",
       "file": "jp.plot-fence.earth.glb",
       "kind": "plot-fence",
@@ -7407,6 +7473,210 @@
       "sha256": "aa719ad7ab45b5486cfb185aa6a530986ce9b3414d1dd5d3751fe2d6413c7f5f"
     },
     {
+      "id": "jp.temple.thatched",
+      "file": "jp.temple.thatched.glb",
+      "kind": "temple",
+      "size": [
+        11.4,
+        9.5,
+        11.4
+      ],
+      "lods": [
+        {
+          "name": "lod0",
+          "triangles": 7924,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.temple.thatched.lod0.ishigaki",
+              "triangles": 252
+            },
+            "itakabe": {
+              "node": "jp.temple.thatched.lod0.itakabe",
+              "triangles": 420
+            },
+            "thatch": {
+              "node": "jp.temple.thatched.lod0.thatch",
+              "triangles": 1036
+            },
+            "timber": {
+              "node": "jp.temple.thatched.lod0.timber",
+              "triangles": 6036
+            },
+            "tsuchikabe": {
+              "node": "jp.temple.thatched.lod0.tsuchikabe",
+              "triangles": 180
+            }
+          }
+        },
+        {
+          "name": "lod1",
+          "triangles": 1564,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.temple.thatched.lod1.ishigaki",
+              "triangles": 60
+            },
+            "itakabe": {
+              "node": "jp.temple.thatched.lod1.itakabe",
+              "triangles": 300
+            },
+            "thatch": {
+              "node": "jp.temple.thatched.lod1.thatch",
+              "triangles": 236
+            },
+            "timber": {
+              "node": "jp.temple.thatched.lod1.timber",
+              "triangles": 908
+            },
+            "tsuchikabe": {
+              "node": "jp.temple.thatched.lod1.tsuchikabe",
+              "triangles": 60
+            }
+          }
+        },
+        {
+          "name": "lod2",
+          "triangles": 356,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.temple.thatched.lod2.ishigaki",
+              "triangles": 12
+            },
+            "itakabe": {
+              "node": "jp.temple.thatched.lod2.itakabe",
+              "triangles": 300
+            },
+            "thatch": {
+              "node": "jp.temple.thatched.lod2.thatch",
+              "triangles": 32
+            },
+            "tsuchikabe": {
+              "node": "jp.temple.thatched.lod2.tsuchikabe",
+              "triangles": 12
+            }
+          }
+        }
+      ],
+      "bounds": {
+        "min": [
+          -7.2,
+          -0.8,
+          -7.2
+        ],
+        "max": [
+          7.2,
+          12,
+          7.2
+        ]
+      },
+      "blender": "5.3.1",
+      "seed": 1,
+      "bytes": 388140,
+      "sha256": "bd2bd8512914fc0f5b382e4b260964b2e1ae22226b30fb54e5f93e9130ed6389"
+    },
+    {
+      "id": "jp.temple.tiled",
+      "file": "jp.temple.tiled.glb",
+      "kind": "temple",
+      "size": [
+        11.4,
+        9.5,
+        11.4
+      ],
+      "lods": [
+        {
+          "name": "lod0",
+          "triangles": 8440,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.temple.tiled.lod0.ishigaki",
+              "triangles": 252
+            },
+            "itakabe": {
+              "node": "jp.temple.tiled.lod0.itakabe",
+              "triangles": 320
+            },
+            "kawara": {
+              "node": "jp.temple.tiled.lod0.kawara",
+              "triangles": 900
+            },
+            "shikkui": {
+              "node": "jp.temple.tiled.lod0.shikkui",
+              "triangles": 524
+            },
+            "timber": {
+              "node": "jp.temple.tiled.lod0.timber",
+              "triangles": 6444
+            }
+          }
+        },
+        {
+          "name": "lod1",
+          "triangles": 2088,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.temple.tiled.lod1.ishigaki",
+              "triangles": 60
+            },
+            "itakabe": {
+              "node": "jp.temple.tiled.lod1.itakabe",
+              "triangles": 168
+            },
+            "kawara": {
+              "node": "jp.temple.tiled.lod1.kawara",
+              "triangles": 272
+            },
+            "shikkui": {
+              "node": "jp.temple.tiled.lod1.shikkui",
+              "triangles": 276
+            },
+            "timber": {
+              "node": "jp.temple.tiled.lod1.timber",
+              "triangles": 1312
+            }
+          }
+        },
+        {
+          "name": "lod2",
+          "triangles": 392,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.temple.tiled.lod2.ishigaki",
+              "triangles": 12
+            },
+            "itakabe": {
+              "node": "jp.temple.tiled.lod2.itakabe",
+              "triangles": 168
+            },
+            "kawara": {
+              "node": "jp.temple.tiled.lod2.kawara",
+              "triangles": 40
+            },
+            "shikkui": {
+              "node": "jp.temple.tiled.lod2.shikkui",
+              "triangles": 172
+            }
+          }
+        }
+      ],
+      "bounds": {
+        "min": [
+          -7.313,
+          -0.8,
+          -7.29
+        ],
+        "max": [
+          7.313,
+          10.586,
+          7.29
+        ]
+      },
+      "blender": "5.3.1",
+      "seed": 1,
+      "bytes": 446632,
+      "sha256": "f54e41e9f535830f57dbe8b1661a5b38340a68ccd9bc1effb762986f4658c879"
+    },
+    {
       "id": "jp.torii",
       "file": "jp.torii.glb",
       "kind": "torii",
@@ -8941,6 +9211,218 @@
       "seed": 1,
       "bytes": 496756,
       "sha256": "f5992b32f8fd4c243b8b626c850ed1f633cb9b1634f445f5f29efe9e89467601"
+    },
+    {
+      "id": "jp.town-temple.bark",
+      "file": "jp.town-temple.bark.glb",
+      "kind": "town-temple",
+      "size": [
+        11.4,
+        9,
+        9.5
+      ],
+      "lods": [
+        {
+          "name": "lod0",
+          "triangles": 8040,
+          "meshes": {
+            "hiwada": {
+              "node": "jp.town-temple.bark.lod0.hiwada",
+              "triangles": 796
+            },
+            "ishigaki": {
+              "node": "jp.town-temple.bark.lod0.ishigaki",
+              "triangles": 220
+            },
+            "itakabe": {
+              "node": "jp.town-temple.bark.lod0.itakabe",
+              "triangles": 488
+            },
+            "shikkui": {
+              "node": "jp.town-temple.bark.lod0.shikkui",
+              "triangles": 316
+            },
+            "timber": {
+              "node": "jp.town-temple.bark.lod0.timber",
+              "triangles": 6220
+            }
+          }
+        },
+        {
+          "name": "lod1",
+          "triangles": 2012,
+          "meshes": {
+            "hiwada": {
+              "node": "jp.town-temple.bark.lod1.hiwada",
+              "triangles": 236
+            },
+            "ishigaki": {
+              "node": "jp.town-temple.bark.lod1.ishigaki",
+              "triangles": 60
+            },
+            "itakabe": {
+              "node": "jp.town-temple.bark.lod1.itakabe",
+              "triangles": 216
+            },
+            "shikkui": {
+              "node": "jp.town-temple.bark.lod1.shikkui",
+              "triangles": 172
+            },
+            "timber": {
+              "node": "jp.town-temple.bark.lod1.timber",
+              "triangles": 1328
+            }
+          }
+        },
+        {
+          "name": "lod2",
+          "triangles": 392,
+          "meshes": {
+            "hiwada": {
+              "node": "jp.town-temple.bark.lod2.hiwada",
+              "triangles": 40
+            },
+            "ishigaki": {
+              "node": "jp.town-temple.bark.lod2.ishigaki",
+              "triangles": 12
+            },
+            "itakabe": {
+              "node": "jp.town-temple.bark.lod2.itakabe",
+              "triangles": 200
+            },
+            "shikkui": {
+              "node": "jp.town-temple.bark.lod2.shikkui",
+              "triangles": 140
+            }
+          }
+        }
+      ],
+      "bounds": {
+        "min": [
+          -7.307,
+          -0.8,
+          -6.343
+        ],
+        "max": [
+          7.307,
+          9.845,
+          6.343
+        ]
+      },
+      "blender": "5.3.1",
+      "seed": 1,
+      "bytes": 439316,
+      "sha256": "67412e0e4392e8b099fa2069d524e8cfbb6715981e6868a9319d771bbbe7ac09"
+    },
+    {
+      "id": "jp.town-temple.thatched",
+      "file": "jp.town-temple.thatched.glb",
+      "kind": "town-temple",
+      "size": [
+        11.4,
+        9,
+        9.5
+      ],
+      "lods": [
+        {
+          "name": "lod0",
+          "triangles": 7140,
+          "meshes": {
+            "hiwada": {
+              "node": "jp.town-temple.thatched.lod0.hiwada",
+              "triangles": 20
+            },
+            "ishigaki": {
+              "node": "jp.town-temple.thatched.lod0.ishigaki",
+              "triangles": 220
+            },
+            "itakabe": {
+              "node": "jp.town-temple.thatched.lod0.itakabe",
+              "triangles": 396
+            },
+            "thatch": {
+              "node": "jp.town-temple.thatched.lod0.thatch",
+              "triangles": 876
+            },
+            "timber": {
+              "node": "jp.town-temple.thatched.lod0.timber",
+              "triangles": 5476
+            },
+            "tsuchikabe": {
+              "node": "jp.town-temple.thatched.lod0.tsuchikabe",
+              "triangles": 152
+            }
+          }
+        },
+        {
+          "name": "lod1",
+          "triangles": 1388,
+          "meshes": {
+            "hiwada": {
+              "node": "jp.town-temple.thatched.lod1.hiwada",
+              "triangles": 16
+            },
+            "ishigaki": {
+              "node": "jp.town-temple.thatched.lod1.ishigaki",
+              "triangles": 60
+            },
+            "itakabe": {
+              "node": "jp.town-temple.thatched.lod1.itakabe",
+              "triangles": 252
+            },
+            "thatch": {
+              "node": "jp.town-temple.thatched.lod1.thatch",
+              "triangles": 196
+            },
+            "timber": {
+              "node": "jp.town-temple.thatched.lod1.timber",
+              "triangles": 820
+            },
+            "tsuchikabe": {
+              "node": "jp.town-temple.thatched.lod1.tsuchikabe",
+              "triangles": 44
+            }
+          }
+        },
+        {
+          "name": "lod2",
+          "triangles": 296,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.town-temple.thatched.lod2.ishigaki",
+              "triangles": 12
+            },
+            "itakabe": {
+              "node": "jp.town-temple.thatched.lod2.itakabe",
+              "triangles": 252
+            },
+            "thatch": {
+              "node": "jp.town-temple.thatched.lod2.thatch",
+              "triangles": 20
+            },
+            "tsuchikabe": {
+              "node": "jp.town-temple.thatched.lod2.tsuchikabe",
+              "triangles": 12
+            }
+          }
+        }
+      ],
+      "bounds": {
+        "min": [
+          -7.2,
+          -0.8,
+          -6.25
+        ],
+        "max": [
+          7.2,
+          10.386,
+          6.25
+        ]
+      },
+      "blender": "5.3.1",
+      "seed": 1,
+      "bytes": 359688,
+      "sha256": "2acda2b23e5008539bf68c96d2d7ac6c6b04d44d8b4209adfa12fd8fdc76b6b9"
     },
     {
       "id": "jp.village-temple",

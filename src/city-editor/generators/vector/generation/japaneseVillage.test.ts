@@ -1,16 +1,20 @@
 import { describe, expect, it } from "vitest";
 import { automaticHousingProfile } from "@/buildings/appearance/automaticHousing";
 import { defaultGenerationSettings } from "@/city-editor/generators/generation/settings";
+import { segmentsIntersect } from "@/city-editor/generators/geom";
 import { defaultPopulationSettings } from "@/city-editor/generators/populationPlan";
 import { regionsOverlap } from "@/city-editor/generators/vector/geometry/regions";
+import { samplePath } from "@/city-editor/generators/vector/geometry/sampling";
 import { pathSurface } from "@/city-editor/generators/vector/geometry/surfaces";
 import { validateVectorDocument } from "@/city-editor/generators/vector/validation/document";
 import { vectorRenderData } from "@/city-editor/renderers/vector/renderData";
 import { parseVectorDocument, serializeVectorDocument } from "@/city-editor/services/io/vector/documentCodec";
+import type { Point } from "@/city-editor/types/primitives";
 import { dispatchVectorGeneration } from "./dispatch";
 import { defaultVectorCityChoices, vectorCityRequest } from "./editorCity";
 
-function village(population: number, seed: string) {
+/** `plain`: on the river and roads of the editor's own plain site. */
+function village(population: number, seed: string, plain = false) {
   const settings = {
     ...defaultGenerationSettings(),
     plotFabric: "jp-clustered-village" as const,
@@ -19,13 +23,16 @@ function village(population: number, seed: string) {
     facilityLayout: "population" as const,
     population: defaultPopulationSettings(population)
   };
-  settings.config = { ...settings.config, rivers: [{ placement: "through", form: "gentle" }] };
+  if (!plain) settings.config = { ...settings.config, rivers: [{ placement: "through", form: "gentle" }] };
   const input = { seed, settings, frame: { extentMeters: 1200, cityRadiusMeters: 300, blockSizeMeters: 50 } },
     request = vectorCityRequest(input, defaultVectorCityChoices(input), () => {
       throw new Error("unreachable");
     });
   return dispatchVectorGeneration(request.source, request.task).document;
 }
+
+const crossesLine = (a: Point, b: Point, line: readonly Point[]) =>
+  line.slice(1).some((p, i) => segmentsIntersect(a, b, line[i], p));
 
 describe("Japanese village of ditched homesteads (docs/plan/ce-meshless-japanese-plot-patterns.md §5.1)", () => {
   it.each([
@@ -59,6 +66,22 @@ describe("Japanese village of ditched homesteads (docs/plan/ce-meshless-japanese
       expect(houses.every(h => !h.village && h.appearance!.every(a => a?.profileId === "japanese"))).toBe(true);
       expect(houses.every(h => h.massing!.every(m => m.roof.material === "thatch"))).toBe(true);
       expect(JSON.stringify(parseVectorDocument(serializeVectorDocument(doc)))).toBe(JSON.stringify(doc));
+    },
+    60000
+  );
+
+  it.each(["s3", "s7", "s11", "s13"])(
+    "lays its roads to the centre and across the river (seed %s)",
+    seed => {
+      const doc = village(800, seed, true),
+        river = samplePath(doc.paths["input-river"]).map(s => s.point),
+        far = Object.values(doc.paths).filter(
+          p => p.id.startsWith("input-road:") && crossesLine([0, 0], samplePath(p)[0].point, river)
+        );
+      expect(doc.urban!.report.unplacedPopulation).toBe(0);
+      // The bridge leads on to a road of the far bank.
+      expect(Object.values(doc.connections.bridges).length).toBeGreaterThan(0);
+      expect(far.length).toBeGreaterThan(0);
     },
     60000
   );

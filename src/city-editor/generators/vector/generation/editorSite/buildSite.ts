@@ -2,6 +2,7 @@ import { seedVectorCivicCentre } from "@/city-editor/generators/vector/generatio
 import { fortifyVectorInput } from "@/city-editor/generators/vector/generation/fortress";
 import { vectorInputFromDescriptor } from "@/city-editor/generators/vector/generation/input";
 import { rerouteApproachesOnRelief } from "@/city-editor/generators/vector/generation/reliefRoutes";
+import { windRoads } from "@/city-editor/generators/vector/generation/siteInput/windingRoads";
 import { bridgeSyntheticCrossings } from "@/city-editor/generators/vector/generation/syntheticCrossings";
 import { layVillageStreet, villageReachMeters } from "@/city-editor/generators/vector/generation/villagePlan";
 import { settingsRelief } from "@/city-editor/generators/vector/relief";
@@ -69,6 +70,13 @@ export function buildSite(town: EditorTown, site: EditorSite, radius: number, ci
         ? fortifiedIfAsked(town, vectorInputFromDescriptor(descriptor, { curvedRivers }))
         : bridgeSyntheticCrossings(vectorInputFromDescriptor(descriptor, { curvedRivers }))
     : plainSite(town, site, radius, civicLand);
+  // A ring of water lies square to the road beside it, which stays straight.
+  if (
+    village &&
+    !descriptor &&
+    (settings.plotFabric === "jp-clustered-village" || settings.plotFabric === "jp-road-town")
+  )
+    windRoads(doc, seed);
   // A town generated wider than its map keeps the map its size gives and the map it is cut to (plan §10.2). One
   // whose range is its map is generated as it was, whatever its multiplier: the map cannot grow past the range.
   const { span } = site;

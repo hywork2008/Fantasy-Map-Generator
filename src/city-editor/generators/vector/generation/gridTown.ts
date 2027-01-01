@@ -62,6 +62,14 @@ export const ENCLOSED_TOWN_GRID: GridSpec = { across: 120, along: 120, frontStre
  * of 4 jo (12 m) or 8 jo (24 m), again between the walls. The walls stand `CAPITAL_VERGE_METERS` within the blocks.
  */
 export const CAPITAL_TOWN_GRID: GridSpec = { across: 123, along: 123, frontStreet: 9, crossStreet: 9, avenue: 21 };
+/** The grid of each Japanese town's blocks. */
+export const TOWN_GRIDS: Readonly<Record<JapaneseTownFabric, GridSpec>> = {
+  "jp-strip-town": STRIP_GRID,
+  "jp-castle-town": CASTLE_TOWN_GRID,
+  "jp-temple-town": TEMPLE_TOWN_GRID,
+  "jp-enclosed-town": ENCLOSED_TOWN_GRID,
+  "jp-capital-town": CAPITAL_TOWN_GRID
+};
 /** A block keeps this far off water and reserved ground: its street and a verge. */
 const CLEARANCE_METERS = 6;
 /** A block's outer street and its verge stay on the map. */
@@ -123,7 +131,11 @@ function rowOffset(seed: string, spec: GridSpec, k: number): number {
 export function gridTownCells(
   { hub, roads, seed }: Pick<TownPatchInput, "hub" | "roads" | "seed">,
   spec: GridSpec
-): { angle: number; cell: (i: number, k: number, half?: 0 | 1) => Point[] } {
+): {
+  angle: number;
+  /** The ground of `wide` blocks side by side and `long` along the streets, or of half a block's length. */
+  cell: (i: number, k: number, span?: { half?: 0 | 1; wide?: number; long?: number }) => Point[];
+} {
   const across = spec.across + spec.frontStreet,
     along = spec.along + spec.crossStreet,
     angle = mainBearing(hub, roads, along),
@@ -131,15 +143,15 @@ export function gridTownCells(
     u: Point = [v[1], -v[0]];
   return {
     angle,
-    cell: (i, k, half) => {
+    cell: (i, k, { half, wide = 1, long = 1 } = {}) => {
       const from = half === 1 ? k + 0.5 : k,
-        to = half === 0 ? k + 0.5 : k + 1,
+        to = half === 0 ? k + 0.5 : k + long,
         at = (a: number, b: number): Point => {
           const s = a * across + rowOffset(seed, spec, k),
             t = b * along;
           return [hub[0] + u[0] * s + v[0] * t, hub[1] + u[1] * s + v[1] * t];
         };
-      return [at(i, from), at(i + 1, from), at(i + 1, to), at(i, to)];
+      return [at(i, from), at(i + wide, from), at(i + wide, to), at(i, to)];
     }
   };
 }

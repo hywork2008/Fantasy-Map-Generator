@@ -261,7 +261,16 @@ export function japaneseFacilityRequests(
     central = Math.ceil(temples / 5),
     temple = shallow ? "town-temple" : "temple";
   add("hall:temple", central, temple, "commerce", "core");
-  add("hall:temple:edge", temples - central, temple, "hazard", "outskirts");
+  // Where its rows are deep enough for a choice, no temple stands facing another.
+  if (shallow) add("hall:temple:edge", temples - central, temple, "hazard", "outskirts");
+  else
+    for (let i = 0; i < temples - central; i++)
+      requests.push({
+        id: `${PREFIX}hall:temple:edge:${i}`,
+        asset: asset(temple),
+        use: "hazard",
+        sacredGround: "temple"
+      });
   add("hall:shrine", Math.max(0, Math.round(population / 3000) - 1), "shrine", "hazard", "outskirts");
   add("hall:meeting", Math.min(6, Math.floor(population / 1500)), "meeting-hall", "commerce", "core");
   if (road) add("hall:inn", Math.max(1, Math.round((population / 1000) * POST_TOWN_INNS)), "inn", "commerce", "core");

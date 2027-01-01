@@ -15,6 +15,7 @@ import type { Point } from "@/city-editor/types/primitives";
 import type { VectorCityDocument, VectorPath } from "@/city-editor/types/vector/document";
 import type { VectorPolygon } from "@/city-editor/types/vector/generation";
 import { castleLandformFootprint } from "./castleLandform";
+import { isNaturalRiverPath } from "./townMoat";
 
 /**
  * The bank and moat round a Japanese town, its sogamae (docs/plan/ce-meshless-japanese-plot-patterns.md §5.8). It is no
@@ -34,6 +35,15 @@ const CAUSEWAY_METERS = 2.5;
 /** A river or the shore this near guards the town itself: no second water is dug along it. */
 const WATER_GAP_METERS = 25;
 const CASTLE_GAP_METERS = 6;
+/** A river this near is the town's moat on that side: its own ends there, and opens into it. */
+const RIVER_GUARD_METERS = 75;
+/** How far into the river's water it runs, and how far back along it a clear way to the river is looked for. */
+const MOUTH_METERS = 1.5;
+const MOUTH_BACK_METERS = 80;
+const MOUTH_STEP_METERS = 6;
+const MOUTH_MOST_METERS = 150;
+/** A shorter stretch from the river back to it would moat an empty corner. */
+const LEAST_LOOP_METERS = 320;
 const EDGE_METERS = 12;
 const STEP_METERS = 2;
 const LEAST_STRETCH_METERS = 40;
@@ -49,10 +59,8 @@ export function hasSogamae(
   return (
     settings.plotFabric === "jp-temple-town" ||
     settings.plotFabric === "jp-enclosed-town" ||
-    // A castle town on its own, as one FMG walls.
-    (settings.descriptor
-      ? !!settings.descriptor.burg.walls
-      : settings.plotFabric === "jp-castle-town" && !!settings.config?.features.walls)
+    // Any other on its own, as one FMG walls: Kyoto's two halves and Komaki had theirs too.
+    (settings.descriptor ? !!settings.descriptor.burg.walls : !!settings.config?.features.walls)
   );
 }
 
@@ -86,11 +94,21 @@ export function digSogamae(doc: VectorCityDocument): boolean {
         corner: k === 0
       }));
     }),
+    wet = !doc.environment?.relief?.parts.length,
+    rivers = wet
+      ? Object.values(doc.paths)
+          .filter(isNaturalRiverPath)
+          .map(p => ({
+            line: samplePath(p).map(s => s.point),
+            half: Math.min(p.width.leftMeters, p.width.rightMeters)
+          }))
+      : [],
     // A slanting road is cleared across the moat's whole width.
     open = walked.map(
       ({ p }) =>
         Math.max(Math.abs(p[0]), Math.abs(p[1])) <= half &&
         roads.every(r => nearestOnPolyline(p, r.line).dist > r.clear + width / 2) &&
+        rivers.every(r => nearestOnPolyline(p, r.line).dist > RIVER_GUARD_METERS + r.half) &&
         barred.every(
           b =>
             !(pointInPolygon(p, b.p.outer) && !b.p.holes.some(h => pointInPolygon(p, h))) &&
@@ -118,6 +136,22 @@ export function digSogamae(doc: VectorCityDocument): boolean {
     run = [];
   }
   if (!stretches.length) return false;
+  if (rivers.length) {
+    const barredRings = barred.slice(allVectorWater(doc).length),
+      clear = (p: Point) =>
+        roads.every(r => nearestOnPolyline(p, r.line).dist > r.clear + width / 2) &&
+        barredRings.every(
+          b => !pointInPolygon(p, b.p.outer) && b.rings.every(ring => nearestOnPolyline(p, ring).dist > b.gap)
+        );
+    for (const points of stretches.splice(0)) {
+      const long = points.slice(1).reduce((n, p, i) => n + distance(points[i], p), 0),
+        last = openInto(points, rivers, clear);
+      points.reverse();
+      const first = openInto(points, rivers, clear);
+      points.reverse();
+      if (!(first && last && long < LEAST_LOOP_METERS)) stretches.push(points);
+    }
+  }
   const relief = doc.environment?.relief;
   if (relief?.parts.length) digDry(doc, relief, stretches, width);
   else
@@ -140,6 +174,65 @@ export function digSogamae(doc: VectorCityDocument): boolean {
       }
     });
   return true;
+}
+
+interface Course {
+  line: Point[];
+  half: number;
+}
+const farFrom = (p: Point, { line, half }: Course) => nearestOnPolyline(p, line).dist - half;
+
+/** Runs the end of a moat straight into the river that broke it off, the shortest clear way; whether a river did. */
+function openInto(points: Point[], rivers: readonly Course[], clear: (p: Point) => boolean): boolean {
+  const end = points.at(-1)!,
+    river = rivers.reduce((a, b) => (farFrom(end, b) < farFrom(end, a) ? b : a));
+  if (farFrom(end, river) > RIVER_GUARD_METERS + 2 * STEP_METERS) return false;
+  // Places back along the moat, and the river's water across from each.
+  const back = [...points].reverse(),
+    ways: { from: Point; to: Point; index: number; length: number }[] = [];
+  let walked = 0;
+  for (let i = 0; i + 1 < back.length && walked <= MOUTH_BACK_METERS; i++) {
+    const [a, b] = [back[i], back[i + 1]],
+      l = distance(a, b);
+    for (let s = 0; s < l && walked + s <= MOUTH_BACK_METERS; s += MOUTH_STEP_METERS) {
+      const from: Point = [a[0] + ((b[0] - a[0]) * s) / l, a[1] + ((b[1] - a[1]) * s) / l];
+      for (const q of stepped(river.line, MOUTH_STEP_METERS)) {
+        const d = distance(from, q),
+          reach = d - river.half + MOUTH_METERS;
+        if (reach < 4 || d > MOUTH_MOST_METERS) continue;
+        const to: Point = [from[0] + ((q[0] - from[0]) * reach) / d, from[1] + ((q[1] - from[1]) * reach) / d];
+        // Not doubling back along itself, and no long slant beside the river.
+        if (((to[0] - from[0]) * (b[0] - a[0]) + (to[1] - from[1]) * (b[1] - a[1])) / (reach * l) > 0.3) continue;
+        if (farFrom(to, river) > 0) continue;
+        ways.push({ from, to, index: i, length: reach + (walked + s) * 0.5 });
+      }
+    }
+    walked += l;
+  }
+  const way = ways
+    .sort((a, b) => a.length - b.length)
+    .find(({ from, to }) => stepped([from, to], STEP_METERS).slice(0, -1).every(clear));
+  if (way)
+    points.splice(
+      points.length - 1 - way.index,
+      way.index + 1,
+      ...(distance(way.from, points[points.length - 1 - way.index - 1]) > 0.5 ? [way.from] : []),
+      way.to
+    );
+  return true;
+}
+
+/** A line's own points with others between them, at most `step` apart. */
+function stepped(line: readonly Point[], step: number): Point[] {
+  return line.flatMap((b, i): Point[] => {
+    if (!i) return [b];
+    const a = line[i - 1],
+      n = Math.max(1, Math.ceil(distance(a, b) / step));
+    return Array.from(
+      { length: n },
+      (_, k): Point => [a[0] + ((b[0] - a[0]) * (k + 1)) / n, a[1] + ((b[1] - a[1]) * (k + 1)) / n]
+    );
+  });
 }
 
 /** The moat's middle line: the town's outline with its narrow bays closed, `out` metres beyond it. It runs

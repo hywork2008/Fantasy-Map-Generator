@@ -5,7 +5,7 @@ import type {
   ResolvedCastlePlacementMode,
   ResolvedFortApproachMode
 } from "@/city-editor/types/castle";
-import { isVillageFabric } from "@/city-editor/types/contracts/burgage";
+import { isJapaneseTown, isVillageFabric } from "@/city-editor/types/contracts/burgage";
 import type { GenerationSettings } from "@/city-editor/types/generation";
 import type { VectorGenerationSettings, VectorSite } from "@/city-editor/types/vector/generation";
 
@@ -52,10 +52,10 @@ export const MAX_CASTLE_RISE_METERS = 40;
 export const chosenSettlementGroup = (settings: Pick<GenerationSettings, "settlementGroup">) =>
   settings.settlementGroup && settings.settlementGroup !== "auto" ? settings.settlementGroup : undefined;
 
-/** Whether the castle has a moat: as chosen, else one on level ground does in a Japanese castle town on its own, where
+/** Whether the castle has a moat: as chosen, else one on level ground does in a Japanese town on its own, where
  * castles of the plain stood within water. */
 export const hasCastleMoat = (settings: Pick<GenerationSettings, "moats" | "descriptor" | "plotFabric">): boolean =>
-  settings.moats?.castle ?? (!settings.descriptor && settings.plotFabric === "jp-castle-town");
+  settings.moats?.castle ?? (!settings.descriptor && isJapaneseTown(settings.plotFabric));
 
 /** The castle the mesh editor's settings ask for (P4e), or none. A fort chosen as the settlement group is its castle,
  * whatever the citadel flag (plan §5.2.1 (c)). */

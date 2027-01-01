@@ -139,16 +139,22 @@ function envPlotFabric(env: EnvValues, fallback: PlotFabric): PlotFabric {
   return envChoice(env, "VITE_CE_PLOT_FABRIC", regionFabrics, PLOT_REGION_DEFAULTS[region]);
 }
 
+/** Whether a standalone city of a plot pattern has a castle unless told otherwise: not a Japanese village or post town,
+ * nor a temple town or a town of the townspeople's own, nor the capital, whose first castle was built in 1569. */
+export const standaloneCitadel = (fabric: PlotFabric): boolean =>
+  plotRegionOf(fabric) !== "japan" || fabric === "jp-castle-town" || fabric === "jp-strip-town";
+
 /** `VECTOR_STANDALONE_DEFAULTS` with the values of the `VITE_CE_*` variables that are set (`.env.sample`). */
 export function vectorStandaloneDefaults(env: EnvValues = pageEnv()): VectorStandaloneDefaults {
-  const base = VECTOR_STANDALONE_DEFAULTS;
+  const base = VECTOR_STANDALONE_DEFAULTS,
+    plotFabric = envPlotFabric(env, base.plotFabric);
   return {
-    plotFabric: envPlotFabric(env, base.plotFabric),
+    plotFabric,
     historicalPeriod: envChoice(env, "VITE_CE_HISTORICAL_PERIOD", HISTORICAL_PERIODS, base.historicalPeriod),
     wallShape: envChoice<WallShapeChoice>(env, "VITE_CE_WALL_SHAPE", ["auto", ...VECTOR_WALL_SHAPES], base.wallShape),
     settlementGroup: envChoice(env, "VITE_CE_SETTLEMENT_GROUP", SETTLEMENT_GROUPS, base.settlementGroup),
     targetPopulation: envInteger(env, "VITE_CE_POPULATION", 1, MAX_CITY_POPULATION, base.targetPopulation),
-    citadel: envFlag(env, "VITE_CE_CITADEL", base.citadel)
+    citadel: envFlag(env, "VITE_CE_CITADEL", base.citadel && standaloneCitadel(plotFabric))
   };
 }
 

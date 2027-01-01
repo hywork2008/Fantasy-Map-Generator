@@ -8,6 +8,7 @@ import {
   loadJapaneseTownParts
 } from "@/city3d/three/japaneseTownMeshes";
 import type { RackPlace } from "@/city3d/three/paddyPlan";
+import { GATE_ROLE } from "../earthBanks";
 import type { VectorRenderData } from "../renderDataTypes";
 import type { MassingHouse } from "./sceneBuildings";
 import { RELIEF_LIFT_METERS, type SceneContext, type VectorSceneLayer } from "./sceneContext";
@@ -52,6 +53,7 @@ export function addJapaneseWells(ctx: SceneContext, wells: NonNullable<VectorRen
 export const STREET_WALL_ROLES: ReadonlySet<string> = new Set([
   "street-wall",
   "street-gate",
+  GATE_ROLE,
   "plot-fence",
   "plot-hedge",
   "plot-earth-wall"

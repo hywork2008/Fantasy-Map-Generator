@@ -12,7 +12,7 @@ import math
 import houses as h
 from carpentry import BARK, BEAM, EARTH, PLANK, POST, ROOF_BOARDS, SILVERED, STONE, WALL_BOARDS, Build, scaled
 from halls import RIDGE_TILE, TILED
-from model import IRON, ISHIGAKI, KAWARA, SHIKKUI, TIMBER, WHITE
+from model import IRON, ISHIGAKI, KAWARA, SHIKKUI, THATCH, TIMBER, WHITE
 
 RUN = 6.0
 ARM = 1.5
@@ -141,6 +141,38 @@ def board_fence(lod, seed=73):
         for z0, z1 in ((0.018, 0.06), (-0.06, -0.018)):
             wood.box(-n, n, y, y + 0.09, z0, z1, part.tone(BEAM))
     wood.hull([(-n, 1.76, -0.11), (-n, 1.76, 0.11), (-n, 1.84, 0.0)], [(n, 1.76, -0.11), (n, 1.76, 0.11), (n, 1.84, 0.0)], part.tone(SILVERED))
+    return part
+
+
+def brush_fence(lod, length=RUN, seed=77):
+    """A farm's fence of brushwood (shibagaki): bundles of twigs stood on end, tied between rails of split bamboo. Its form
+    is interpretive."""
+    part, n, top = Build(lod, seed), length / 2, 1.45
+    brush, wood = part.loose(THATCH), part.loose(TIMBER)
+    bundles = max(2, round(length / (0.3 if lod == 0 else 1.0)))
+    tint = (0.62, 0.53, 0.42)
+    if lod == 2:
+        brush.box(-n, n, -0.1, top, -0.06, 0.06, tint, upright=True)
+        return part
+    for k in range(bundles):
+        a, b = -n + length * k / bundles, -n + length * (k + 1) / bundles
+        # The ends meet the next run's at the same height.
+        edge = k in (0, bundles - 1)
+        rise = 0.0 if edge else part.rng.uniform(-0.1, 0.09)
+        lean = 0.0 if edge else part.rng.uniform(-0.02, 0.02)
+        brush.box(a - 0.01, b + 0.01, -0.15, top + rise, -0.075 + lean, 0.075 + lean, part.tone(tint, 0.16), upright=True)
+        if lod == 0:
+            for _ in range(3):
+                x, h = part.rng.uniform(a, b), part.rng.uniform(0.05, 0.16)
+                z = part.rng.uniform(-0.05, 0.05)
+                wood.beam((x, top + rise - 0.3, z), (x + part.rng.uniform(-0.05, 0.05), top + rise + h, z), 0.016, color=part.tone(POST))
+    posts = max(1, round(length / 1.8))
+    for k in range(posts):
+        x = -n + length * (k + 0.5) / posts
+        wood.box(x - 0.05, x + 0.05, -0.5, top + 0.06, -0.05, 0.05, part.tone(POST), upright=True)
+    for y in (0.35, 0.8, 1.2):
+        for z in (-0.1, 0.1):
+            wood.box(-n, n, y, y + 0.045, z - 0.02, z + 0.02, part.tone(SILVERED))
     return part
 
 

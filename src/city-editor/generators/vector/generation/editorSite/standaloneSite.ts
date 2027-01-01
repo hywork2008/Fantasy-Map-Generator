@@ -18,6 +18,7 @@ import { expectedVectorHouseStoreys } from "@/city-editor/generators/vector/gene
 import { vectorFacilityLand } from "@/city-editor/generators/vector/generation/suburbs";
 import { MESHLESS_SITE_RIM_METERS, meshlessCityRadius } from "@/city-editor/generators/vector/generation/urbanSizing";
 import { regionArea } from "@/city-editor/generators/vector/geometry/regions";
+import { plotRegionOf } from "@/city-editor/types/contracts/burgage";
 import type { PopulationGenerationSettings } from "@/city-editor/types/contracts/population";
 import type { VectorCityDocument } from "@/city-editor/types/vector/document";
 import { getUrbanDwellings } from "@/utils/urbanDwellings";
@@ -25,6 +26,10 @@ import { buildSite } from "./buildSite";
 import { CASTLE_LAND_INSIDE_SHARE, CIVIC_LAND_FACTOR, type LandNeeds, MONASTERY_BLOCK_M2 } from "./landNeeds";
 import type { EditorSite } from "./siteMaps";
 import type { EditorTown } from "./town";
+
+/** The site of a village without a church to size it. Its river runs at a share of this from the centre and its far road
+ * starts within it: on a smaller one the river lay over the meeting of the roads, and no road crossed it. */
+const LEAST_CHURCHLESS_VILLAGE_METERS = 90;
 
 /** The editor's own plain site, sized for the lots and works it will hold. */
 export function standaloneSite(
@@ -76,7 +81,10 @@ export function standaloneSite(
     return buildSite(
       town,
       site,
-      Math.max(40, vectorCivicLayout(population.targetPopulation, civicOptions).radiusMeters + MESHLESS_SITE_RIM_METERS)
+      Math.max(
+        plotRegionOf(settings.plotFabric) === "japan" ? LEAST_CHURCHLESS_VILLAGE_METERS : 40,
+        vectorCivicLayout(population.targetPopulation, civicOptions).radiusMeters + MESHLESS_SITE_RIM_METERS
+      )
     );
   // The first pass leaves the civic centre out: on a site sized for houses alone it may not fit yet.
   const first = buildSite(

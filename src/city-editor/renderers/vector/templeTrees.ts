@@ -1,3 +1,4 @@
+import { japaneseTownPart } from "@/buildings/japanese/japaneseTownManifest";
 import type { TreeSpecies } from "@/buildings/landscape/treeSpecies";
 import { nearestOnPolyline, pointInPolygon, polygonArea } from "@/city-editor/generators/geom";
 import { japaneseFacilityKind } from "@/city-editor/generators/japaneseFacilities";
@@ -6,12 +7,13 @@ import type { Point } from "@/city-editor/types/primitives";
 import type { VectorCityDocument } from "@/city-editor/types/vector/document";
 import type { VectorLandscapeTree } from "@/city-editor/types/vector/landscape";
 import type { JapaneseWorkshop } from "./japaneseHouses";
+import type { VectorRenderSurface } from "./renderDataTypes";
 import { rectDistance } from "./shrinePrecincts";
 import { townTree } from "./townFlora";
 
 /** Ground for each tree of a temple's precinct, and the most of one. Hypotheses, as the shares are. */
 const TREE_GROUND_M2 = 80;
-const MOST_TREES = 16;
+const MOST_TREES = 26;
 const TRIES = 20;
 /** How far a trunk keeps from the wall, from the eaves of a hall, and from the way in. */
 const WALL_METERS = 2.2;
@@ -33,10 +35,10 @@ export function templeTrees(
   doc: Pick<VectorCityDocument, "placements">,
   workshops: ReadonlyMap<string, JapaneseWorkshop> | undefined
 ): VectorLandscapeTree[] {
-  return [...(workshops ?? [])].flatMap(([id, { model, precinct = [] }]) => {
+  return [...(workshops ?? [])].flatMap(([id, { model, precinct = [], ground: whole }]) => {
     const placement = doc.placements[id];
     if (!model || !japaneseFacilityKind(placement.modelId)?.includes("temple")) return [];
-    const ground = placement.site.outer,
+    const ground = whole ?? placement.site.outer,
       edge = [...ground, ground[0]],
       pieces = precinct.map(piece => piece.model),
       halls = [model, ...pieces.filter(p => !LOW_PIECES.has(p.part))],
@@ -68,3 +70,40 @@ export function templeTrees(
     return trees;
   });
 }
+
+/** The plans of the halls beside a great temple's main one, which the 3D view draws from its precinct's pieces. */
+export function templeHallPlans(workshops: ReadonlyMap<string, JapaneseWorkshop> | undefined): VectorRenderSurface[] {
+  return [...(workshops ?? [])].flatMap(([id, { precinct = [], ground }]) =>
+    ground
+      ? precinct
+          .filter(({ model }) => HALL_KINDS.has(japaneseTownPart(model.part)?.kind ?? ""))
+          .map(({ model: { part, center, angle, scale } }, i) => {
+            const [width, , depth] = japaneseTownPart(part)!.size,
+              [c, s] = [Math.cos(angle), Math.sin(angle)],
+              [w, d] = [(width * scale[0]) / 2, (depth * scale[2]) / 2];
+            return {
+              id: `${id}~hall${i}`,
+              kind: "feature" as const,
+              featureKind: "temple" as const,
+              pieceRole: "precinct-hall",
+              polygons: [
+                {
+                  outer: [
+                    [-w, -d],
+                    [w, -d],
+                    [w, d],
+                    [-w, d]
+                  ].map(([x, y]): Point => [center[0] + x * c - y * s, center[1] + x * s + y * c]),
+                  holes: []
+                }
+              ],
+              color: "#99816b",
+              heightMeters: 0,
+              elevationMeters: 0.06,
+              hidden3d: true as const
+            };
+          })
+      : []
+  );
+}
+const HALL_KINDS: ReadonlySet<string> = new Set(["temple", "manor"]);

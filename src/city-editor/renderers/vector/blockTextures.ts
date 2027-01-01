@@ -1,6 +1,6 @@
 import { vectorSiteBiome } from "@/city-editor/generators/vector/generation/housingCulture";
 import { element } from "@/city-editor/renderers/svgPrimitives";
-import { plotRegionOf } from "@/city-editor/types/contracts/burgage";
+import { type PlotFabric, plotRegionOf } from "@/city-editor/types/contracts/burgage";
 import type { VectorCityDocument } from "@/city-editor/types/vector/document";
 import type { VectorBlock } from "@/city-editor/types/vector/generation";
 import type { VectorUrban } from "@/city-editor/types/vector/urban";
@@ -93,6 +93,9 @@ export const BLOCK_GROUND_PALETTES: Record<BlockGroundBiome, BlockGroundPalette>
 const CORE_PAVED_WARDS = new Set(["market", "cathedral", "administration", "merchant", "patriciate", "harbor", "gate"]);
 const ROUGH_WARDS = new Set(["slum", "shanty", "farm", "empty"]);
 
+/** Japanese towns whose houses leave deep ground behind them: gardens, wells and rough grass, not a trodden yard. */
+const OPEN_MIDDLES: ReadonlySet<PlotFabric> = new Set(["jp-strip-town", "jp-enclosed-town", "jp-capital-town"]);
+
 export function resolveBlockGroundBiome(doc: Readonly<VectorCityDocument>): BlockGroundBiome {
   const landClass = doc.environment?.landUse?.landClass;
   if (landClass === "desert") return "desert";
@@ -134,8 +137,9 @@ export function resolveBlockGroundStyle(
   } else {
     const paved = (district.ward && CORE_PAVED_WARDS.has(district.ward)) || district.use === "commerce",
       // Japanese towns paved neither their yards nor their market streets: trade lined streets of trodden earth.
-      japan = plotRegionOf(doc.urban?.settings.plotFabric) === "japan";
-    style = paved && !japan ? "cobble" : "packed-earth";
+      plotFabric = doc.urban?.settings.plotFabric,
+      japan = plotRegionOf(plotFabric) === "japan";
+    style = paved && !japan ? "cobble" : plotFabric && OPEN_MIDDLES.has(plotFabric) ? "earth-weeds" : "packed-earth";
   }
 
   const fallbackColor =

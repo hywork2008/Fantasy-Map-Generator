@@ -8,7 +8,7 @@ import {
   segmentRingDistance,
   unevenWidths
 } from "@/city-editor/generators/burgage/roadsideBlocks";
-import { nearestOnPolyline } from "@/city-editor/generators/geom";
+import { nearestOnPolyline, pointInPolygon, segmentsIntersect } from "@/city-editor/generators/geom";
 import { makeRng } from "@/city-editor/generators/prng";
 import { joinVectorGenerationAnchors, rebuildRoadGraph } from "@/city-editor/generators/vector/editing/network";
 import { curveSource } from "@/city-editor/generators/vector/editing/paths";
@@ -26,7 +26,7 @@ import type {
 import type { Point } from "@/city-editor/types/primitives";
 import type { VectorCityDocument } from "@/city-editor/types/vector/document";
 import { vectorCastleGlacis } from "./castleGlacis";
-import { bridgeTownMoat, WET_MOAT_MAX_FALL_METERS } from "./townMoat";
+import { bridgeTownMoat, isNaturalRiverPath, WET_MOAT_MAX_FALL_METERS } from "./townMoat";
 import { TOWN_MOAT_ID } from "./townMoatIds";
 import { villageArms } from "./villageArms";
 
@@ -131,7 +131,116 @@ export function layMoatedVillage(doc: VectorCityDocument, need: number): boolean
   }
   if (!place) return false;
   dig(doc, place, water);
+  feedMoat(doc, water);
   return true;
+}
+
+/** The channel that fills the ring: this much of its width but no narrower than a bridge of the kit spans, and no longer
+ * than this. */
+const FEEDER_SHARE = 0.5;
+const FEEDER_LEAST_METERS = 2.8;
+const FEEDER_MOST_METERS = 320;
+const FEEDER_STEP_METERS = 8;
+const FEEDER_TRIES = 6000;
+/** A road is bridged over it as square as this (the cosine), and this far from its bends and ends. */
+const FEEDER_SLANT = 0.14;
+const UNDER_METERS = 9;
+
+/** Leads a river's water to the ring by the shortest straight way clear of roads and buildings. A ring too far from one
+ * was filled by the fields' ditches and the rain. */
+function feedMoat(doc: VectorCityDocument, water: number): void {
+  const ring = samplePath(doc.paths[TOWN_MOAT_ID]).map(s => s.point),
+    width = Math.max(FEEDER_LEAST_METERS, water * FEEDER_SHARE),
+    paths = Object.values(doc.paths),
+    roads = paths
+      .filter(p => p.role === "road")
+      .map(p => ({
+        id: p.id,
+        line: samplePath(p).map(s => s.point),
+        gap: Math.max(p.width.leftMeters, p.width.rightMeters) + width / 2 + CLEARANCE_METERS
+      })),
+    /** The road a channel passes under, square to it and clear of its ends and its other bridges; none where it meets
+     * no road, and `false` where it runs into one any other way. */
+    under = (from: Point, to: Point): string | false | undefined => {
+      let found: string | undefined;
+      for (const { id, line, gap } of roads)
+        for (let i = 1; i < line.length; i++) {
+          const [a, b] = [line[i - 1], line[i]];
+          if (!segmentsIntersect(from, to, a, b)) {
+            if ([a, b].some(p => nearestOnPolyline(p, [from, to]).dist < gap)) return false;
+            continue;
+          }
+          const [u, v] = [
+              [to[0] - from[0], to[1] - from[1]],
+              [b[0] - a[0], b[1] - a[1]]
+            ],
+            slant = Math.abs(u[0] * v[0] + u[1] * v[1]) / (Math.hypot(...(u as Point)) * Math.hypot(...(v as Point)));
+          if (found || slant > FEEDER_SLANT || [a, b].some(p => nearestOnPolyline(p, [from, to]).dist < UNDER_METERS))
+            return false;
+          found = id;
+        }
+      return found;
+    },
+    barred = [
+      ...featureReservations(doc),
+      ...Object.values(doc.regions).filter(r => r.kind !== "district"),
+      ...Object.values(doc.placements).map(p => p.site)
+    ].map(r => r.outer),
+    stepped = (line: readonly Point[]): Point[] => {
+      const { at, total } = alongLine(line);
+      return Array.from({ length: Math.floor(total / FEEDER_STEP_METERS) + 1 }, (_, i) => at(i * FEEDER_STEP_METERS));
+    },
+    starts = stepped(ring);
+  const ways = paths.filter(isNaturalRiverPath).flatMap(river => {
+    const half = Math.min(river.width.leftMeters, river.width.rightMeters);
+    return stepped(samplePath(river).map(s => s.point)).flatMap(to =>
+      starts.flatMap(from => {
+        const length = Math.hypot(to[0] - from[0], to[1] - from[1]);
+        return length < FEEDER_MOST_METERS + half && length > half + water ? [{ from, to, length, half }] : [];
+      })
+    );
+  });
+  const way = ways
+    .sort((a, b) => a.length - b.length)
+    .slice(0, FEEDER_TRIES)
+    .find(({ from, to }) => {
+      const line = stepped([from, to]).slice(1);
+      return (
+        under(from, to) !== false &&
+        line.every(
+          p =>
+            !pointInPolygon(p, ring) &&
+            barred.every(
+              b => !pointInPolygon(p, b) && nearestOnPolyline(p, [...b, b[0]]).dist > width / 2 + CLEARANCE_METERS
+            )
+        )
+      );
+    });
+  if (!way) return;
+  const { from, to, length, half } = way,
+    reach = length - half + 1.5,
+    id = `${TOWN_MOAT_ID}:feeder`;
+  doc.paths[id] = {
+    id,
+    role: "river",
+    revision: 0,
+    origin: "automatic",
+    editPolicy: "editable",
+    source: curveSource(
+      [from, [from[0] + ((to[0] - from[0]) * reach) / length, from[1] + ((to[1] - from[1]) * reach) / length]],
+      "polyline",
+      false
+    ),
+    width: { leftMeters: width / 2, rightMeters: width / 2, stations: [] }
+  };
+  const road = under(from, to);
+  if (!road) return;
+  try {
+    bridgeTownMoat(doc, road, "timber");
+  } catch {
+    // No bridge fits there: the ring goes without.
+    delete doc.paths[id];
+  }
 }
 
 function findPlace(doc: VectorCityDocument, shapes: readonly Shape[], water: number, ratio: number): Place | undefined {

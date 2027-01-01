@@ -1032,7 +1032,7 @@
           "none": "None",
           "ring": "Round the town"
         },
-        "sogamaeHint": "Automatic digs one round a temple town, an enclosed town, a castle town made on its own, and a town FMG gives a wall. Roads cross on causeways with gates.",
+        "sogamaeHint": "Automatic digs one round a Japanese town made on its own (not a post town), a temple town, an enclosed town, and a town FMG gives a wall. A river guards its own side. Roads cross on causeways with gates.",
         "sogamaeUnused": "Only the Japanese town patterns have a bank and moat.",
         "castlePlacementMode": "Castle placement",
         "castlePlacementModes": {

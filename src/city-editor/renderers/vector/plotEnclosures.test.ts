@@ -49,7 +49,7 @@ function block(id: string, plots: Point[][], houses: Point[][]): VectorFabricCel
 /** Whether a hedge stands on a point: within half its width of a piece's line. */
 const hedged = (style: EnclosureStyle, cells: VectorFabricCell[], sites: Point[][] = []) => {
   const models = plotEnclosures(cells, style, sites).filter(m => m.along),
-    half = style === "wall" ? 0.42 : 0.35;
+    half = style === "wall" ? 0.42 : 0.12;
   return ([x, y]: Point) =>
     models.filter(({ along }) => {
       const [[ax, ay], [bx, by]] = along!,
@@ -101,16 +101,16 @@ describe("what bounds Japanese plots (docs/plan/ce-japanese-town-models.md §6)"
     const site = box(20, 30, 40, 50),
       // The plot behind belongs to another block.
       cells = [
-        block("a", [west], [box(0.4, 10, 6, 16)]),
+        block("a", [west], [box(0.3, 10, 6, 16)]),
         block("b", [[...west.map(([x, y]): Point => [30 - x, 80 - y])]], [box(10, 60, 18, 66)])
       ],
-      at = hedged("hedge", cells, [site]);
+      at = hedged("brush", cells, [site]);
     expect(at([10, 40.03])).toBe(1);
-    expect(at([29.6, 10])).toBe(1);
-    expect(at([15, 0.2])).toBe(0);
-    expect(at([0.35, 13])).toBe(0);
-    expect(at([0.35, 30])).toBe(1);
-    for (const { along } of plotEnclosures(cells, "hedge", [site]))
+    expect(at([29.88, 10])).toBe(1);
+    expect(at([15, 0.12])).toBe(0);
+    expect(at([0.12, 13])).toBe(0);
+    expect(at([0.12, 30])).toBe(1);
+    for (const { along } of plotEnclosures(cells, "brush", [site]))
       for (const p of along!) expect(pointInPolygon(p, site), String(p)).toBe(false);
   });
 });

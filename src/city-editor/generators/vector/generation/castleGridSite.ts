@@ -1,4 +1,4 @@
-/** The castle's ground in a Japanese castle town on level ground: a block of the town's own grid beside its centre. */
+/** The castle's ground in a Japanese town on level ground: blocks of the town's own grid beside its centre. */
 
 import { segmentsIntersect } from "@/city-editor/generators/geom";
 import { makeRng } from "@/city-editor/generators/prng";
@@ -9,12 +9,13 @@ import { samplePath } from "@/city-editor/generators/vector/geometry/sampling";
 import { pathSurface } from "@/city-editor/generators/vector/geometry/surfaces";
 import { allVectorWater } from "@/city-editor/generators/vector/geometry/water";
 import { vectorOccupiedSites } from "@/city-editor/generators/vector/occupancy";
+import { isJapaneseTown, type JapaneseTownFabric } from "@/city-editor/types/contracts/burgage";
 import type { Point } from "@/city-editor/types/primitives";
 import type { VectorCityDocument, VectorPath } from "@/city-editor/types/vector/document";
 import type { VectorGenerationSettings, VectorPolygon } from "@/city-editor/types/vector/generation";
 import { TARGET_AREA } from "./castleProfile";
 import { castleSiting } from "./castleSite";
-import { CASTLE_TOWN_ACROSS_COST, CASTLE_TOWN_GRID, gridTownCells } from "./gridTown";
+import { CASTLE_TOWN_ACROSS_COST, type GridSpec, gridTownCells, TOWN_GRIDS } from "./gridTown";
 
 /** From the middle of the streets round it: what the town's blocks keep off reserved ground (`CLEARANCE_METERS`), and a
  * little. */
@@ -29,7 +30,7 @@ export function castleTakesBlock(doc: VectorCityDocument, { castle, wall, settle
     !!castle &&
     settlement !== "fort" &&
     wall === "none" &&
-    doc.context.requestedSettings?.plotFabric === "jp-castle-town" &&
+    isJapaneseTown(doc.context.requestedSettings?.plotFabric) &&
     !doc.environment?.relief &&
     doc.site?.kind !== "fmg" &&
     castle.position === "auto" &&
@@ -53,10 +54,15 @@ export function gridCastleSite(
 ): VectorPolygon | undefined {
   const { hub, sizes } = castleSiting(doc, settings),
     size = sizes[0],
-    halves: readonly (0 | 1 | undefined)[] = size === "large" ? [undefined] : [0, 1],
+    fabric = doc.context.requestedSettings!.plotFabric as JapaneseTownFabric,
+    grid = TOWN_GRIDS[fabric],
+    // Blocks of a staggered grid do not meet across its columns: the precinct keeps off the most they stand out.
+    margin = STREET_TO_PRECINCT_METERS + (grid.avenue ?? grid.frontStreet) / 2 - 2.75 + (grid.stagger ?? 0),
+    acrossCost = fabric === "jp-castle-town" ? CASTLE_TOWN_ACROSS_COST : 1,
+    spans = spansFor(grid, TARGET_AREA[size], margin),
     { cell } = gridTownCells(
       { hub, roads: roads.map(r => samplePath(r).map(s => s.point)), seed: doc.recipe.seed },
-      CASTLE_TOWN_GRID
+      grid
     ),
     water = allVectorWater(doc),
     banks = water.flatMap(w => w.outer),
@@ -72,12 +78,13 @@ export function gridCastleSite(
       water.some(w => w.outer.some((a, n) => segmentsIntersect(hub, p, a, w.outer[(n + 1) % w.outer.length]))),
     half = (doc.frame.mapExtentMeters ?? doc.frame.extentMeters) / 2 - 20;
   let best: { ring: Point[]; cost: number } | undefined;
-  for (let i = -REACH_BLOCKS; i < REACH_BLOCKS; i++)
+  for (let i = -REACH_BLOCKS - 1; i < REACH_BLOCKS; i++)
     for (let k = -REACH_BLOCKS; k < REACH_BLOCKS; k++) {
-      if (Math.max(Math.abs(i + 0.5), Math.abs(k + 0.5)) < 1) continue;
-      for (const part of halves) {
-        const ground = cell(i, k, part),
-          ring = precinct(ground, TARGET_AREA[size]);
+      for (const span of spans) {
+        // The four blocks the roads meet in stay the town's.
+        if (i < 1 && i + (span.wide ?? 1) > -1 && k < 1 && k + (span.long ?? 1) > -1) continue;
+        const ground = cell(i, k, span),
+          ring = precinct(ground, TARGET_AREA[size], margin);
         if (!ring || ring.some(p => Math.max(Math.abs(p[0]), Math.abs(p[1])) > half)) continue;
         const [a, b, c] = ground,
           centre: Point = [(a[0] + c[0]) / 2, (a[1] + c[1]) / 2],
@@ -86,7 +93,7 @@ export function gridCastleSite(
           along = (centre[1] - hub[1]) * u[0] - (centre[0] - hub[0]) * u[1],
           backed = banks.some(p => distance(p, centre) < RIVER_BACK_METERS),
           cost =
-            Math.hypot(across * CASTLE_TOWN_ACROSS_COST, along) *
+            Math.hypot(across * acrossCost, along) *
             (0.85 + 0.3 * makeRng(`${settings.seed}:castle:block:${i},${k}`)()) *
             (backed ? 0.75 : 1);
         if ((best && cost >= best.cost) || beyondWater(centre)) continue;
@@ -97,12 +104,35 @@ export function gridCastleSite(
   return best && { outer: best.ring, holes: [] };
 }
 
+/** How many blocks a precinct of `area` takes: half of a long one, one, or several side by side where they are small. */
+function spansFor(grid: GridSpec, area: number, margin: number): { half?: 0 | 1; wide?: number; long?: number }[] {
+  const room = (wide: number, long: number) =>
+    (wide * (grid.across + grid.frontStreet) - 2 * margin) * (long * (grid.along + grid.crossStreet) - 2 * margin);
+  if (room(1, 0.5) >= area * LEAST_SHARE) return [{ half: 0 }, { half: 1 }];
+  if (room(1, 1) >= area * LEAST_SHARE) return [{}];
+  for (let blocks = 2; blocks <= 6; blocks++) {
+    const fitting = [];
+    for (let wide = 1; wide <= blocks; wide++)
+      if (blocks % wide === 0 && room(wide, blocks / wide) >= area * LEAST_SHARE)
+        fitting.push({
+          wide,
+          long: blocks / wide,
+          squareness: Math.abs(Math.log((wide * grid.across) / ((blocks / wide) * grid.along)))
+        });
+    if (fitting.length)
+      return fitting.sort((a, b) => a.squareness - b.squareness).map(({ wide, long }) => ({ wide, long }));
+  }
+  return [];
+}
+/** A precinct may be this much smaller than asked for, to lie within fewer blocks. */
+const LEAST_SHARE = 0.9;
+
 /** An oblong of about `area` in the middle of a block's ground. */
-function precinct(ground: Point[], area: number): Point[] | undefined {
+function precinct(ground: Point[], area: number, margin: number): Point[] | undefined {
   const [a, b, , d] = ground,
     wide = distance(a, b),
     deep = distance(a, d),
-    room = [wide, deep].map(n => n - 2 * STREET_TO_PRECINCT_METERS),
+    room = [wide, deep].map(n => n - 2 * margin),
     h = Math.min(room[1], Math.max(Math.sqrt(area), area / room[0])),
     w = Math.min(room[0], area / h);
   if (Math.min(w, h) < 40) return undefined;

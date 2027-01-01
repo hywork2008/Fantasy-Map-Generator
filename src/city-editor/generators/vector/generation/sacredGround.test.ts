@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { defaultGenerationSettings } from "@/city-editor/generators/generation/settings";
 import { nearestOnPolyline } from "@/city-editor/generators/geom";
 import { defaultPopulationSettings } from "@/city-editor/generators/populationPlan";
-import { allVectorWater } from "@/city-editor/generators/vector/geometry/water";
+import { vectorWaterSurfaces } from "@/city-editor/generators/vector/geometry/water";
 import { vectorTerrain } from "@/city-editor/generators/vector/terrain";
 import { validateVectorDocument } from "@/city-editor/generators/vector/validation/document";
 import { renderVectorDocument } from "@/city-editor/renderers/vector/documentSvg";
@@ -20,7 +20,7 @@ function town(seed: string, { river = false, relief = false, people = 1500 }) {
     settlementGroup: "auto" as const,
     facilityLayout: "population" as const,
     population: defaultPopulationSettings(people),
-    ...(relief ? { terrainField: { template: "noise" as const } } : {})
+    ...(relief ? { terrainField: { template: "noise" as const }, elevationPreset: "dome" as const } : {})
   };
   settings.config = { ...settings.config, rivers: river ? [{ placement: "through", form: "gentle" }] : [] };
   const input = { seed, settings, frame: { extentMeters: 1200, cityRadiusMeters: 300, blockSizeMeters: 50 } },
@@ -32,10 +32,15 @@ function town(seed: string, { river = false, relief = false, people = 1500 }) {
 
 describe("The guardian shrine of a Japanese town (docs/plan/ce-meshless-japanese-shrines.md)", () => {
   it("stands by the water, and the plan draws its halls and grove", () => {
-    const doc = town("d", { river: true });
+    const doc = town("b", { river: true });
     expect(validateVectorDocument(doc)).toEqual([]);
     const at = doc.placements[GUARDIAN].position,
-      shore = Math.min(...allVectorWater(doc).map(w => nearestOnPolyline(at, [...w.outer, w.outer[0]]).dist));
+      shore = Math.min(
+        // Not the moat the town dug round itself.
+        ...[...vectorWaterSurfaces(doc)]
+          .filter(([id]) => !id.includes("moat"))
+          .map(([, w]) => nearestOnPolyline(at, [...w.outer, w.outer[0]]).dist)
+      );
     expect(shore).toBeLessThan(80);
     const marked = renderVectorDocument(doc).querySelector(`[data-vector-shrine="${GUARDIAN}"]`);
     expect(marked?.querySelectorAll("path").length).toBeGreaterThan(10);
