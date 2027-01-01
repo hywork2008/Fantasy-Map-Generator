@@ -5,6 +5,7 @@ import { regionContains } from "@/city-editor/generators/vector/geometry/regions
 import { distanceToSegment } from "@/city-editor/generators/vector/geometry/rings";
 import { type PathSample, samplePath } from "@/city-editor/generators/vector/geometry/sampling";
 import { vectorSteepGround } from "@/city-editor/generators/vector/terrain/steepGround";
+import { plotRegionOf } from "@/city-editor/types/contracts/burgage";
 import type { Point } from "@/city-editor/types/primitives";
 import type { VectorCityDocument, VectorPath } from "@/city-editor/types/vector/document";
 import type { VectorPolygon } from "@/city-editor/types/vector/generation";
@@ -54,6 +55,8 @@ interface Room {
 const ROOM = {
   wall: { trunk: FORTIFICATION_TREE_CLEAR_ZONE, crown: 1 },
   building: { trunk: 1.9, crown: 0.2 },
+  /** Under the deeper eaves of a Japanese roof. */
+  eaves: { trunk: 3, crown: 1.4 },
   road: { trunk: 1.5, crown: -1.2 },
   water: { trunk: 3.5, crown: 0.5 },
   crop: { trunk: 1.6, crown: -0.6 },
@@ -281,6 +284,7 @@ export function openGroundTrees({
 }): VectorLandscapeTree[] {
   const draw = squareDraws(doc.recipe.seed),
     thicket = thickets(draw),
+    japanese = plotRegionOf(doc.urban?.settings.plotFabric) === "japan",
     zones = doc.environment?.landUse?.zones ?? [],
     blocks = new PolygonIndex<Ground>(
       surfaces.flatMap(s =>
@@ -293,7 +297,8 @@ export function openGroundTrees({
     solid = (rings: readonly (readonly Point[])[]) => rings.map(outer => ({ outer: [...outer], holes: [] })),
     roomAt = roomFinder([
       ...surfaces.flatMap(s => {
-        const room = roomOf(s);
+        const own = roomOf(s),
+          room = japanese && own === ROOM.building ? ROOM.eaves : own;
         return room ? [[room, s.polygons] as const] : [];
       }),
       ...zones.flatMap(({ kind, regions }) =>

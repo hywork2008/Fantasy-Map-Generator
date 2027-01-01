@@ -31,7 +31,8 @@ const CLOSING_METERS = 80;
 const STRAIGHT_METERS = 7;
 /** Ground left standing either side of a road. */
 const CAUSEWAY_METERS = 2.5;
-const WATER_GAP_METERS = 5;
+/** A river or the shore this near guards the town itself: no second water is dug along it. */
+const WATER_GAP_METERS = 25;
 const CASTLE_GAP_METERS = 6;
 const EDGE_METERS = 12;
 const STEP_METERS = 2;
@@ -39,13 +40,19 @@ const LEAST_STRETCH_METERS = 40;
 const DRY = { depth: 3, floorWidth: 2, stepMeters: 10, runPoints: 12 };
 
 /** Whether these settings dig one. */
-export function hasSogamae(settings: Pick<GenerationSettings, "plotFabric" | "sogamae" | "descriptor">): boolean {
+export function hasSogamae(
+  settings: Pick<GenerationSettings, "plotFabric" | "sogamae" | "descriptor"> &
+    Partial<Pick<GenerationSettings, "config">>
+): boolean {
   if (!isJapaneseTown(settings.plotFabric)) return false;
   if (settings.sogamae === "none" || settings.sogamae === "ring") return settings.sogamae === "ring";
   return (
     settings.plotFabric === "jp-temple-town" ||
     settings.plotFabric === "jp-enclosed-town" ||
-    !!settings.descriptor?.burg.walls
+    // A castle town on its own, as one FMG walls.
+    (settings.descriptor
+      ? !!settings.descriptor.burg.walls
+      : settings.plotFabric === "jp-castle-town" && !!settings.config?.features.walls)
   );
 }
 
@@ -149,7 +156,7 @@ function courseRound(land: VectorPolygon[], castle: VectorPolygon | undefined, o
   if (!back || back.length < 3) return undefined;
   const ring = straightened(back);
   if (ring.length < 3) return undefined;
-  return polygonArea(ring) < 0 ? ring.reverse() : ring;
+  return polygonArea(ring) > 0 ? ring.reverse() : ring;
 }
 
 /** A ring of the corners that matter: those a straight run between two others would miss by `STRAIGHT_METERS`. */

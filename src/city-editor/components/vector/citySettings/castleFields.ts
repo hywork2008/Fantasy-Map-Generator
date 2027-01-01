@@ -1,5 +1,9 @@
 import { CASTLE_STYLE_PROFILES } from "@/city-editor/generators/castlePatterns";
-import { FORT_APPROACH_MODES, MAX_CASTLE_RISE_METERS } from "@/city-editor/generators/vector/generation/castleChoice";
+import {
+  FORT_APPROACH_MODES,
+  hasCastleMoat,
+  MAX_CASTLE_RISE_METERS
+} from "@/city-editor/generators/vector/generation/castleChoice";
 import { restyleVectorCastle } from "@/city-editor/generators/vector/generation/castleWorks";
 import { fortApproachCompatible } from "@/city-editor/generators/vector/generation/fortApproach";
 import type { CastleStyle } from "@/city-editor/types/contracts/castlePatterns";
@@ -20,7 +24,7 @@ function castleApproachControl({ s, add, select }: SettingFields): SettingContro
   );
   const offer = () => {
     const terrain = isOnNaturalGround(s()) ? "auto" : (castleOf().siteTerrain ?? "auto"),
-      moat = s().moats?.castle === true;
+      moat = hasCastleMoat(s());
     for (const option of element.options) {
       const mode = option.value as (typeof FORT_APPROACH_MODES)[number],
         label = text(`castleApproachModes.${mode}`),
@@ -80,7 +84,7 @@ export function castleFields(fields: SettingFields): SettingControl[] {
     ),
     check(
       "castleMoat",
-      () => s().moats?.castle === true,
+      () => hasCastleMoat(s()),
       v => (s().moats = { ...(s().moats ?? {}), castle: v })
     ),
     typed(

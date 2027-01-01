@@ -7,9 +7,11 @@ import {
   containsRegion,
   regionArea,
   regionBoolean,
+  regionsOverlap,
   type VectorPolygon
 } from "@/city-editor/generators/vector/geometry/regions";
 import { samplePath } from "@/city-editor/generators/vector/geometry/sampling";
+import { pathSurface } from "@/city-editor/generators/vector/geometry/surfaces";
 import { allVectorWater } from "@/city-editor/generators/vector/geometry/water";
 import { plotRegionOf } from "@/city-editor/types/contracts/burgage";
 import type { Point } from "@/city-editor/types/primitives";
@@ -17,10 +19,19 @@ import type { CurveAnchor, VectorCityDocument, VectorPath } from "@/city-editor/
 import type { VectorBlock } from "@/city-editor/types/vector/generation";
 import { CASTLE_SITE_ID } from "./castleIds";
 import { seedVectorCivicCentre, vectorBurial } from "./civic";
-import { CAPITAL_TOWN_GRID, ENCLOSED_TOWN_GRID, planGridTown, TEMPLE_TOWN_GRID } from "./gridTown";
+import {
+  CAPITAL_TOWN_GRID,
+  CASTLE_TOWN_ACROSS_COST,
+  CASTLE_TOWN_GRID,
+  ENCLOSED_TOWN_GRID,
+  gridTownCells,
+  planGridTown,
+  TEMPLE_TOWN_GRID
+} from "./gridTown";
 import { raiseHeadTemple } from "./headTemple";
 import { siteDisk } from "./input";
 import { joinedLand } from "./joinedLand";
+import { CastleBlockedError } from "./skeletonSteps/run";
 import { hasSogamae } from "./sogamae";
 import { vectorGroundSlope } from "./steepLand";
 import { planTownPatches, type TownPatchInput, type TownPatchPlan } from "./townPatches";
@@ -82,6 +93,13 @@ function inTownWay(road: VectorPath, water: VectorPolygon[], centre: Point): boo
   return true;
 }
 
+/** The roads a town on a grid keeps: the straight ways the skeleton laid from the approaches to the centre would cut its
+ * blocks aslant, and its streets take their place. */
+export function gridTownRoads(doc: VectorCityDocument): VectorPath[] {
+  const water = allVectorWater(doc);
+  return Object.values(doc.paths).filter(p => p.role === "road" && !inTownWay(p, water, doc.site!.center));
+}
+
 /** Takes roads out, and what the road graph holds of them. */
 function dropRoads(doc: VectorCityDocument, roads: readonly VectorPath[]): void {
   if (!roads.length) return;
@@ -136,11 +154,10 @@ export function layIrregularTown(
     reserved: VectorPolygon[] = [...(castle ? [{ outer: castle.outer, holes: castle.holes }] : []), ...keepOut],
     dry = regionBoolean(site.domain, [...water, ...reserved], "difference").reduce((n, p) => n + regionArea(p), 0),
     grid = plotRegionOf(doc.context.requestedSettings?.plotFabric) === "japan";
-  // A town on a grid is reached by its streets: the straight ways the skeleton laid from the approaches to the centre
-  // would cut its blocks aslant. They stay only where the streets cannot take their place.
+  // A town on a grid is reached by its streets. The roads to its centre stay only where those cannot take their place.
   const allRoads = Object.values(doc.paths).filter(p => p.role === "road"),
-    spare = grid ? allRoads.filter(r => inTownWay(r, water, site.center)) : [],
-    kept = allRoads.filter(r => !spare.includes(r)),
+    kept = grid ? gridTownRoads(doc) : allRoads,
+    spare = allRoads.filter(r => !kept.includes(r)),
     lineOf = (r: VectorPath) => samplePath(r).map(s => s.point),
     input: TownPatchInput = {
       seed: doc.recipe.seed,
@@ -167,15 +184,18 @@ export function layIrregularTown(
       halfExtentMeters: doc.frame.extentMeters / 2 - 20,
       ...(doc.frame.mapExtentMeters ? { shownHalfMeters: doc.frame.mapExtentMeters / 2 } : {})
     },
-    // Ichijodani lay some 2 km along its road and 500 m across. The land the water or the castle takes from a castle
-    // town, which has little to spare, it finds farther along its streets.
+    // The land the water or the castle takes from a castle town, which has little to spare, it finds farther along its
+    // streets.
     fabric = doc.context.requestedSettings?.plotFabric,
     // Nobody lives along the roads beyond a bank and moat as they do by an open town: the blocks hold them.
     ringed = hasSogamae({ ...doc.context.requestedSettings, descriptor: site.descriptor }),
     strung =
       fabric === "jp-castle-town"
         ? {
-            acrossCost: 1.8,
+            acrossCost: CASTLE_TOWN_ACROSS_COST,
+            grid: CASTLE_TOWN_GRID,
+            // Its castle may stand on a block of the grid laid by these roads (`gridCastleSite`).
+            bearing: gridTownCells({ ...input, roads: kept.map(lineOf) }, CASTLE_TOWN_GRID).angle,
             areaMeters2:
               Math.max(input.areaMeters2, Math.PI * plan.radiusMeters ** 2 * 0.8) * (ringed ? RINGED_LAND : 1)
           }
@@ -196,6 +216,8 @@ export function layIrregularTown(
     { patches, streets, roadside } = laid,
     inCastle = !!castle && castle.outer.every(p => containsRegion([siteDisk(site.center, plan.radiusMeters)], p));
   if (roads === kept) dropRoads(doc, spare);
+  else if (castle && regionsOverlap([castle], spare.map(pathSurface), 1e-5))
+    throw new CastleBlockedError({ outer: castle.outer, holes: castle.holes });
   site.domain = joinedLand(
     regionBoolean(
       [

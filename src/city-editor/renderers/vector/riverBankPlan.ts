@@ -126,6 +126,9 @@ function nearness(reach: number) {
 
 const along = (a: Point, b: Point, t: number): Point => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
 
+/** Turn toward a bank, in radians a metre, from which its stations may cross. */
+const SHARP_TURN = 0.04;
+
 /** The centre line at even steps, with its direction, half width, and its turn to the left in radians a metre. */
 function stationsOf({ centerline, halfWidths }: BankRiver) {
   const points: { p: Point; half: number; s: number }[] = [];
@@ -186,6 +189,12 @@ export function planRiverBanks(site: BankSite): BankStation[][] {
         const out: Point = [left[0] * side, left[1] * side],
           at = (d: number): Point => [p[0] + out[0] * (half + d), p[1] + out[1] * (half + d)],
           point = at(0);
+        // Within a sharp turn the banks of the two reaches cross: what lies in the other's water is left out.
+        if (curvature * side > SHARP_TURN) {
+          const near = Math.ceil((half * 2) / STATION_METERS);
+          for (let k = Math.max(0, i - near); k <= Math.min(centre.length - 1, i + near); k++)
+            if (Math.hypot(centre[k].p[0] - point[0], centre[k].p[1] - point[1]) < half - 0.2) return;
+        }
         if (site.excluded(at(0.6), river.id)) {
           close();
           return;

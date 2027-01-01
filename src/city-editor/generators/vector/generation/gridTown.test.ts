@@ -9,7 +9,7 @@ import { parseVectorDocument, serializeVectorDocument } from "@/city-editor/serv
 import type { Point } from "@/city-editor/types/primitives";
 import { dispatchVectorGeneration } from "./dispatch";
 import { defaultVectorCityChoices, vectorCityRequest } from "./editorCity";
-import { planGridTown } from "./gridTown";
+import { CASTLE_TOWN_GRID, gridTownCells, planGridTown } from "./gridTown";
 
 const length = (a: Point, b: Point) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 const plan = (extra: Partial<Parameters<typeof planGridTown>[0]> = {}) =>
@@ -52,6 +52,35 @@ function town(population: number, seed: string, river: boolean) {
 }
 
 describe("Japanese town of strip plots (docs/plan/ce-meshless-japanese-plot-patterns.md §5.4)", () => {
+  it("breaks a castle town's long streets at every cross street", () => {
+    const { streets, widths, patches } = plan({ grid: CASTLE_TOWN_GRID }),
+      { angle, cell } = gridTownCells(
+        {
+          hub: [0, 0],
+          seed: "grid",
+          roads: [
+            [
+              [900, 240],
+              [300, 80]
+            ]
+          ]
+        },
+        CASTLE_TOWN_GRID
+      ),
+      long = streets.filter((_, i) => widths[i] === CASTLE_TOWN_GRID.frontStreet),
+      aside = ([x, y]: Point) => -x * Math.sin(angle) + y * Math.cos(angle);
+    // No long street carries straight on into the next: they stand aside by more than their width.
+    for (const [a, b] of long)
+      for (const [c, d] of long)
+        if (a !== c && [a, b].some(p => [c, d].some(q => length(p, q) < 12)))
+          expect(Math.abs(aside(a) - aside(c))).toBeGreaterThan(CASTLE_TOWN_GRID.frontStreet);
+    // A castle is given the same ground as the block it takes the place of.
+    const whole = patches.find(p => p.areaMeters2 > 20000)!;
+    expect(
+      [-3, -2, -1, 0, 1, 2].some(i => [-3, -2, -1, 0, 1, 2].some(k => length(cell(i, k)[0], whole.ring[0]) < 0.01))
+    ).toBe(true);
+  });
+
   it("lays whole blocks of two rows along the main road, with streets round them", () => {
     const { patches, streets, cutOff } = plan();
     expect(cutOff).toBe(false);

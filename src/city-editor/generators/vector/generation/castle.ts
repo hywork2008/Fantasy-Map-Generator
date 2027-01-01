@@ -17,12 +17,15 @@ import { castleApproachLeg, castleApproachLineFromGate, vectorFortApproachPlan }
 import { ascentRoute } from "./castleAscent";
 import { resolveFortGateWorks } from "./castleAssembly";
 import { facingSide, precinctSideToward, settleCastleFront } from "./castleFront";
+import { castleTakesBlock } from "./castleGridSite";
 import { CASTLE_FEATURE_ID, CASTLE_SITE_ID } from "./castleIds";
 import { townSideCurtain, townSideMoat } from "./castleIntegratedSite";
 import { laidCastleSiteTerrain } from "./castleLandform";
 import { castleCurtainBaseLevel, standsOnGround } from "./castleLevels";
 import { BUILDING_HEIGHT, CASTLE_MOAT_METERS, castleCurtainInset, vectorCastleProfile } from "./castleProfile";
+import { steppedCurtain } from "./castleStep";
 import { layVectorCastleWorks } from "./castleWorks";
+import { riverBridgeStructure } from "./ferries";
 import {
   approachFallbackChain,
   desiredApproachStraightMeters,
@@ -101,6 +104,13 @@ export function raiseVectorCastle(
   if (landformFront !== undefined && !integrated)
     settleCastleFront(landformPart as VectorReliefCastleLandformPart, baseInset);
   const plannedTerrain = laidCastleSiteTerrain(doc, settings);
+  const stepped =
+    !natural && castleTakesBlock(doc, settings) && settings.castle.placement === "interior"
+      ? steppedCurtain(
+          offsetRing(site.outer, -Math.max(baseInset, settings.castle.moat ? CASTLE_MOAT_METERS + 6 : 0)),
+          doc.site!.center
+        )
+      : undefined;
   delete doc.regions[CASTLE_SITE_ID];
   const plannedStyle = vectorCastleProfile(doc, settings, !!integrated || detached).profile.style;
   const hasWetMoat = !!settings.castle.moat;
@@ -241,7 +251,7 @@ export function raiseVectorCastle(
                 }
               : {}),
             curtainInsetMeters: baseInset,
-            ...(natural ? { curtainRing: natural.ring } : {}),
+            ...(natural ? { curtainRing: natural.ring } : stepped ? { curtainRing: stepped } : {}),
             ...(integrated ? { integrated } : {})
           },
           CASTLE_FEATURE_ID
@@ -256,6 +266,9 @@ export function raiseVectorCastle(
     }
     built ??= fallback;
     if (!built) return undefined;
+    if (stepped)
+      for (const bridge of Object.values(built.connections.bridges))
+        if (bridge.roadPathId === `${CASTLE_FEATURE_ID}:approach`) bridge.structure = riverBridgeStructure(built);
     for (const path of Object.values(built.paths))
       if (path.id.startsWith(`${CASTLE_FEATURE_ID}:`)) path.origin = "automatic";
       else if (origins.has(path.id)) path.origin = origins.get(path.id)!;

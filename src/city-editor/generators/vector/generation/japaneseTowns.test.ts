@@ -8,7 +8,12 @@ import { cellHouseCount, cellHouseRing, unpackPoints } from "@/city-editor/gener
 import { regionsOverlap } from "@/city-editor/generators/vector/geometry/regions";
 import { samplePath } from "@/city-editor/generators/vector/geometry/sampling";
 import { pathSurface } from "@/city-editor/generators/vector/geometry/surfaces";
-import { SOGAMAE_DITCH_PREFIX, SOGAMAE_PREFIX } from "@/city-editor/generators/vector/sogamaeGround";
+import {
+  bandBeside,
+  SOGAMAE_DITCH_PREFIX,
+  SOGAMAE_PREFIX,
+  sogamaeStretches
+} from "@/city-editor/generators/vector/sogamaeGround";
 import { validateVectorDocument } from "@/city-editor/generators/vector/validation/document";
 import { vectorRenderData } from "@/city-editor/renderers/vector/renderData";
 import { parseVectorDocument, serializeVectorDocument } from "@/city-editor/services/io/vector/documentCodec";
@@ -110,6 +115,34 @@ describe("Japanese towns of the second stage (docs/plan/ce-meshless-japanese-plo
     },
     60000
   );
+
+  it("stands a castle town's castle in a block of its streets, within its own water and the town's bank", () => {
+    const doc = town("jp-castle-town", 3000, "d", { citadel: true });
+    sound(doc, "vector-urban-v80");
+    const castle = doc.environment!.features["feature:castle"],
+      streets = roads(doc)
+        .filter(r => r.id.startsWith("auto-street:"))
+        .map(r => samplePath(r).map(s => s.point));
+    expect(doc.generation!.settings.castle!.placement).toBe("interior");
+    expect(doc.paths["feature:castle:moat"]).toBeDefined();
+    // Streets run along two of its sides at least: a block at the edge, its castle in one half, has no more.
+    const sides = castle.boundary.outer.map((a, i, ring): [number, number] => {
+      const b = ring[(i + 1) % ring.length];
+      return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+    });
+    expect(sides.filter(m => streets.some(line => nearestOnPolyline(m, line).dist < 9)).length).toBeGreaterThanOrEqual(
+      2
+    );
+    // The bank lies on the town's side of its moat.
+    const [cx, cy] = doc.site!.center,
+      far = ([x, y]: readonly number[]) => Math.hypot(x - cx, y - cy);
+    for (const { line, halfWidth } of sogamaeStretches(doc)) {
+      const band = bandBeside(line, halfWidth, halfWidth + 3);
+      expect(band.reduce((n, p) => n + far(p), 0) / band.length).toBeLessThan(
+        line.reduce((n, p) => n + far(p), 0) / line.length
+      );
+    }
+  }, 60000);
 
   it("digs a dry one on the raised ground of a castle's hill, and none where it is turned off", () => {
     const ringed = town("jp-castle-town", 1500, "d", { citadel: true, sogamae: "ring" });

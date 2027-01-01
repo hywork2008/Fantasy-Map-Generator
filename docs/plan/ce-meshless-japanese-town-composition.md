@@ -73,4 +73,4 @@
 - 足軽の長屋や小さな屋敷の列は作っていない。
 - 城の無い首都・City は、海洋時代以降は今までどおり短冊型で開く。
 - 15,000人を超える日本文化の都市は、ヨーロッパの区画のままである。
-- 城下町の武家屋敷の囲いは、3D では土手の上の生け垣になった（[ce-japanese-town-models.md](ce-japanese-town-models.md) §6）。
+- 城下町の武家屋敷の囲いは、3D では土手の上の生け垣になり、同日中に土塀と棟門へ替わった（[ce-meshless-japanese-castle-town-review.md](ce-meshless-japanese-castle-town-review.md) §3.1）。

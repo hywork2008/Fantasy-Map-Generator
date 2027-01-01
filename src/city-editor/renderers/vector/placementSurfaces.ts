@@ -124,8 +124,11 @@ export function addFeatureSurfaces({
     // A feature's own earthworks (a castle's motte and ditch) are drawn by the ground itself: its flat surfaces, laid
     // over a mound or into a ditch, would only fight the ground there (natural relief §7.1).
     const earthworks = (doc.environment?.relief?.earthworks ?? []).some(w => w.ownerId === feature.id);
-    const groundPolygons =
-      feature.kind === "castle" ? integratedCastleGround(doc, feature.id, feature.boundary) : [feature.boundary];
+    const offMoat = (ground: VectorPolygon[]) =>
+        feature.kind === "castle" ? outsideMoat(doc, feature.id, ground) : ground,
+      groundPolygons = offMoat(
+        feature.kind === "castle" ? integratedCastleGround(doc, feature.id, feature.boundary) : [feature.boundary]
+      );
     add({
       id: feature.id,
       kind: "feature",
@@ -142,7 +145,7 @@ export function addFeatureSurfaces({
       const item: VectorRenderSurface = {
         id: piece.id,
         kind: "feature",
-        polygons: [piece.polygon],
+        polygons: piece.role === "ground" ? offMoat([piece.polygon]) : [piece.polygon],
         color: piece.color,
         heightMeters: piece.heightMeters,
         elevationMeters: 0.06,
@@ -215,6 +218,17 @@ export function addFacilityPlinths(
         { low } = terrain.groundRange(ring);
       plinth(mill.id, ring, { floor, low });
     }
+  }
+}
+
+/** A castle's ground without its moat, whose water lies below it. */
+function outsideMoat(doc: VectorCityDocument, featureId: string, ground: VectorPolygon[]): VectorPolygon[] {
+  const moat = doc.paths[`${featureId}:moat`];
+  if (!moat) return ground;
+  try {
+    return regionBoolean(ground, [pathSurface(moat)], "difference");
+  } catch {
+    return ground;
   }
 }
 

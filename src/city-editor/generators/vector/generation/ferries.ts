@@ -8,19 +8,29 @@ import { containsRegion, regionArea, regionBoolean } from "@/city-editor/generat
 import { pointSegmentDistance, samplePath } from "@/city-editor/generators/vector/geometry/sampling";
 import { pathSurface } from "@/city-editor/generators/vector/geometry/surfaces";
 import { allVectorWater } from "@/city-editor/generators/vector/geometry/water";
+import { plotRegionOf } from "@/city-editor/types/contracts/burgage";
 import type { BurgSiteDescriptor } from "@/city-editor/types/contracts/burgSiteDescriptor";
 import type { Point } from "@/city-editor/types/primitives";
 import type { VectorCityDocument, VectorPath } from "@/city-editor/types/vector/document";
 import type { VectorFerry } from "@/city-editor/types/vector/ferry";
+import { historicalPeriodIndex } from "@/types/historicalPeriod";
 import { planRiverCrossing, RIVER_CARGO_VESSEL } from "@/utils/riverCrossing";
 import { DEPTH_PER_WIDTH } from "./riverDefence";
 
 /** A road end this near a river's water is a landing on its bank. */
 const LANDING_REACH_METERS = 3;
 
-/** River bridges are of timber in the early Middle Ages, of stone in every other period. */
-export const riverBridgeStructure = (doc: Pick<VectorCityDocument, "context">): "stone" | "timber" =>
-  doc.context.historicalPeriod === "earlyMedieval" ? "timber" : "stone";
+/** River bridges are of timber in the early Middle Ages, of stone in every other period; in Japan of timber until the
+ * nineteenth century, but for a few (the arches of Nagasaki, from 1634). */
+export const riverBridgeStructure = (doc: Pick<VectorCityDocument, "context">): "stone" | "timber" => {
+  const { historicalPeriod: period, requestedSettings } = doc.context;
+  if (period === "earlyMedieval") return "timber";
+  return plotRegionOf(requestedSettings?.plotFabric) === "japan" &&
+    period &&
+    historicalPeriodIndex(period) < historicalPeriodIndex("steamEra")
+    ? "timber"
+    : "stone";
+};
 
 /** The crossing an FMG river's period allows (bridge or ferry): FMG's own plan where the world gives one. */
 export function descriptorRiverCrossing(d: BurgSiteDescriptor, source: BurgSiteDescriptor["rivers"][number]) {

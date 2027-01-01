@@ -12,6 +12,10 @@ import type { SunSettings } from "./sunLighting";
 import { worldTreeAltitude } from "./worldTreeGrounding";
 import { createWorldTreeTexture } from "./worldTreeTexture";
 
+/** The nearest hills as `createSceneryTexture` paints them, and how near to them the haze comes. */
+const HILL_FOOT = new THREE.Color(0x7f9a9c);
+const HAZE_SHARE = 0.62;
+
 /** One continuous panorama, touching the map perimeter below and curving around the sky above. */
 export function createSkyBackdrop(onTextureReady?: () => void) {
   const group = new THREE.Group();
@@ -56,6 +60,8 @@ export function createSkyBackdrop(onTextureReady?: () => void) {
   scenery.visible = worldTree.visible = false;
   const zenith = new THREE.Color();
   const horizon = new THREE.Color();
+  /** What distance fades to: the foot of the hills where they stand behind the land, else the sky at its edge. */
+  const haze = new THREE.Color();
   const lightColor = new THREE.Color();
   const direction = new THREE.Vector3();
   let previousColor = "";
@@ -66,6 +72,12 @@ export function createSkyBackdrop(onTextureReady?: () => void) {
   const replaceGeometry = (target: THREE.Mesh, geometry: THREE.BufferGeometry) => {
     target.geometry.dispose();
     target.geometry = geometry;
+  };
+  const hazeTo = (style: SceneryStyle) => {
+    haze.copy(horizon);
+    // Trees paler than the hills behind them would stand out as white specks.
+    if (style === "mountains" || style === "world-tree")
+      haze.lerp(HILL_FOOT, HAZE_SHARE).multiply(sceneryMaterial.color);
   };
   const colorSky = () => {
     const positions = sky.geometry.getAttribute("position");
@@ -103,6 +115,7 @@ export function createSkyBackdrop(onTextureReady?: () => void) {
     group,
     horizon,
     zenith,
+    haze,
     setScenery(settings: ScenerySettings) {
       worldTree.visible = settings.style === "world-tree";
       if (worldTree.visible && !treeMaterial.map) {
@@ -165,6 +178,7 @@ export function createSkyBackdrop(onTextureReady?: () => void) {
         )
       );
       scenery.visible = settings.style !== "none";
+      hazeTo(settings.style);
     },
     fit(city: CityDocument, heightAt: (point: [number, number]) => number) {
       const bounds = new THREE.Box3();
@@ -206,6 +220,7 @@ export function createSkyBackdrop(onTextureReady?: () => void) {
       sceneryMaterial.color.set(0xffffff).lerp(new THREE.Color(0xffb18a), warmth * 0.3);
       treeMaterial.color.copy(sceneryMaterial.color);
       colorSky();
+      hazeTo(previousStyle);
     },
     dispose() {
       disposed = true;

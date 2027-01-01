@@ -36,6 +36,8 @@ export interface GridSpec {
   avenue?: number;
   /** Cross streets are set off from the next column's by about this much, so that no sight runs through the town. */
   stagger?: number;
+  /** The streets the plots front step aside by about this much at each cross street (kagi-no-te), for the same end. */
+  jog?: number;
 }
 const STRIP_GRID: GridSpec = {
   across: BLOCK_ACROSS_METERS,
@@ -43,6 +45,13 @@ const STRIP_GRID: GridSpec = {
   frontStreet: FRONT_STREET_METERS,
   crossStreet: CROSS_STREET_METERS
 };
+/**
+ * A castle town: Komaki's blocks, its main streets broken at every cross street so that none is seen or shot along from
+ * end to end. The step is a hypothesis: a little more than the street is wide.
+ */
+export const CASTLE_TOWN_GRID: GridSpec = { ...STRIP_GRID, jog: 7 };
+/** Ichijodani lay some 2 km along its road and 500 m across: ground across the main road counts as this many times farther. */
+export const CASTLE_TOWN_ACROSS_COST = 1.8;
 /** Tondabayashi (c. 1558-70): six streets north-south over some 400 m and seven wards over some 350 m, so blocks of about
  * 75 x 45 m; its crossings are offset (ate-mage). The widths of its streets and of the offset are hypotheses. */
 export const TEMPLE_TOWN_GRID: GridSpec = { across: 45.5, along: 75, frontStreet: 4.5, crossStreet: 3.6, stagger: 3.5 };
@@ -103,18 +112,52 @@ function mainBearing(hub: Point, roads: readonly Point[][], pitch: number): numb
   return best.angle;
 }
 
+/** How far a row of blocks, `k` along the streets, stands aside of the grid. */
+function rowOffset(seed: string, spec: GridSpec, k: number): number {
+  if (!spec.jog) return 0;
+  const draw = makeRng(`${seed}:grid-row:${k}`)();
+  return spec.jog * (0.9 + 0.2 * draw) * (k % 2 ? 1 : -1) * 0.5;
+}
+
+/** A town's streets as they will lie: the ground of a whole block or half its length, its street's middle as its edge. */
+export function gridTownCells(
+  { hub, roads, seed }: Pick<TownPatchInput, "hub" | "roads" | "seed">,
+  spec: GridSpec
+): { angle: number; cell: (i: number, k: number, half?: 0 | 1) => Point[] } {
+  const across = spec.across + spec.frontStreet,
+    along = spec.along + spec.crossStreet,
+    angle = mainBearing(hub, roads, along),
+    v: Point = [Math.cos(angle), Math.sin(angle)],
+    u: Point = [v[1], -v[0]];
+  return {
+    angle,
+    cell: (i, k, half) => {
+      const from = half === 1 ? k + 0.5 : k,
+        to = half === 0 ? k + 0.5 : k + 1,
+        at = (a: number, b: number): Point => {
+          const s = a * across + rowOffset(seed, spec, k),
+            t = b * along;
+          return [hub[0] + u[0] * s + v[0] * t, hub[1] + u[1] * s + v[1] * t];
+        };
+      return [at(i, from), at(i + 1, from), at(i + 1, to), at(i, to)];
+    }
+  };
+}
+
 export function planGridTown(
   input: TownPatchInput & {
     /** Ground across the main road counts as this many times farther than ground along it: a town strung out on it. */
     acrossCost?: number;
     grid?: GridSpec;
+    /** The streets' bearing where something already stands by it, else the longest road's. */
+    bearing?: number;
   }
 ): GridTownPlan {
   const { hub, roads } = input,
     spec = input.grid ?? STRIP_GRID,
     PITCH_ACROSS = spec.across + spec.frontStreet,
     PITCH_ALONG = spec.along + spec.crossStreet,
-    angle = mainBearing(hub, roads, PITCH_ALONG),
+    angle = input.bearing ?? mainBearing(hub, roads, PITCH_ALONG),
     /** How far the blocks of a column are moved along the streets. */
     offsets = new Map<number, number>(),
     offsetOf = (column: number): number => {
@@ -129,17 +172,17 @@ export function planGridTown(
     v: Point = [Math.cos(angle), Math.sin(angle)],
     u: Point = [v[1], -v[0]],
     /** A corner of the grid in half pitches from the centre, to a tenth of a millimetre. */
-    corner = (i: number, k: number, column = 0): Point =>
-      placeOf((i * PITCH_ACROSS) / 2, (k * PITCH_ALONG) / 2 + offsetOf(column)),
+    corner = (i: number, k: number, column = 0, row = 0): Point =>
+      placeOf((i * PITCH_ACROSS) / 2 + rowOffset(input.seed, spec, row), (k * PITCH_ALONG) / 2 + offsetOf(column)),
     placeOf = (s: number, t: number): Point => {
       const at = (n: 0 | 1) => Math.round((hub[n] + u[n] * s + v[n] * t) * 1e4) / 1e4 || 0;
       return [at(0), at(1)];
     },
-    ringOf = (i0: number, k0: number, i1: number, k1: number, column: number): Point[] => [
-      corner(i0, k0, column),
-      corner(i1, k0, column),
-      corner(i1, k1, column),
-      corner(i0, k1, column)
+    ringOf = (i0: number, k0: number, i1: number, k1: number, column: number, row: number): Point[] => [
+      corner(i0, k0, column, row),
+      corner(i1, k0, column, row),
+      corner(i1, k1, column, row),
+      corner(i0, k1, column, row)
     ],
     // Whole blocks on the map shown: one cut by its edge would lose the houses beyond it.
     half = Math.min(input.halfExtentMeters, (input.shownHalfMeters ?? Infinity) - MAP_MARGIN_METERS),
@@ -180,7 +223,7 @@ export function planGridTown(
       if (known.has(key)) return known.get(key);
       let block: Block | undefined;
       for (const part of PARTS) {
-        const ring = ringOf(2 * i + part[0], 2 * k + part[1], 2 * i + part[2], 2 * k + part[3], i);
+        const ring = ringOf(2 * i + part[0], 2 * k + part[1], 2 * i + part[2], 2 * k + part[3], i, k);
         if (!clear(ring)) continue;
         const centre: Point = [(ring[0][0] + ring[2][0]) / 2, (ring[0][1] + ring[2][1]) / 2],
           crossed = roads.some(r => r.some((p, n) => n > 0 && crosses(r[n - 1], p, ring))),
@@ -297,6 +340,28 @@ export function planGridTown(
       });
     }
   }
+  if (spec.jog) {
+    // The same across: the blocks on either side of a cross street end at different places along it.
+    const ends = new Map<number, [number, number][]>();
+    for (const b of taken)
+      for (const k of [2 * b.k + b.part[1], 2 * b.k + b.part[3]])
+        if (k % 2 === 0)
+          ends.set(k, [
+            ...(ends.get(k) ?? []),
+            [2 * b.i + b.part[0], 2 * b.i + b.part[2]].map(
+              i => (i * PITCH_ACROSS) / 2 + rowOffset(input.seed, spec, b.k)
+            ) as [number, number]
+          ]);
+    for (const [k, runs] of ends) {
+      const cuts = [...new Set(runs.flat())].sort((a, b) => a - b);
+      cuts.slice(1).forEach((to, n) => {
+        const from = cuts[n];
+        if (to - from < 0.01 || !runs.some(([a, b]) => a <= from + 1e-6 && b >= to - 1e-6)) return;
+        streets.push([placeOf(from, (k * PITCH_ALONG) / 2), placeOf(to, (k * PITCH_ALONG) / 2)]);
+        widths.push(spec.crossStreet);
+      });
+    }
+  }
   for (const key of lines.keys()) {
     if (done.has(key)) continue;
     const [axis, a, b] = key.split(":"),
@@ -306,12 +371,12 @@ export function planGridTown(
       start = from - (((from % 2) + 2) % 2),
       halves = [start, start + 1].filter(n => lines.has(along ? `v:${fixed}:${n}` : `u:${n}:${fixed}`));
     for (const n of halves) done.add(along ? `v:${fixed}:${n}` : `u:${n}:${fixed}`);
-    if (along && spec.stagger) continue;
+    if (along ? spec.stagger : spec.jog) continue;
     const ends = [halves[0], halves.at(-1)! + 1],
       column = start / 2;
     streets.push(
       along
-        ? [corner(fixed, ends[0]), corner(fixed, ends[1])]
+        ? [corner(fixed, ends[0], 0, start / 2), corner(fixed, ends[1], 0, start / 2)]
         : [corner(ends[0], fixed, column), corner(ends[1], fixed, column)]
     );
     widths.push(along ? (fixed === 0 && spec.avenue) || spec.frontStreet : spec.crossStreet);

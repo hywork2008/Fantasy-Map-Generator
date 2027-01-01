@@ -38,7 +38,8 @@ const GROVE: readonly (readonly [TreeSpecies, number])[] = [
   ["oriental_evergreen", 1]
 ];
 
-const rectDistance = (p: Point, { part, center, angle, scale }: JapaneseModel): number => {
+/** From a point to the ground a model stands on. */
+export const rectDistance = (p: Point, { part, center, angle, scale }: JapaneseModel): number => {
   const [width, , depth] = japaneseTownPart(part)!.size,
     dx = p[0] - center[0],
     dy = p[1] - center[1],

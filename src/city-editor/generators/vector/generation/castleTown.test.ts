@@ -173,7 +173,8 @@ describe("Japanese facilities (docs/plan/ce-meshless-japanese-plot-patterns.md Â
     expect(pagodas(2999)).toEqual([]);
     expect(pagodas(3000)).toEqual(["three"]);
     expect(pagodas(1500, { standing: "seat" })).toEqual(["three"]);
-    expect(pagodas(4000, { standing: "seat" })).toEqual(["five"]);
+    expect(pagodas(5000, { standing: "seat" })).toEqual(["three"]);
+    expect(pagodas(8000, { standing: "seat" })).toEqual(["five"]);
     expect(pagodas(5000, { standing: "capital", shallow: true })).toEqual(["five", "three"]);
     expect(pagodas(15000, { standing: "temple-town", shallow: true })).toEqual([]);
     expect(pagodas(900, { road: true, standing: "capital" })).toEqual([]);

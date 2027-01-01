@@ -9,6 +9,7 @@ import { isVillageFabric, type PlotFabric, plotRegionOf } from "@/city-editor/ty
 import type { Point } from "@/city-editor/types/primitives";
 import type { VectorCityDocument, VectorPlacement } from "@/city-editor/types/vector/document";
 import type { JapaneseTownSite } from "@/city3d/three/japaneseTownMeshes";
+import { type HistoricalPeriod, historicalPeriodIndex } from "@/types/historicalPeriod";
 import { roofOutline } from "@/utils/roofOutline";
 import { growthRandom } from "@/utils/urbanMorphology";
 import { vectorHouseProfile } from "./houseAppearance";
@@ -111,6 +112,12 @@ const MANOR_METERS = { length: 10.5, width: 6.5 };
 /** The main hall of a capital's mansion, and its other halls, which house no one of their own. */
 const MANSION_HALL_LENGTH_METERS = 15;
 
+/** The storehouse in white plaster. */
+const WHITE_STORE = "jp.store.earthen";
+/** Earthen storehouses are known from about 1300, but their white finish came to towns at large in the Edo period. */
+export const hasWhiteStores = (period: HistoricalPeriod | undefined): boolean =>
+  !period || historicalPeriodIndex(period) >= historicalPeriodIndex("maritimeEra");
+
 /** The model of a generated house: by its plot pattern, whether anyone lives in it, its size and its neighbours. */
 export function japaneseHouseModel(
   fabric: PlotFabric,
@@ -122,6 +129,8 @@ export function japaneseHouseModel(
     partyWalls: boolean;
     /** Whether it stands in a mansion of a capital. */
     mansion?: boolean;
+    /** Whether storehouses are finished in white plaster yet (`hasWhiteStores`). */
+    whiteStores?: boolean;
   }
 ): JapaneseModel | undefined {
   const lot = lotOf(house.ring, house.door);
@@ -151,7 +160,18 @@ export function japaneseHouseModel(
                 : "town-house",
     // A town house turns its door to the street, whatever its shape; any other building its long side to its yard.
     placed = kind === "town-house" || kind === "row-house" ? lot : longFronted(lot);
-  return standOn(fittedJapanesePart(kind, placed.width, placed.depth, house.id), placed, house.id);
+  return standOn(
+    fittedJapanesePart(
+      kind,
+      placed.width,
+      placed.depth,
+      house.id,
+      undefined,
+      house.whiteStores === false ? WHITE_STORE : undefined
+    ),
+    placed,
+    house.id
+  );
 }
 
 /** Farther than any building is deep: the side nearest a point this far off is the front. */

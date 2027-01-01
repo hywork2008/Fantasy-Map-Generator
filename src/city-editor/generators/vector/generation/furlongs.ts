@@ -49,8 +49,9 @@ export interface FieldStyle {
   courses: readonly VectorFurlongCourse[];
 }
 /**
- * Small uneven fields of a Japanese village (docs/plan/ce-meshless-japanese-plot-patterns.md §6.2): sizes are
- * hypotheses. The regular one-cho grid is left to the places that had one.
+ * Small fields of a Japanese village or town (docs/plan/ce-meshless-japanese-plot-patterns.md §6.2): sizes are
+ * hypotheses. On level ground they lie square to one another, as on the plains whose fields kept the lines of the
+ * ancient land grid (jori) without its even one-cho squares; on a slope each bundle follows the contour.
  */
 const JP_FIELDS: Readonly<Record<"dry" | "paddy", FieldStyle>> = {
   dry: {
@@ -155,6 +156,48 @@ function nearestRoadAngle(p: Point, roads: Point[][]): number | undefined {
   return angle;
 }
 
+/** Bearing of the longest road, from end to end. */
+function longestRoadAngle(roads: Point[][]): number {
+  let best = 0,
+    angle = 0;
+  for (const line of roads) {
+    const [a, b] = [line[0], line.at(-1)!],
+      l = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    if (l <= best) continue;
+    best = l;
+    angle = Math.atan2(b[1] - a[1], b[0] - a[0]);
+  }
+  return angle;
+}
+
+/** How much longer or shorter than the spacing a side of a square bundle may be. */
+const SQUARE_SPREAD = 0.3;
+
+/** Oblong bundles over a box, square to one bearing: columns of uneven width, each cut across at places of its own. */
+function squareBundles(
+  [x0, y0, x1, y1]: readonly [number, number, number, number],
+  spacing: number,
+  bearing: number,
+  rng: ReturnType<typeof makeRng>
+): { middle: Point; ring: Point[] }[] {
+  const [cx, cy] = [(x0 + x1) / 2, (y0 + y1) / 2],
+    reach = Math.hypot(x1 - x0, y1 - y0) / 2,
+    [c, s] = [Math.cos(bearing), Math.sin(bearing)],
+    at = (u: number, v: number): Point => [cx + u * c - v * s, cy + u * s + v * c],
+    side = () => spacing * rng.range(1 - SQUARE_SPREAD, 1 + SQUARE_SPREAD),
+    out: { middle: Point; ring: Point[] }[] = [];
+  for (let u = -reach; u < reach; ) {
+    const to = u + side();
+    for (let v = -reach - rng() * spacing; v < reach; ) {
+      const end = v + side();
+      out.push({ middle: at((u + to) / 2, (v + end) / 2), ring: [at(u, v), at(to, v), at(to, end), at(u, end)] });
+      v = end;
+    }
+    u = to;
+  }
+  return out;
+}
+
 /** Whether the ring turns one way only (collinear runs allowed). */
 function isConvexRing(ring: Point[]): boolean {
   let sign = 0;
@@ -227,20 +270,26 @@ export function vectorFurlongs(
       x1 = Math.max(x1, x);
       y1 = Math.max(y1, y);
     }
-  const seeds: Point[] = [];
-  for (let y = y0 + spacing / 2; y < y1; y += spacing * 0.87)
+  const level = style && !slope,
+    bearing = level ? longestRoadAngle(roads) : 0,
+    squares = level ? squareBundles([x0, y0, x1, y1], spacing, bearing, rng) : [];
+  const seeds: Point[] = squares
+    .filter(({ middle, ring }) => containsRegion(arable, middle) || ring.some(p => containsRegion(arable, p)))
+    .map(({ middle }) => middle);
+  const squareOf = new Map(squares.map(({ middle, ring }) => [middle, ring]));
+  for (let y = y0 + spacing / 2; !level && y < y1; y += spacing * 0.87)
     for (let x = x0 + spacing / 2; x < x1; x += spacing) {
       const p: Point = [x + rng.range(-0.35, 0.35) * spacing, y + rng.range(-0.35, 0.35) * spacing];
       if (containsRegion(arable, p)) seeds.push(p);
     }
   if (seeds.length < 2) return [];
-  const voronoi = Delaunay.from(seeds).voronoi([x0 - 1, y0 - 1, x1 + 1, y1 + 1]),
+  const voronoi = level ? undefined : Delaunay.from(seeds).voronoi([x0 - 1, y0 - 1, x1 + 1, y1 + 1]),
     furlongs: VectorFurlong[] = [];
   seeds.forEach((s, i) => {
-    const cell = voronoi.cellPolygon(i);
+    const cell = squareOf.get(s) ?? voronoi?.cellPolygon(i)?.slice(0, -1);
     if (!cell) return;
     const ring = insetConvex(
-      cell.slice(0, -1).map(([x, y]) => [x, y] as Point),
+      cell.map(([x, y]) => [x, y] as Point),
       style?.headlandHalfMeters ?? HEADLAND_HALF_METERS
     );
     if (!ring) return;
@@ -258,7 +307,7 @@ export function vectorFurlongs(
       : outline.length === 1 && !outline[0].holes.length && isConvexRing(outline[0].outer)
         ? outline[0].outer
         : undefined;
-    const road = nearestRoadAngle(s, roads),
+    const road = level ? bearing : nearestRoadAngle(s, roads),
       flat = (road ?? rng() * Math.PI) + (rng() < 0.5 ? 0 : Math.PI / 2),
       contour = slope ? contourAngle(bundleSlope(slope, [s, ...ring]), s) : undefined,
       angle = contour ?? flat,

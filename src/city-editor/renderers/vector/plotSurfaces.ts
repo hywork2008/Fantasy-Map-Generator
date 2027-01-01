@@ -1,7 +1,6 @@
 import { nearestOnPolyline, pointInPolygon, polygonCentroid, segmentSegmentHit } from "@/city-editor/generators/geom";
 import { cellHouseCount, cellHouseRing, unpackLine, unpackPoints } from "@/city-editor/generators/vector/fabric/pack";
 import {
-  COMPOUND_WALL_METERS,
   HOMESTEAD_DITCH_METERS,
   HOMESTEAD_ENTRANCE_METERS
 } from "@/city-editor/generators/vector/generation/homestead";
@@ -14,7 +13,8 @@ import type { VectorRenderSurface } from "./renderDataTypes";
 /** A castle town's plot at least this wide is a compound; its gate and its wall's height are hypotheses. */
 export const COMPOUND_LEAST_METERS = 12;
 export const COMPOUND_GATE_METERS = 3.5;
-const COMPOUND_WALL_HEIGHT_METERS = 1.4;
+/** An earthen wall under its coping of boards. */
+const COMPOUND_WALL = { width: 0.84, height: 2 };
 /** A plot wall this close to a facility's site belongs to the facility's own enclosure, and is left out. */
 const FACILITY_WALL_GAP_METERS = 0.3;
 
@@ -35,7 +35,7 @@ export function burgagePlotSurfaces(
   facilitySites: Point[][] = [],
   /** What bounds the plots: walls, the ditches of Japanese homesteads, hedges, or the earth walls of a
    * castle town's compounds, whose small plots have none. `none`: the caller lays them. */
-  enclosure: "wall" | "ditch" | "hedge" | "earthwork" | "none" = "wall"
+  enclosure: "wall" | "ditch" | "hedge" | "earth-wall" | "none" = "wall"
 ): VectorRenderSurface[] {
   const plots = cell.plots;
   if (!plots) return [];
@@ -91,7 +91,7 @@ export function burgagePlotSurfaces(
   const fronts = all
     .map((_, i) => unpackPoints(plots.fronts, cell.origin, i * 2, i * 2 + 2))
     .filter((_, i) => built[i]);
-  if (enclosure === "earthwork") {
+  if (enclosure === "earth-wall") {
     try {
       const wide = fronts.flatMap(([a, b], i) =>
           Math.hypot(b[0] - a[0], b[1] - a[1]) >= COMPOUND_LEAST_METERS ? [i] : []
@@ -103,19 +103,19 @@ export function burgagePlotSurfaces(
               wide.map(i => fronts[i]),
               compounds.map(outer => ({ outer, holes: [] })),
               facilitySites,
-              COMPOUND_WALL_METERS,
+              COMPOUND_WALL.width,
               COMPOUND_GATE_METERS
             )
           : [];
       if (walls.length)
         out.push({
-          id: `${cell.id}~earthworks`,
+          id: `${cell.id}~earth-walls`,
           kind: "feature",
           featureKind: "burgage",
-          pieceRole: "plot-earthwork",
+          pieceRole: "plot-earth-wall",
           polygons: walls,
-          color: "#8f9365",
-          heightMeters: COMPOUND_WALL_HEIGHT_METERS,
+          color: "#a08a66",
+          heightMeters: COMPOUND_WALL.height,
           elevationMeters: 0.02
         });
     } catch {

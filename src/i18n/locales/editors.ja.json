@@ -1032,7 +1032,7 @@
           "none": "なし",
           "ring": "町を囲む"
         },
-        "sogamaeHint": "自動では、寺内町と構のある町、FMGで市壁のある町に作ります。道の所は土橋と木戸になります。",
+        "sogamaeHint": "自動では、寺内町と構のある町、単独で作る城下町、FMGで市壁のある町に作ります。道の所は土橋と木戸になります。",
         "sogamaeUnused": "惣構は、日本の町の区画だけで使います。",
         "castlePlacementMode": "城の配置",
         "castlePlacementModes": {

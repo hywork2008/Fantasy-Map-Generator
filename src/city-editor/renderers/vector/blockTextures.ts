@@ -1,5 +1,6 @@
 import { vectorSiteBiome } from "@/city-editor/generators/vector/generation/housingCulture";
 import { element } from "@/city-editor/renderers/svgPrimitives";
+import { plotRegionOf } from "@/city-editor/types/contracts/burgage";
 import type { VectorCityDocument } from "@/city-editor/types/vector/document";
 import type { VectorBlock } from "@/city-editor/types/vector/generation";
 import type { VectorUrban } from "@/city-editor/types/vector/urban";
@@ -132,9 +133,9 @@ export function resolveBlockGroundStyle(
     style = paved ? "concrete" : "cobble";
   } else {
     const paved = (district.ward && CORE_PAVED_WARDS.has(district.ward)) || district.use === "commerce",
-      // The ground within a capital's blocks is the householders' open yard.
-      capital = doc.urban?.settings.plotFabric === "jp-capital-town";
-    style = paved && !capital ? "cobble" : "packed-earth";
+      // Japanese towns paved neither their yards nor their market streets: trade lined streets of trodden earth.
+      japan = plotRegionOf(doc.urban?.settings.plotFabric) === "japan";
+    style = paved && !japan ? "cobble" : "packed-earth";
   }
 
   const fallbackColor =

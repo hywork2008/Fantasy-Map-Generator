@@ -265,7 +265,7 @@ export function mountVector3d(
       const lod = model.updateCamera(camera, renderer.domElement.clientHeight);
       renderer.domElement.dataset.vectorDetailedHouses = String(lod.detailedHouses);
       lightLaid(lod.laid);
-      // The fog's onset follows the camera's focus, as in the mesh editor's view; its colour is the sky's horizon.
+      // The fog's onset follows the camera's focus, as in the mesh editor's view; its colour the haze before the hills.
       const focus = camera.position.distanceTo(controls.target);
       atmosphere.near = (focus * lighting.fog.startPercent) / 100;
       atmosphere.far =
@@ -273,7 +273,7 @@ export function mountVector3d(
       scene.fog = lighting.fog.strength > 0 ? atmosphere : null;
       sky.update(camera, lighting.sun);
       sky.setScenery(lighting.scenery);
-      atmosphere.color.copy(sky.horizon);
+      atmosphere.color.copy(sky.haze);
       renderer.render(scene, camera);
       lastFrame = {
         calls: renderer.info.render.calls,

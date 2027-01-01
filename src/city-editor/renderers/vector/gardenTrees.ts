@@ -23,6 +23,8 @@ const TRIES = 14;
 const WAY_METERS = 3;
 const HOUSE_METERS = 2;
 const OVERHANG_METERS = 1.1;
+/** The eaves of the Japanese models reach this much farther out than a European roof. */
+const DEEP_EAVES_METERS = 1.2;
 const LEAST_RADIUS_METERS = 1.3;
 /** How far a trunk on a shop's plot keeps from its edge. */
 const SHOP_EDGE_METERS = 1.2;
@@ -38,12 +40,15 @@ export function gardenTrees(
   flora: TownFlora,
   {
     edgeMeters,
-    skip
+    skip,
+    deepEaves = false
   }: {
     /** How far a trunk keeps from the edge of a plot of this frontage. */
     edgeMeters: (frontageMeters: number) => number;
     /** Plots whose gardens are laid out elsewhere. */
     skip: (front: readonly Point[]) => boolean;
+    /** Whether the houses' roofs are the Japanese models'. */
+    deepEaves?: boolean;
   }
 ): VectorLandscapeTree[] {
   const plots = cell.plots;
@@ -63,7 +68,8 @@ export function gardenTrees(
       ownerId: cell.id,
       seed: `${cell.id}:garden-trees:${i}`,
       edgeMeters: edgeMeters(Math.hypot(front[1][0] - front[0][0], front[1][1] - front[0][1])),
-      ways: [front]
+      ways: [front],
+      eaves: deepEaves ? DEEP_EAVES_METERS : 0
     });
   });
 }
@@ -92,7 +98,8 @@ export function shopGardenTrees(
           ownerId: id,
           seed: `${id}:garden-trees`,
           edgeMeters: SHOP_EDGE_METERS,
-          ways: building!.entrances.map(e => [e.point, ...e.connector])
+          ways: building!.entrances.map(e => [e.point, ...e.connector]),
+          eaves: japaneseFacilityKind(modelId) ? DEEP_EAVES_METERS : 0
         })
       : []
   );
@@ -108,8 +115,9 @@ function gardenOf(
     ownerId,
     seed,
     edgeMeters,
-    ways
-  }: { id: string; ownerId: string; seed: string; edgeMeters: number; ways: readonly Point[][] }
+    ways,
+    eaves
+  }: { id: string; ownerId: string; seed: string; edgeMeters: number; ways: readonly Point[][]; eaves: number }
 ): VectorLandscapeTree[] {
   const rng = makeRng(seed),
     [style, number] = [rng(), rng()];
@@ -144,11 +152,11 @@ function gardenOf(
     let house = Infinity;
     for (const r of others) {
       house = pointInPolygon(point, r) ? 0 : Math.min(house, nearestOnPolyline(point, [...r, r[0]]).dist);
-      if (house < HOUSE_METERS) break;
+      if (house < HOUSE_METERS + eaves) break;
     }
-    if (house < HOUSE_METERS) continue;
+    if (house < HOUSE_METERS + eaves) continue;
     const grown = scattered ? size : age * 0.75 + size * 0.25,
-      radius = Math.min(1.5 + grown * 1.9, inside + OVERHANG_METERS, house - 0.2);
+      radius = Math.min(1.5 + grown * 1.9, inside + OVERHANG_METERS, house - eaves - 0.2);
     if (
       radius < LEAST_RADIUS_METERS ||
       trees.some(t => Math.hypot(t.point[0] - point[0], t.point[1] - point[1]) < (t.radiusMeters + radius) * 0.85)

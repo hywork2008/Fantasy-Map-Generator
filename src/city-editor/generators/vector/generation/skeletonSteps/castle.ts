@@ -1,10 +1,12 @@
 import { raiseVectorCastle } from "@/city-editor/generators/vector/generation/castle";
 import { detachedVectorCastleSite } from "@/city-editor/generators/vector/generation/castleDetachedSite";
+import { castleTakesBlock, gridCastleSite } from "@/city-editor/generators/vector/generation/castleGridSite";
 import { CASTLE_FEATURE_ID, CASTLE_SITE_ID } from "@/city-editor/generators/vector/generation/castleIds";
 import { applyCastleSiteLandform } from "@/city-editor/generators/vector/generation/castleLandform";
 import { isWallIntegratedPlacement } from "@/city-editor/generators/vector/generation/castlePlacementMode";
 import { raiseCastlePostern } from "@/city-editor/generators/vector/generation/castlePostern";
 import { castleSiteToAvoid, reserveVectorCastle } from "@/city-editor/generators/vector/generation/castleSite";
+import { gridTownRoads } from "@/city-editor/generators/vector/generation/irregularTown";
 import { hasFortStrongholdRelief } from "@/city-editor/generators/vector/terrain/fortStrongholdSite";
 import type { ResolvedCastlePlacementMode } from "@/city-editor/types/castle";
 import { CastleBlockedError, type SkeletonCastle, type SkeletonTown } from "./run";
@@ -24,6 +26,13 @@ export function noteWallCastle({ doc, settings, options, diagnostics }: Skeleton
 export function siteTownCastle({ doc, settings, options, patches, diagnostics }: SkeletonTown, castle: SkeletonCastle) {
   // Non-integrated placements (`detached` and `interior`) tried in fallback order when not already placed on the wall.
   let castleReason = "blocks-streets";
+  if (patches && !options.castleUnplaced && !doc.regions[CASTLE_SITE_ID] && castleTakesBlock(doc, settings)) {
+    const block = gridCastleSite(doc, settings, gridTownRoads(doc), options.castleAvoid);
+    if (block) {
+      doc.regions[CASTLE_SITE_ID] = { id: CASTLE_SITE_ID, kind: "reservation", ...block };
+      castle.placement = "interior";
+    }
+  }
   if (settings.castle && !doc.regions[CASTLE_SITE_ID] && !options.castleUnplaced) {
     const nonWallModes = castle.order.filter(m => !isWallIntegratedPlacement(m));
     const modesToTry: ResolvedCastlePlacementMode[] = nonWallModes.length ? nonWallModes : ["detached", "interior"];

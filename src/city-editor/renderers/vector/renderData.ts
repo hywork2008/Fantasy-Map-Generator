@@ -65,6 +65,7 @@ import { placedShowCastles } from "./showCastles";
 import { shrinePrecincts } from "./shrinePrecincts";
 import { vectorStructures } from "./structureMassing";
 import { createSurfacePlacer } from "./surfacePlacer";
+import { templeTrees } from "./templeTrees";
 import { vectorTerrainMesh } from "./terrainMesh";
 import { townFlora } from "./townFlora";
 import { vectorVillageProfile } from "./villageHouses";
@@ -397,6 +398,7 @@ export function vectorRenderData(
       ...yardTrees,
       ...shopTrees,
       ...precinctTrees,
+      ...(flora ? templeTrees(doc, workshops) : []),
       ...(flora && stage === "housing" ? churchyardTrees(doc, flora) : [])
     ],
     // The houses must stand before what they leave open is known.

@@ -52,10 +52,15 @@ export const MAX_CASTLE_RISE_METERS = 40;
 export const chosenSettlementGroup = (settings: Pick<GenerationSettings, "settlementGroup">) =>
   settings.settlementGroup && settings.settlementGroup !== "auto" ? settings.settlementGroup : undefined;
 
+/** Whether the castle has a moat: as chosen, else one on level ground does in a Japanese castle town on its own, where
+ * castles of the plain stood within water. */
+export const hasCastleMoat = (settings: Pick<GenerationSettings, "moats" | "descriptor" | "plotFabric">): boolean =>
+  settings.moats?.castle ?? (!settings.descriptor && settings.plotFabric === "jp-castle-town");
+
 /** The castle the mesh editor's settings ask for (P4e), or none. A fort chosen as the settlement group is its castle,
  * whatever the citadel flag (plan §5.2.1 (c)). */
 export function vectorCastleChoice(
-  settings: Pick<GenerationSettings, "config" | "descriptor" | "castle" | "moats" | "settlementGroup">,
+  settings: Pick<GenerationSettings, "config" | "descriptor" | "castle" | "moats" | "settlementGroup" | "plotFabric">,
   /** The settings make a fort (`isFortSettlement`): its castle stands whatever the citadel flag. */
   fort = false
 ): VectorGenerationSettings["castle"] {
@@ -74,7 +79,7 @@ export function vectorCastleChoice(
     ...(c.groundRiseMeters !== undefined && Number.isFinite(c.groundRiseMeters)
       ? { groundRiseMeters: Math.max(0, Math.min(MAX_CASTLE_RISE_METERS, c.groundRiseMeters)) }
       : {}),
-    ...(settings.moats?.castle ? { moat: true } : {}),
+    ...(hasCastleMoat(settings) ? { moat: true } : {}),
     ...(c.style && c.style !== "auto" ? { style: c.style } : {})
   };
 }

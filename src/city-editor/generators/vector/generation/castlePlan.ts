@@ -28,6 +28,7 @@ import {
   vectorCastleProfile
 } from "./castleProfile";
 import { nearestPointOnSegment, square } from "./castleRings";
+import { STEPPED_CORNERS, settleTownCastle } from "./castleStep";
 import { castleTierLevelAt, castleTierWorks, placeCastleComponents, tierStairFootprint } from "./castleTierPlan";
 import { type CastleTier, castleTiersFromEarthworks, isCastleTierId } from "./castleTiers";
 import { buildFortMultiWardPlan, type FortMultiWardPlan, supportsFortMultiWard } from "./fortCurtain";
@@ -56,6 +57,9 @@ export function vectorCastlePlan(
     // A stepped castle's tiers are its wards (stepped castle §9.2): no inner ward is raised within them.
     tiers = castleTiersFromEarthworks(doc.environment?.relief?.earthworks ?? []),
     onGround = standsOnGround(settings) && !!doc.environment?.relief;
+  // A square castle is an older document's, laid with the style's own works.
+  if (settings.settlement !== "fort" && styledPlan.style === "japanese-shiro" && ring.length === STEPPED_CORNERS)
+    settleTownCastle(styledPlan, ring, gatePoint, doc.context.historicalPeriod);
   if (onGround) {
     // A hill is mound enough: a timber castle on natural ground is a ringwork, without a motte raised in it.
     const motte = styledPlan.ramparts.find(r => r.kind === "motte_slope")?.polygon;

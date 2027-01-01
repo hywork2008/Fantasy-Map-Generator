@@ -38,6 +38,7 @@ import { recordedCurtainInset, vectorCastlePlan } from "./castlePlan";
 import { BUILDING_HEIGHT, CASTLE_WALL_METERS, TOWER_HEIGHT, vectorCastleProfile } from "./castleProfile";
 import { strip } from "./castleRings";
 import { approachFromGate, layCastleScarp, layWallFootScarp } from "./castleScarp";
+import { squareTurret } from "./castleStep";
 import { isCastleTierId } from "./castleTiers";
 import { layFortGateBridge, removeFortGateBridge } from "./fortGateBridge";
 import { gradeNaturalApproach } from "./fortRoads";
@@ -213,6 +214,7 @@ export function layVectorCastleWorks(
     piece(
       "structure",
       t.polygon ??
+        (t.kind === "yagura_corner" ? squareTurret(ring, t.point, t.radius ?? 3.5) : undefined) ??
         Array.from({ length: 10 }, (_, i) => {
           const a = (i * Math.PI * 2) / 10,
             r = t.radius ?? 3;

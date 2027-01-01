@@ -48,13 +48,13 @@ export function addJapaneseWells(ctx: SceneContext, wells: NonNullable<VectorRen
 }
 
 /** The plans of a capital's walls, fences and gates, and of the hedges and banks round plots, which their models stand for
- * (`capitalWalls`, `plotHedges`). */
+ * (`capitalWalls`, `plotEnclosures`). */
 export const STREET_WALL_ROLES: ReadonlySet<string> = new Set([
   "street-wall",
   "street-gate",
   "plot-fence",
   "plot-hedge",
-  "plot-earthwork"
+  "plot-earth-wall"
 ]);
 export const drawsStreetWalls = (data: VectorRenderData): boolean =>
   !!data.streetWalls?.length && fortificationPartsAvailable();

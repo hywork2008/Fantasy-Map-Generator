@@ -27,8 +27,8 @@ import type { DrawnTerrain } from "./finishedGround";
 import { gardenTrees } from "./gardenTrees";
 import { vectorHouseAppearance } from "./houseAppearance";
 import { vectorJapaneseHouse } from "./japaneseHouses";
-import { type JapaneseModel, japaneseHouseModel, japaneseModelFabric } from "./japaneseModels";
-import { type HedgeStyle, plotHedges } from "./plotHedges";
+import { hasWhiteStores, type JapaneseModel, japaneseHouseModel, japaneseModelFabric } from "./japaneseModels";
+import { type EnclosureStyle, plotEnclosures } from "./plotEnclosures";
 import { burgagePlotSurfaces, COMPOUND_LEAST_METERS, plotDoorOf, tenementDoorOf } from "./plotSurfaces";
 import type { VectorRenderSurface } from "./renderDataTypes";
 import { STREET_REACH_METERS, type SurfacePlacer } from "./surfacePlacer";
@@ -38,19 +38,22 @@ import { vectorVillageProfile, villageHouse3d } from "./villageHouses";
 /** Storey height of generated houses. */
 export const FABRIC_STOREY_METERS = 3.2;
 
-/** What bounds the plots: walls, the ditches of Japanese homesteads, hedges within a village's moat, or the earth walls
+/** What bounds the plots: walls, the ditches of Japanese homesteads, hedges within a village's moat, or the earthen walls
  * of a castle town's compounds. */
-const PLOT_ENCLOSURES: Partial<Record<PlotFabric, "ditch" | "hedge" | "earthwork" | "none">> = {
+const PLOT_ENCLOSURES: Partial<Record<PlotFabric, "ditch" | "hedge" | "earth-wall" | "none">> = {
   "jp-clustered-village": "ditch",
   "jp-moated-village": "hedge",
-  "jp-castle-town": "earthwork",
+  "jp-castle-town": "earth-wall",
   // `capitalWalls` lays them.
   "jp-capital-town": "none"
 };
-/** The hedges that stand for these in the 3D view of a town of Japanese models. */
-const PLOT_HEDGES: Partial<Record<PlotFabric, HedgeStyle>> = { "jp-moated-village": "plain", "jp-castle-town": "bank" };
+/** What stands for these in the 3D view of a town of Japanese models. */
+const MODELLED_ENCLOSURES: Partial<Record<PlotFabric, EnclosureStyle>> = {
+  "jp-moated-village": "hedge",
+  "jp-castle-town": "wall"
+};
 /** How far a garden's trees keep from what bounds its plot, which these lay within it. */
-const GARDEN_EDGE_METERS = { ditch: 2.4, hedge: 1.8, earthwork: 2.6, wall: 0.9, none: 0.9 } as const;
+const GARDEN_EDGE_METERS = { ditch: 2.4, hedge: 1.8, "earth-wall": 1.8, wall: 0.9, none: 0.9 } as const;
 const plotEnclosure = (fabric: PlotFabric | undefined) => (fabric && PLOT_ENCLOSURES[fabric]) ?? "wall";
 
 /** The generated districts: streets and lanes, plots with their yard trees, and the houses of each street block. */
@@ -162,8 +165,9 @@ export function addFabricSurfaces({
   const facilitySites = Object.values(doc.placements).flatMap(p =>
     p.building?.kind === "facility" ? [p.site.outer] : []
   );
-  const hedge = japaneseFabric && PLOT_HEDGES[japaneseFabric];
-  if (hedge) streetWalls.push(...plotHedges(Object.values(doc.fabric.cells), hedge, facilitySites));
+  const modelled = japaneseFabric && MODELLED_ENCLOSURES[japaneseFabric];
+  const whiteStores = hasWhiteStores(doc.context.historicalPeriod);
+  if (modelled) streetWalls.push(...plotEnclosures(Object.values(doc.fabric.cells), modelled, facilitySites));
   for (const cell of Object.values(doc.fabric.cells)) {
     lines(cell.id, "l", cell.lanes, cell.origin, cell.detachedLines);
     // Burgage plots (docs/plan/ce-burgage-plot-fabric.md B4): yards and their boundary walls, under the houses.
@@ -216,8 +220,9 @@ export function addFabricSurfaces({
           ...gardenTrees(cell, blocked, flora, {
             // The small plots of a castle town have no earth wall.
             edgeMeters: frontage =>
-              GARDEN_EDGE_METERS[enclosure === "earthwork" && frontage < COMPOUND_LEAST_METERS ? "none" : enclosure],
-            skip: front => capital && isMansionFront(front)
+              GARDEN_EDGE_METERS[enclosure === "earth-wall" && frontage < COMPOUND_LEAST_METERS ? "none" : enclosure],
+            skip: front => capital && isMansionFront(front),
+            deepEaves: !!japaneseFabric
           })
         );
     }
@@ -292,7 +297,8 @@ export function addFabricSurfaces({
           door: houses.doors![k][0],
           dwellings,
           partyWalls: !!massing.roof.partyWalls?.length,
-          mansion: inMansion(plainRings[k])
+          mansion: inMansion(plainRings[k]),
+          whiteStores
         })
       );
     if (polygons.length)

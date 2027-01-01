@@ -101,9 +101,11 @@ export function fittedJapanesePart(
   width: number,
   depth: number,
   key: string,
-  use?: string
+  use?: string,
+  /** A part not to draw. */
+  without?: string
 ): JapaneseTownPart {
-  const all = BY_KIND.get(kind)!,
+  const all = BY_KIND.get(kind)!.filter(part => part.id !== without),
     own = use ? all.filter(part => part.use === use) : [],
     parts = own.length ? own : all.filter(part => !part.use || part.use === kind),
     misfit = ({ size }: JapaneseTownPart) =>

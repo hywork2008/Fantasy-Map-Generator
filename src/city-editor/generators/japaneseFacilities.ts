@@ -200,8 +200,8 @@ export type JapaneseTownStanding = "capital" | "seat" | "town" | "temple-town";
  */
 const PAGODA_PEOPLE: Readonly<Record<JapaneseTownStanding, { first: number; five: number; both: number }>> = {
   capital: { first: 1000, five: 2000, both: 5000 },
-  seat: { first: 1500, five: 4000, both: 8000 },
-  town: { first: 3000, five: 8000, both: 12000 },
+  seat: { first: 1500, five: 8000, both: 12000 },
+  town: { first: 3000, five: 10000, both: 15000 },
   "temple-town": { first: Infinity, five: Infinity, both: Infinity }
 };
 

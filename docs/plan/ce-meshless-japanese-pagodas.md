@@ -12,8 +12,8 @@
 | 町 | 三重塔が建つ人口 | 五重塔に替わる人口 | 両方が建つ人口 |
 | --- | --- | --- | --- |
 | 碁盤目の都（`jp-capital-town`） | 1,000人を超えた時から | 2,000人から | 5,000人から |
-| 城下町（`jp-castle-town`）と、FMG の港町（`burg.port`） | 1,500人から | 4,000人から | 8,000人から |
-| ほかの町（`jp-strip-town`・`jp-enclosed-town`） | 3,000人から | 8,000人から | 12,000人から |
+| 城下町（`jp-castle-town`）と、FMG の港町（`burg.port`） | 1,500人から | 8,000人から | 12,000人から |
+| ほかの町（`jp-strip-town`・`jp-enclosed-town`） | 3,000人から | 10,000人から | 15,000人から |
 | 寺内町（`jp-temple-town`） | 建てない | 建てない | 建てない |
 | 村と街道の町（`jp-road-town`） | 建てない | 建てない | 建てない |
 
@@ -38,7 +38,7 @@
 
 ## 3. 条件と場所
 
-- **条件**（[japaneseFacilities.ts](../../src/city-editor/generators/japaneseFacilities.ts) の `japanesePagodas`、`PAGODA_PEOPLE`）: §1 の表。都・大名の本拠・港町に例が集まることから、格の高い町ほど小さい人口で建つようにした。**人口の数字は全て【仮定】**。
+- **条件**（[japaneseFacilities.ts](../../src/city-editor/generators/japaneseFacilities.ts) の `japanesePagodas`、`PAGODA_PEOPLE`）: §1 の表。都・大名の本拠・港町に例が集まることから、格の高い町ほど小さい人口で建つようにした。**人口の数字は全て【仮定】**。2027-01-01 に城下町・港町とほかの町の五重塔の人口を上げた（人口5,000人の城下町に五重塔は過剰という指摘。[ce-meshless-japanese-castle-town-review.md](ce-meshless-japanese-castle-town-review.md)）。
 - 塔のある寺は、町の寺の数（900人に1つ、最大16）の内数で、寺の合計は変わらない。
 - **場所**（[sacredGround.ts](../../src/city-editor/generators/vector/generation/sacredGround.ts) の `sacredGround`）: 半分の町では町中（中心から半径の約0.35）、残りでは町の端寄り（約0.7）。起伏があれば高い所と山際に寄せる。総鎮守や別の塔から 130 m 以上をなるべく離す。
 - **敷地**: 五重塔 29 × 34 m、三重塔 27 × 34 m。奥行が足りない列では奥行 19 m の形、それも無ければ三重塔、最後は塔の無い寺にする（`japaneseLesserHall`）。狭い区画が並ぶ列でも入るように、7区画までまとめて使う。
