@@ -147,6 +147,9 @@ export function landUseSurfaces(doc: VectorCityDocument): VectorRenderSurface[] 
 /** The great field under winter corn, which the 3D view draws as standing wheat. */
 export const wheatFurlongs = (doc: VectorCityDocument): CropFurlong[] => furlongsIn(doc, "winter");
 
+/** The paddies of a Japanese town or village. */
+export const paddyFurlongs = (doc: VectorCityDocument): CropFurlong[] => furlongsIn(doc, "paddy");
+
 const furlongsIn = (doc: VectorCityDocument, course: VectorFurlongCourse): CropFurlong[] =>
   (doc.environment?.landUse?.furlongs ?? [])
     .filter(f => f.course === course)

@@ -112,7 +112,8 @@ export function* planCropSteps(
   weediness: (strip: number) => number = () => 1
 ): Generator<void, CropPlan> {
   const strips = yield* readStrips(furlongs),
-    groundAt = heightAt ? latticeGround(heightAt) : () => datum;
+    landAt = heightAt ? latticeGround(heightAt) : () => datum,
+    groundAt = (x: number, y: number, strip?: Strip) => strip?.level ?? landAt(x, y);
   /** How far the crop has gone down, 0..1: a few patches some metres across, clear of the open edges. */
   const lodged = (x: number, y: number, open: number) => {
     if (!habit.lodges || open <= 1.5) return 0;
@@ -146,9 +147,11 @@ export function* planCropSteps(
       down = lodged(x, y, open);
     return {
       down,
-      ridge: RIDGE_METERS * Math.min(1, width / FULL_RIDGE_WIDTH) * crown * smooth(open / RIDGE_TAPER),
+      ridge: habit.level
+        ? 0
+        : RIDGE_METERS * Math.min(1, width / FULL_RIDGE_WIDTH) * crown * smooth(open / RIDGE_TAPER),
       height:
-        (1 - FURROW_LOSS * (1 - crown) ** 2) *
+        (1 - (habit.level ? 0 : FURROW_LOSS) * (1 - crown) ** 2) *
         (1 + 0.07 * noise(x, y, 23, 1) + 0.045 * noise(x, y, 6, 2)) *
         (0.9 + 0.1 * smooth(open / 1.2)) *
         (1 - (1 - LODGED.height) * down)
@@ -246,9 +249,9 @@ export function* planCropSteps(
             open = openDistance(strip, x, y),
             { ridge, height } = crop(strip, x, y, open),
             rise = Math.max(0, habit.height - CANOPY_DEPTH) * height;
-          heights.push(groundAt(x, y) + ridge - datum);
+          heights.push(groundAt(x, y, strip) + ridge - datum);
           canopy.push.push(...(open < 0.05 ? inward(strip, x, y) : [0, 0]), 1 - (2 * t - 1) ** 2, rise);
-          canopy.position.push(...local(x, y, groundAt(x, y) + ridge + rise));
+          canopy.position.push(...local(x, y, groundAt(x, y, strip) + ridge + rise));
           canopy.crop.push(...tint, strip.serial);
         }
       }
@@ -271,7 +274,7 @@ export function* planCropSteps(
         const s = i / steps,
           x = ax + (bx - ax) * s,
           y = ay + (by - ay) * s,
-          ground = groundAt(x, y),
+          ground = groundAt(x, y, strip),
           { height } = crop(strip, x, y, 0);
         for (const top of [0, 1]) {
           sides.position.push(...local(x, y, top ? ground + sideTop * height : ground - 0.12));
@@ -317,9 +320,13 @@ export function* planCropSteps(
             beside.add(strip);
       for (const strip of beside) {
         if (contains(strip, x, y))
-          return { inside: openDistance(strip, x, y), soil: soilAt(strip, x, y)?.height ?? groundAt(x, y) - datum };
+          return {
+            inside: openDistance(strip, x, y),
+            soil: soilAt(strip, x, y)?.height ?? groundAt(x, y, strip) - datum
+          };
         const inside = -openDistance(strip, x, y);
-        if (inside > -NEARBY && !(best && best.inside >= inside)) best = { inside, soil: groundAt(x, y) - datum };
+        if (inside > -NEARBY && !(best && best.inside >= inside))
+          best = { inside, soil: groundAt(x, y, strip) - datum };
       }
       return best;
     },
@@ -339,7 +346,7 @@ export function* planCropSteps(
           soil = soilAt(strip, x, y),
           tone = 0.9 + 0.2 * cropHash(hx, hy, 13),
           tint = tintOf(strip.serial),
-          bottom = (soil?.height ?? groundAt(x, y) + ridge - datum) - ground,
+          bottom = (soil?.height ?? groundAt(x, y, strip) + ridge - datum) - ground,
           steep = (slope: number) => Math.max(-STEEPEST, Math.min(STEEPEST, slope));
         low = Math.min(low, bottom);
         high = Math.max(high, bottom);
@@ -439,7 +446,7 @@ export function* planCropSteps(
           i++;
         const o = count++ * WEED_FLOATS;
         out[o] = x - cx;
-        out[o + 1] = (soilAt(strip, x, y)?.height ?? groundAt(x, y) + ridge - datum) - ground;
+        out[o + 1] = (soilAt(strip, x, y)?.height ?? groundAt(x, y, strip) + ridge - datum) - ground;
         out[o + 2] = cy - y;
         out[o + 3] = cropHash(gx, gy, 34) * Math.PI * 2;
         out[o + 4] = Math.min(

@@ -2,6 +2,7 @@ import * as THREE from "three";
 import type { VectorLandUseClass } from "@/city-editor/types/vector/landUse";
 import type { GroundCoverKind, GroundLook } from "@/city3d/three/groundCoverMaterials";
 import { witheredColour } from "@/city3d/three/groundWinter";
+import { dryMonth } from "@/city3d/three/japaneseFields";
 import type { RoadSurfaceId } from "@/utils/roadSurface";
 import { CASTLE_COURT_COLORS } from "../castleSurfaces";
 import { ARABLE_ROLE, FURLONG_ROLES, MEADOW_ROLE, PADDY_ROLE, TRODDEN_ROLE, WILD_ROLE } from "../groundUseSurfaces";
@@ -57,7 +58,9 @@ export interface SurfaceLook {
 export function groundLookOf(
   surface: Pick<VectorRenderSurface, "kind" | "id" | "featureKind" | "pieceRole" | "color">,
   land: VectorLandUseClass,
-  winter: number
+  winter: number,
+  /** The northern month of a Japanese town's fields, which have a farming year of their own. */
+  japaneseMonth?: number
 ): SurfaceLook | undefined {
   const { grass, earth, growth } = seasonedTones(land, winter),
     dry = land === "desert",
@@ -79,6 +82,10 @@ export function groundLookOf(
     bed = () => soil(0, 0.2, { beds: 1, whole: true, crop }),
     garden = () => soil(0.6 * tended, 0.8, { beds: 0.4, crop }),
     court = () => soil(0.12, 0.6),
+    dryField = (course: "winter" | "spring", month: number) => {
+      const { rows, colour } = dryMonth(month, course);
+      return soil(0.06, 0.4, { grass: colour, beds: 1, whole: true, crop: rows });
+    },
     { kind, featureKind, pieceRole: role = "", color } = surface;
   if (kind === "access") return color === "#c7ae84" ? path() : undefined;
   if (kind === "junction") return path();
@@ -113,8 +120,10 @@ export function groundLookOf(
           return soil(growth, 0.6);
         // The winter corn has come up by the frosts and stays low until the spring; the rest is stubble and plough.
         case FURLONG_ROLES.winter:
+          if (japaneseMonth) return dryField("winter", japaneseMonth);
           return soil(0.1, 0.5, { grass: YOUNG_CORN, beds: 1, whole: true, crop: 0.5 });
         case FURLONG_ROLES.spring:
+          if (japaneseMonth) return dryField("spring", japaneseMonth);
           return soil(0.12, 0.7, { beds: 1, whole: true, crop: 0.1 });
         // Rice stands through the summer; the stubble lies wet in the winter.
         case FURLONG_ROLES.paddy:
@@ -218,6 +227,26 @@ export function groundLookOf(
     default:
       return undefined;
   }
+}
+
+/** The bed of a drained paddy: dark, damp mud with the stubble of its rice. */
+export function paddyBedLook(land: VectorLandUseClass, winter: number): GroundLook {
+  const mud = new THREE.Color(seasonedTones(land, winter).earth).multiplyScalar(0.72);
+  return {
+    earth: `#${mud.getHexString()}`,
+    grass: "#b88f70",
+    turf: 0.12,
+    patches: 0.5,
+    beds: 1,
+    whole: true,
+    crop: 0.3
+  };
+}
+
+/** The banks between the paddies: mown grass, worn along the top. */
+export function paddyBankLook(land: VectorLandUseClass, winter: number): GroundLook {
+  const { grass, earth } = seasonedTones(land, winter);
+  return { earth, grass, turf: 0.8, patches: 0.6 };
 }
 
 /** The top of a terrace on relief, by the colour it is given; undefined for stone. */

@@ -21,7 +21,7 @@ for folder in (HERE, os.path.join(HERE, "..", "trees")):
 
 import bpy  # noqa: E402
 
-CROPS = ("wheat", "barley", "oats", "beans", "ground")
+CROPS = ("wheat", "barley", "oats", "beans", "rice", "greenrice", "ground")
 
 
 def main():

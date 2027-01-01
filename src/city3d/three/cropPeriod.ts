@@ -3,7 +3,9 @@ import { HISTORICAL_PERIODS, type HistoricalPeriod, isHistoricalPeriod } from "@
 /** What is sown on the winter field and on the strips of the spring field. */
 export const SPRING_CROPS = ["barley", "oats", "beans"] as const;
 export type SpringCrop = (typeof SPRING_CROPS)[number];
-export type CropKind = "wheat" | SpringCrop;
+/** Rice in the ear, and rice in the blade from the seedling on. */
+export type RiceKind = "rice" | "greenrice";
+export type CropKind = "wheat" | SpringCrop | RiceKind;
 /** Grass over a flat surface of the scene: the headlands between the bundles of strips, the meadow, and worn ground. */
 export type TurfKind = "headland" | "meadow" | "trodden";
 /** Everything the layers draw: the crops, the ploughed fallow and the grass. */
@@ -23,6 +25,10 @@ export interface CropHabit {
   lodges: boolean;
   /** How narrow a clump gets beside an open edge, 0..1: so narrow that none of its cards leans out through the crop's side. */
   slimness?: number;
+  /** It stands on level ground, not on a ploughed ridge. */
+  level?: boolean;
+  /** Single young plants, between which one sees the ground: no surface closes over them. */
+  sparse?: boolean;
   /** Flowers among the corn, as shares of the most there ever were. */
   weeds: Readonly<Partial<Record<WeedKind, number>>>;
 }
@@ -61,7 +67,10 @@ export const wheatHabit = (period: string | undefined): CropHabit =>
 const crop = (height: number, lodges: boolean): CropHabit => ({ height, lodges, slimness: 0.12, weeds: {} });
 const BARLEY = crop(1.3, true),
   OATS = crop(1.25, true),
-  BEANS = crop(1.2, false);
+  BEANS = crop(1.2, false),
+  /** The blades alone reach 1.05 m; the landraces' ears hang at about 1.15 m. Both are assumptions. */
+  RICE = { ...crop(1.15, false), level: true },
+  GREEN_RICE = { ...crop(1.05, false), level: true };
 const lasting = (habit: CropHabit, later: Partial<Record<HistoricalPeriod, CropHabit>> = {}) =>
   Object.fromEntries(HISTORICAL_PERIODS.map(period => [period, later[period] ?? habit])) as unknown as Readonly<
     Record<HistoricalPeriod, CropHabit>
@@ -81,7 +90,9 @@ export const CROP_BY_PERIOD: Readonly<Record<CropKind, Readonly<Record<Historica
     rocketryEra: crop(0.8, false)
   }),
   oats: lasting(OATS, { petroleumEra: crop(1.15, false), rocketryEra: crop(1, false) }),
-  beans: lasting(BEANS)
+  beans: lasting(BEANS),
+  rice: lasting(RICE),
+  greenrice: lasting(GREEN_RICE)
 };
 
 /** A crop of the given period, the landraces when it is unknown. */

@@ -187,6 +187,8 @@ export interface SceneContext {
   covers: VectorSceneLayers["groundCovers"];
   /** How wintry the ground is, 0..1. */
   winter: number;
+  /** The northern month of the fields of a Japanese town, which the paddies tell. */
+  japaneseMonth: number | undefined;
   /** A kept or rebuilt layer, placed in this scene. */
   layer: (key: string, inputs: unknown[], build: () => Omit<VectorSceneLayer, "stamp">) => VectorSceneLayer;
 }
@@ -315,6 +317,7 @@ export function createSceneContext(
       month: shown.standaloneMonth
     });
   const winter = groundWinter(season),
+    japaneseMonth = data.paddies && (season?.northernMonth ?? DEFAULT_SEASON_SETTINGS.standaloneMonth),
     land = data.baseGround?.landClass ?? "temperate",
     covers = layers.groundCovers;
   covers.setLand(GROUND_TONES[land], seasonedTones(land, winter));
@@ -356,8 +359,9 @@ export function createSceneContext(
     groundMaterial,
     waterMaterial,
     covers,
-    ground: options.unpainted ? undefined : new SceneGround(covers, land, winter),
+    ground: options.unpainted ? undefined : new SceneGround(covers, land, winter, japaneseMonth),
     winter,
+    japaneseMonth,
     layer
   };
   return { ctx, layers, dispose };

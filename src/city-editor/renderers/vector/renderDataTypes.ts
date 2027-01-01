@@ -178,6 +178,8 @@ export interface VectorRenderData {
   wheat?: CropFurlong[];
   /** The spring crops, the fallow and the headlands, drawn in 3D over their flat surfaces in the same way. */
   openFields?: OpenFields;
+  /** The paddies of a Japanese town, drawn in 3D in the month's state (docs/plan/ce-japanese-seasonal-fields.md). */
+  paddies?: CropFurlong[];
   /** The meadow and the open ground before the walls, drawn as grass and worn earth in 3D over their flat surfaces in the same way. */
   grassland?: { meadow: VectorPolygon[]; trodden: VectorPolygon[] };
   /** Harbour piers as the mesh editor's timber piers in 3D (P2d-3). */

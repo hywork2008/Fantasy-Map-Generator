@@ -66,7 +66,9 @@ const LOOKS: Readonly<Record<CropKind, CropLook>> = {
   wheat: { edge: 1.35, canopy: 2.85, relief: 0.43, airy: [1.14, 1.24, 1.36] },
   barley: { edge: 1.35, canopy: 2.37, relief: 0.48, airy: [1.08, 1.1, 1.14] },
   oats: { edge: 1.5, canopy: 2.46, relief: 0.58, airy: [1.08, 1.1, 1.1] },
-  beans: { edge: 1.3, canopy: 1.63, relief: 0.68, airy: [1.1, 1.12, 1.1] }
+  beans: { edge: 1.3, canopy: 1.63, relief: 0.68, airy: [1.1, 1.12, 1.1] },
+  rice: { edge: 1.35, canopy: 2.3, relief: 0.59, airy: [1.1, 1.12, 1.14] },
+  greenrice: { edge: 1.2, canopy: 2.45, relief: 0.55, airy: [1.16, 1.04, 1.4] }
 };
 /** From the side one sees ears, not the shade between them. */
 const GRAZING = 0.35;
@@ -95,7 +97,8 @@ export function cropMaterials(
     look = LOOKS[kind],
     // The crop is modelled at its tallest. A shorter one loses the foot of its straw: the ears keep their size.
     cut = Math.max(0, info.heightMeters - habit.height),
-    sunk = uniform(0);
+    // Without a canopy the cards stand on the soil, as where it has sunk.
+    sunk = uniform(habit.sparse ? 1 : 0);
   const farAt = (world: Node<"vec3">) => smoothstep(CROP_FADE.start, CROP_FADE.end, world.sub(cameraPosition).length());
 
   const clump = (stand: boolean) => {

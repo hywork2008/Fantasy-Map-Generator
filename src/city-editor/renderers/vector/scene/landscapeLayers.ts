@@ -10,7 +10,9 @@ import { createForestFloor } from "@/city3d/three/forestFloor";
 import type { GroundCover } from "@/city3d/three/forestGroundTexture";
 import { createTownForest, type Forest3dQuality } from "@/city3d/three/forestMeshes";
 import { insideAny } from "@/city3d/three/headlandPlan";
+import { dryMonth } from "@/city3d/three/japaneseFields";
 import { createTownOpenSpaces } from "@/city3d/three/openSpaceMeshes";
+import { paddyCrop } from "@/city3d/three/paddyPlan";
 import { fallowGreenness } from "@/city3d/three/springCrops";
 import {
   ARABLE_ELEVATION_METERS,
@@ -24,6 +26,7 @@ import { createVectorLandscapeTrees } from "../landscapeTrees";
 import type { VectorRenderData } from "../renderDataTypes";
 import { forestSceneDocument, woodlandSpecies } from "./forestScene";
 import type { GroundPaint } from "./ground";
+import { addPaddies, paddyStates } from "./paddyLayers";
 import { groundOffsetUnits, RELIEF_LIFT_METERS, type SceneContext, type VectorSceneLayer } from "./sceneContext";
 
 /** The single trees of the landscape, but for those of the cemeteries: the open spaces draw them with their own tiers. */
@@ -77,6 +80,20 @@ const TINTS: Readonly<Record<FieldKind, readonly Tint[]>> = {
     [1.36, 1.24, 1.0],
     [1.2, 1.22, 1.18]
   ],
+  rice: [
+    [1.0, 1.0, 1.0],
+    [1.1, 1.08, 1.04],
+    [0.94, 0.9, 0.84],
+    [1.06, 1.0, 0.9],
+    [1.0, 1.05, 1.0]
+  ],
+  greenrice: [
+    [1.2, 0.92, 1.3],
+    [1.34, 0.98, 1.4],
+    [1.08, 0.86, 1.2],
+    [1.3, 0.92, 1.15],
+    [1.14, 0.95, 1.5]
+  ],
   fallow: [
     [1.0, 1.0, 1.0],
     [1.14, 1.15, 1.16],
@@ -88,6 +105,16 @@ const TINTS: Readonly<Record<FieldKind, readonly Tint[]>> = {
   meadow: [[1, 1, 1]],
   trodden: [[1, 1, 1]]
 };
+
+/** The strips of one bundle together again, whatever a European holder would have sown on each. */
+function joinedBundles(lists: readonly (readonly CropFurlong[])[]): CropFurlong[] {
+  const bundles = new Map<string, CropFurlong>();
+  for (const furlong of lists.flat()) {
+    const known = bundles.get(furlong.id);
+    bundles.set(furlong.id, known ? { ...known, strips: [...known.strips, ...furlong.strips] } : furlong);
+  }
+  return [...bundles.values()];
+}
 
 /**
  * The open fields in 3D (docs/plan/ce-meshless-crop-fields.md): wheat, each spring crop, the fallow and the headlands' grass,
@@ -112,10 +139,19 @@ export function addOpenFields(ctx: SceneContext): { roles: ReadonlySet<string>; 
     furlongs: readonly CropFurlong[],
     roles: string[],
     habit?: CropHabit,
-    arable?: readonly VectorPolygon[]
+    arable?: readonly VectorPolygon[],
+    {
+      key = kind,
+      tint = [1, 1, 1],
+      paddy = false
+    }: {
+      key?: string;
+      tint?: Tint /** On the beds of the paddies, which have a ground of their own. */;
+      paddy?: boolean;
+    } = {}
   ) => {
-    const tints = TINTS[kind],
-      { cover, setWinter } = layer(kind, [furlongs, habit, arable, fields, onRelief ? data.revision : 0], () => {
+    const tints = TINTS[kind].map((own): Tint => [own[0] * tint[0], own[1] * tint[1], own[2] * tint[2]]),
+      { cover, setWinter } = layer(key, [furlongs, habit, arable, fields, tint, onRelief ? data.revision : 0], () => {
         const made = createCropFields(kind, furlongs, {
           tintOf: strip => tints[(strip * 7 + ((strip * strip) % 5)) % tints.length],
           // On the ground surfaces it stands among, which would cover its soil otherwise.
@@ -125,6 +161,7 @@ export function addOpenFields(ctx: SceneContext): { roles: ReadonlySet<string>; 
           datum,
           habit,
           weediness: fallowGreenness,
+          floorless: paddy,
           arable,
           ploughed: onPloughed,
           turns: ctx.fieldTurns,
@@ -141,12 +178,39 @@ export function addOpenFields(ctx: SceneContext): { roles: ReadonlySet<string>; 
     setWinter?.(ctx.winter);
     if (cover) covers.push({ roles, cover });
   };
-  if (data.wheat?.length && standing)
+  const month = ctx.japaneseMonth;
+  if (month && !ctx.unpainted) {
+    for (const [course, own] of [
+      ["winter", data.wheat ?? []],
+      ["spring", joinedBundles(Object.values(fields?.spring ?? {}))]
+    ] as const) {
+      const { crop } = dryMonth(month, course);
+      if (crop && own.length)
+        add(crop.kind, own, [FURLONG_ROLES[course]], crop.habit, undefined, { key: `dry-${course}`, tint: crop.tint });
+    }
+    const states = paddyStates(ctx, month);
+    addPaddies(ctx, states);
+    for (const { key, month: state, bundles } of states)
+      if (state.crop)
+        add(state.crop.kind, bundles.map(paddyCrop), [], state.crop.habit, undefined, {
+          key: `${key}-rice`,
+          tint: state.crop.tint,
+          paddy: true
+        });
+    if (states.length)
+      covers.push({
+        roles: [FURLONG_ROLES.paddy],
+        cover: flat => {
+          for (const object of flat) object.visible = false;
+        }
+      });
+  } else if (data.wheat?.length && standing)
     add("wheat", data.wheat, [FURLONG_ROLES.winter], cropHabit("wheat", data.wallPeriod));
   if (fields) {
     const { spring, fallow, arable } = fields;
     for (const crop of SPRING_CROPS)
-      if (spring[crop] && standing) add(crop, spring[crop], [FURLONG_ROLES.spring], cropHabit(crop, data.wallPeriod));
+      if (spring[crop] && standing && (!month || ctx.unpainted))
+        add(crop, spring[crop], [FURLONG_ROLES.spring], cropHabit(crop, data.wallPeriod));
     if (fallow.length) add("fallow", fallow, [FURLONG_ROLES.fallow]);
     add("headland", ploughed, [ARABLE_ROLE], undefined, arable);
   }

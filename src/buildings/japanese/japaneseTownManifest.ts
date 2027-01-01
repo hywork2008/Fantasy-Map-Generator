@@ -32,7 +32,8 @@ export const JAPANESE_TOWN_KINDS = [
   "belfry",
   "precinct-wall",
   "shrine-fence",
-  "well"
+  "well",
+  "rice-rack"
 ] as const;
 export type JapaneseTownKind = (typeof JAPANESE_TOWN_KINDS)[number];
 

@@ -4,6 +4,7 @@ shops of the trades."""
 
 from functools import partial
 
+import fields
 import halls
 import houses as h
 from carpentry import HEMP, INDIGO, MADDER, RUST
@@ -98,3 +99,6 @@ add("belfry", "belfry", (4.3, 6.1, 4.3), halls.belfry)
 add("precinct-wall", "precinct-wall", (2, 2.3, 1.3), halls.precinct_wall)
 add("shrine-fence", "shrine-fence", (2, 1.3, 0.2), halls.shrine_fence)
 add("well", "well", (2.7, 3.1, 2.5), halls.well)
+
+# What stands in the fields.
+add("rice-rack", "rice-rack", (5, 1.42, 0.7), fields.rice_rack)

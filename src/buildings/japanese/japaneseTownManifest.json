@@ -1793,6 +1793,72 @@
       "sha256": "e1a4ade4980f2ba5e550ea31d20833b404e41f811368533966cabf89ff072609"
     },
     {
+      "id": "jp.rice-rack",
+      "file": "jp.rice-rack.glb",
+      "kind": "rice-rack",
+      "size": [
+        5,
+        1.42,
+        0.7
+      ],
+      "lods": [
+        {
+          "name": "lod0",
+          "triangles": 7860,
+          "meshes": {
+            "thatch": {
+              "node": "jp.rice-rack.lod0.thatch",
+              "triangles": 7752
+            },
+            "timber": {
+              "node": "jp.rice-rack.lod0.timber",
+              "triangles": 108
+            }
+          }
+        },
+        {
+          "name": "lod1",
+          "triangles": 1524,
+          "meshes": {
+            "thatch": {
+              "node": "jp.rice-rack.lod1.thatch",
+              "triangles": 1440
+            },
+            "timber": {
+              "node": "jp.rice-rack.lod1.timber",
+              "triangles": 84
+            }
+          }
+        },
+        {
+          "name": "lod2",
+          "triangles": 48,
+          "meshes": {
+            "thatch": {
+              "node": "jp.rice-rack.lod2.thatch",
+              "triangles": 48
+            }
+          }
+        }
+      ],
+      "bounds": {
+        "min": [
+          -2.565,
+          -0.163,
+          -0.523
+        ],
+        "max": [
+          2.611,
+          1.47,
+          0.444
+        ]
+      },
+      "blender": "5.3.1",
+      "seed": 1,
+      "bytes": 552464,
+      "sha256": "90891d07565dc9a0af5066956b72252e3a4300fe4dfaf901fd8cd1f252e4d797"
+    },
+    {
       "id": "jp.row-house.w112-d104-a",
       "file": "jp.row-house.w112-d104-a.glb",
       "kind": "row-house",

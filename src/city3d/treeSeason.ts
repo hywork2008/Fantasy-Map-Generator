@@ -20,6 +20,8 @@ const ORCHARD_TREES = new Set<TreeSpecies>([
 export interface TreeSeason {
   /** The month drawn, 1–12. */
   month: number;
+  /** The month with the same season north of the equator, 1–12: the farming year's. */
+  northernMonth: number;
   /** Equal keys resolve every species to the same look. */
   key: string;
   /**
@@ -67,9 +69,12 @@ export function treeSeason(
   const waterBuffered = Boolean(descriptor?.rivers?.length || descriptor?.waterbody?.kind === "lake");
   const drySeason = getDrySeasonCandidates({ ...climate, year: descriptor?.date?.year ?? 1 });
   const harvest = descriptor?.economy?.perennialHarvest;
+  const mean = (...months: number[]) => months.reduce((sum, m) => sum + temperatures[m - 1], 0),
+    southern = mean(12, 1, 2) > mean(6, 7, 8);
   const looks = new Map<TreeSpecies, TreeAppearanceState | undefined>();
   return {
     month,
+    northernMonth: southern ? ((month + 5) % 12) + 1 : month,
     key: `${month}|${temperatures.join(",")}|${JSON.stringify(harvest ?? null)}|${JSON.stringify([climate.annualPrecipitationMm, climate.monthlyPrecipitationMm, climate.precipitationModelVersion, climate.precipitationSeasonalitySource, climate.precipitationSeasonalityConfidence, descriptor?.date?.year, waterBuffered])}`,
     look(species) {
       if (looks.has(species)) return looks.get(species);

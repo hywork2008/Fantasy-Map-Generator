@@ -68,6 +68,6 @@ export interface GroundAssetInfo extends CropAssetFile {
 export const CROP_ASSET_MANIFEST = manifestJson as {
   version: number;
   ktx: string;
-  crops: Record<"wheat" | "barley" | "oats" | "beans", CropAssetInfo>;
+  crops: Record<"wheat" | "barley" | "oats" | "beans" | "rice" | "greenrice", CropAssetInfo>;
   ground: GroundAssetInfo;
 };

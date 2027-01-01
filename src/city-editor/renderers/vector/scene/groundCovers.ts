@@ -94,7 +94,8 @@ export class SceneGround {
   constructor(
     private readonly covers: GroundCovers,
     readonly land: VectorLandUseClass,
-    readonly winter: number
+    readonly winter: number,
+    private readonly japaneseMonth?: number
   ) {}
 
   material(kind: GroundCoverKind, offset?: Offset): THREE.Material {
@@ -113,7 +114,7 @@ export class SceneGround {
     lift: number,
     offset?: Offset
   ): boolean {
-    const found = groundLookOf(surface, this.land, this.winter);
+    const found = groundLookOf(surface, this.land, this.winter, this.japaneseMonth);
     if (!found) return false;
     const { kind, look } = found,
       [x, y] = outer[0],

@@ -136,6 +136,8 @@ export function createCropFields(
     arable?: readonly VectorPolygon[];
     /** Whether a plan point lies on any strip of the arable: a crop's soil ends at its stalks where none lies beyond. */
     ploughed?: (x: number, y: number) => boolean;
+    /** Draws no soil under the crop: it stands in water, or on ground drawn otherwise. */
+    floorless?: boolean;
     /** Depth offset units of the flat surfaces it takes the place of, when they are drawn with one. */
     groundOffset?: number;
     /** The fields of one view still being laid, which share it: one is laid at a time, so a frame costs one budget. */
@@ -271,7 +273,7 @@ export function createCropFields(
       plantWeeds(assets, made.weeds, made.weedModels, weedSpriteGeometry(facts, facts.sprite.topMeters - 0.07));
     yield;
     plan = yield* planCropSteps(furlongs, options.tintOf, options.heightAt, options.origin, options.datum, habit);
-    for (const { canopy, sides } of plan.surfaces) {
+    for (const { canopy, sides } of habit.sparse ? [] : plan.surfaces) {
       if (canopy.index.length) {
         const geometry = new THREE.BufferGeometry();
         geometry.setAttribute("position", float(canopy.position, 3));
@@ -393,7 +395,7 @@ export function createCropFields(
     else yield* showGround(loaded as GroundAssets);
     state = "drawn";
     hideFlat();
-    if (!corn) return;
+    if (!corn || habit.sparse || options.floorless) return;
     loadGroundAssets()?.then(
       ground => {
         if (state !== "drawn") return;
@@ -506,7 +508,7 @@ export function createCropFields(
         px = local.x + options.origin[0],
         py = options.origin[1] - local.z;
       let changed = laid;
-      if (sunk) {
+      if (sunk && !habit.sparse) {
         const here = plan!.standingAt(px, py),
           next = here ? cropSunk(habit.height, local.y - here.soil, here.inside) : 0;
         changed = next !== sunk.value;

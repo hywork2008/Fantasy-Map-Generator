@@ -361,6 +361,156 @@
           "levels": 9
         }
       }
+    },
+    "rice": {
+      "colourScale": 0.7,
+      "heightMeters": 1.15,
+      "pieces": {
+        "cards": {
+          "node": "rice-cards",
+          "triangles": 24,
+          "vertices": 36
+        },
+        "stand": {
+          "node": "rice-stand",
+          "triangles": 1404,
+          "vertices": 1044
+        }
+      },
+      "blender": "5.3.1",
+      "file": "rice/rice.glb",
+      "bytes": 22036,
+      "sha256": "70a256459a522dd4cfeb6e4351c04c00885e0eb52081202c28c6abc7f16a724c",
+      "textures": {
+        "cards": {
+          "file": "rice/cards.ktx2",
+          "bytes": 981794,
+          "sha256": "1469727d9435789d035123daf40e2cbe1d8f2b91f99b29e7292f5a51a3eb0672",
+          "width": 1280,
+          "height": 1024,
+          "meters": [
+            0.9375,
+            1.5
+          ],
+          "cells": 2,
+          "meanColour": [
+            0.398,
+            0.2689,
+            0.061
+          ],
+          "levels": 8
+        },
+        "edge": {
+          "file": "rice/edge.ktx2",
+          "bytes": 556749,
+          "sha256": "a75d368b286561608daccad713dfa7c6793d98135be26875640e27a39a3aa1db",
+          "width": 1024,
+          "height": 640,
+          "meters": [
+            2.4,
+            1.5
+          ],
+          "meanColour": [
+            0.398,
+            0.2689,
+            0.061
+          ],
+          "levels": 8
+        },
+        "canopy": {
+          "file": "rice/canopy.ktx2",
+          "bytes": 724583,
+          "sha256": "a11c42e30ea0c15dbdf635c4046dfc00d7b1a1da10455e5b6ad81cc326e9ede4",
+          "width": 768,
+          "height": 768,
+          "meters": [
+            3,
+            3
+          ],
+          "meanColour": [
+            0.1954,
+            0.1342,
+            0.0302
+          ],
+          "meanHeight": 0.592,
+          "levels": 9
+        }
+      }
+    },
+    "greenrice": {
+      "colourScale": 0.7,
+      "heightMeters": 1.05,
+      "pieces": {
+        "cards": {
+          "node": "greenrice-cards",
+          "triangles": 24,
+          "vertices": 36
+        },
+        "stand": {
+          "node": "greenrice-stand",
+          "triangles": 432,
+          "vertices": 378
+        }
+      },
+      "blender": "5.3.1",
+      "file": "greenrice/greenrice.glb",
+      "bytes": 11168,
+      "sha256": "c1b0c3c562a2328a1ed6a0f68745c0ab52fbe3b344d17384b6f7d13c21424cd3",
+      "textures": {
+        "cards": {
+          "file": "greenrice/cards.ktx2",
+          "bytes": 751066,
+          "sha256": "fddf91a4f567c48b9fdd0043ef6e3c0b0155cdac6f0309886fcb3ffd42676535",
+          "width": 1280,
+          "height": 1024,
+          "meters": [
+            0.9375,
+            1.5
+          ],
+          "cells": 2,
+          "meanColour": [
+            0.1546,
+            0.3007,
+            0.0441
+          ],
+          "levels": 8
+        },
+        "edge": {
+          "file": "greenrice/edge.ktx2",
+          "bytes": 459804,
+          "sha256": "9c92145034a16414c6e44cd2ae24cb126569b57c0511f202475b17227110022c",
+          "width": 1024,
+          "height": 640,
+          "meters": [
+            2.4,
+            1.5
+          ],
+          "meanColour": [
+            0.1546,
+            0.3007,
+            0.0441
+          ],
+          "levels": 8
+        },
+        "canopy": {
+          "file": "greenrice/canopy.ktx2",
+          "bytes": 686254,
+          "sha256": "fdbb462659eb0a2e206e20d9030be669c4b4a385c509952808a2c652c9d9ce58",
+          "width": 768,
+          "height": 768,
+          "meters": [
+            3,
+            3
+          ],
+          "meanColour": [
+            0.063,
+            0.1206,
+            0.0178
+          ],
+          "meanHeight": 0.546,
+          "levels": 9
+        }
+      }
     }
   },
   "ground": {

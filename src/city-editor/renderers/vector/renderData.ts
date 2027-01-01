@@ -36,6 +36,7 @@ import {
   grassland,
   landUseSurfaces,
   openFields,
+  paddyFurlongs,
   parkSurfaces,
   waterPointSurfaces,
   wheatFurlongs
@@ -342,6 +343,7 @@ export function vectorRenderData(
     roadOwners = new Set(surfaces.filter(s => s.kind === "road").map(s => s.id.replace(/(~[sl])\d+$/, "$1")));
   const wheat = wheatFurlongs(doc),
     fields = openFields(doc),
+    paddies = paddyFurlongs(doc),
     grass = grassland(doc);
   const siteWater = new Map((doc.site?.water ?? []).map(w => [w.id, w]));
   // On level ground the water lies a metre under the land, as in the mesh editor, a harbour's too: its quays stand
@@ -411,6 +413,7 @@ export function vectorRenderData(
     seasonDescriptor: doc.site?.descriptor,
     ...(wheat.length ? { wheat } : {}),
     ...(fields ? { openFields: fields } : {}),
+    ...(paddies.length ? { paddies } : {}),
     ...(grass ? { grassland: grass } : {}),
     ...(doc.environment?.forest
       ? {

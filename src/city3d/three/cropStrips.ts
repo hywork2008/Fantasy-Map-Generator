@@ -7,6 +7,8 @@ export interface CropFurlong {
   /** Direction of the strips, radians from the +x axis. */
   angle: number;
   strips: readonly VectorPolygon[];
+  /** Heights of strips that lie level whatever the ground does, as paddies do. */
+  levels?: readonly number[];
 }
 
 /** Part of a strip between two of its vertices: its sides are straight there. */
@@ -29,6 +31,8 @@ export interface Strip {
   columns: Column[];
   /** Edges with none of the crop beyond them. */
   open: Edge[];
+  /** Where its ground lies, if not on the land's own. */
+  level?: number;
 }
 
 const inRings = (x: number, y: number, rings: readonly (readonly Point[])[]) => {
@@ -82,8 +86,9 @@ export function* readStrips(furlongs: readonly CropFurlong[]): Generator<void, S
     const cos = Math.cos(furlong.angle),
       sin = Math.sin(furlong.angle),
       bundle = furlong.strips
+        .map((strip, i) => ({ ...strip, level: furlong.levels?.[i] }))
         .filter(({ outer }) => outer.length >= 3)
-        .map(({ outer, holes }, i): Strip => {
+        .map(({ outer, holes, level }, i): Strip => {
           const xs = outer.map(p => p[0]),
             ys = outer.map(p => p[1]),
             rings = [outer, ...holes];
@@ -95,7 +100,8 @@ export function* readStrips(furlongs: readonly CropFurlong[]): Generator<void, S
             rings,
             box: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)],
             columns: columnsOf(rings, cos, sin),
-            open: []
+            open: [],
+            level
           };
         });
     for (const strip of bundle) {

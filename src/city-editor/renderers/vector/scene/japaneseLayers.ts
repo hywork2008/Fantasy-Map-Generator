@@ -6,6 +6,7 @@ import {
   japaneseTownPartsLoaded,
   loadJapaneseTownParts
 } from "@/city3d/three/japaneseTownMeshes";
+import type { RackPlace } from "@/city3d/three/paddyPlan";
 import type { VectorRenderData } from "../renderDataTypes";
 import type { MassingHouse } from "./sceneBuildings";
 import { RELIEF_LIFT_METERS, type SceneContext, type VectorSceneLayer } from "./sceneContext";
@@ -40,6 +41,33 @@ export function addJapaneseWells(ctx: SceneContext, wells: NonNullable<VectorRen
         shade: 1
       })),
       { kind: "feature", featureKind: "well", representation: "japanese-well" }
+    );
+    return layer;
+  });
+}
+
+/** The model's colours, held below 1 in its file, are this much lighter (assets-src/japanese-town/fields.py). */
+const RACK_LIGHT = 2.3;
+
+/** The racks the reaped rice dries on, in the paddies. */
+export function addRiceRacks(ctx: SceneContext, racks: readonly RackPlace[]): void {
+  if (!racks.length) return;
+  // The paddies' levels are over the lifted surfaces already.
+  const lift = ctx.onRelief ? RELIEF_LIFT_METERS : 0;
+  ctx.layer("rice-racks", [racks, ctx.outskirtsLod], () => {
+    const { resolve: _, ...layer } = townModels(
+      ctx,
+      racks.map(({ center, angle, level }, i) => ({
+        id: `rice-rack:${i}`,
+        part: "jp.rice-rack",
+        center,
+        // A rack looks the same from both sides, but for its sheaves.
+        angle: angle + (i % 2 ? Math.PI : 0),
+        scale: [1, 0.96 + 0.08 * ((i * 0.618) % 1), 1],
+        elevation: level - ctx.datum - lift,
+        shade: RACK_LIGHT * (0.92 + 0.16 * ((i * 0.381966) % 1))
+      })),
+      { kind: "feature", featureKind: "farm", representation: "japanese-rice-rack" }
     );
     return layer;
   });

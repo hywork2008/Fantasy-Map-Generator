@@ -105,7 +105,9 @@ const crops: Record<CropKind, ReturnType<typeof crop>> = {
   wheat: crop("wheat"),
   barley: crop("barley"),
   oats: crop("oats"),
-  beans: crop("beans")
+  beans: crop("beans"),
+  rice: crop("rice"),
+  greenrice: crop("greenrice")
 };
 
 /** Null while no renderer can say which textures it takes, or when it cannot draw node materials. */
