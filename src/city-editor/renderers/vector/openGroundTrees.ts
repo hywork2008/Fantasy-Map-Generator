@@ -17,13 +17,14 @@ import { castleGrass } from "./castleGrass";
 import { FURLONG_ROLES } from "./groundUseSurfaces";
 import type { VectorRenderSurface } from "./renderDataTypes";
 import { type TownFlora, townTree } from "./townFlora";
+import { townTreeShares } from "./townTreeShares";
 
 /** One tree at most in each square of this side, in metres. */
 const SQUARE_METERS = 6.5;
 /** Width of the thickets and glades the trees gather in, in metres. */
 const THICKET_METERS = 42;
 /** The most scattered trees of one town, and the most of its groves; above it each is as likely to be left out. */
-const MOST_TREES = { scattered: 2400, grove: 9000 };
+const MOST_TREES = { scattered: 2400, grove: 5000 };
 const LEAST_RADIUS_METERS = 1.4;
 
 /** Share of the squares that hold a tree in the middle of a thicket, by what the ground is. Hypotheses. */
@@ -32,8 +33,6 @@ const DENSITY = {
   "ground-packed-earth": 0.82,
   "ground-cobble": 0.7,
   "ground-concrete": 0.2,
-  /** Nobody's ground near the town: a closed wood (`vectorGroves`). */
-  grove: 1,
   wild: 0.4,
   pasture: 0.08,
   meadow: 0.07,
@@ -49,14 +48,12 @@ const DENSEST_OUTSIDE = DENSITY.wild;
 /** Whom the trees that stand close belong to. */
 export const GROVE_OWNER = "town-grove";
 type Stand = keyof typeof MOST_TREES;
-/** How deep in a thicket (0..1) a vacant block's trees close up. */
-const OVERGROWN = 0.35;
 /** How near two trunks stand, over their crowns' radii: in a grove the crowns close. */
 const APART = { scattered: 0.8, grove: 0.56 };
 const OWNERS = { scattered: "town-trees", grove: GROVE_OWNER };
 const CROWNS = { scattered: [1.8, 2.6], grove: [3.1, 2.3] } as const;
-/** Share of that density left between the thickets, in the blocks and outside them. */
-const STRAY_SHARE = { block: 0.42, outside: 0.15 };
+/** Share of that density left between the thickets outside the blocks. */
+const STRAY_OUTSIDE = 0.15;
 
 /** How far a trunk keeps from a thing, and how far a crown does: below zero it may reach over it. */
 interface Room {
@@ -295,6 +292,7 @@ export function openGroundTrees({
 }): VectorLandscapeTree[] {
   const draw = squareDraws(doc.recipe.seed),
     thicket = thickets(draw),
+    shares = townTreeShares(doc),
     japanese = plotRegionOf(doc.urban?.settings.plotFabric) === "japan",
     zones = doc.environment?.landUse?.zones ?? [],
     blocks = new PolygonIndex<Ground>(
@@ -305,7 +303,6 @@ export function openGroundTrees({
     uses = new PolygonIndex<Ground>(
       zones.flatMap(({ kind, regions }) => (kind in DENSITY ? [[kind as Ground, regions] as const] : []))
     ),
-    groves = new PolygonIndex<true>(zones.flatMap(z => (z.kind === "grove" ? [[true, z.regions] as const] : []))),
     solid = (rings: readonly (readonly Point[])[]) => rings.map(outer => ({ outer: [...outer], holes: [] })),
     roomAt = roomFinder([
       ...surfaces.flatMap(s => {
@@ -351,23 +348,20 @@ export function openGroundTrees({
   for (let gx = fromX; gx < fromX + squares; gx++)
     for (let gy = fromY; gy < fromY + squares; gy++) {
       const roll = draw(gx, gy, 2) / density;
-      if (roll > DENSITY.grove) continue;
+      if (roll > 1) continue;
       const point: Point = [(gx + draw(gx, gy, 0)) * SQUARE_METERS, (gy + draw(gx, gy, 1)) * SQUARE_METERS],
         depth = thicket(point[0], point[1]),
-        inBlock = STRAY_SHARE.block + (1 - STRAY_SHARE.block) * depth;
+        inBlock = shares.stray + (1 - shares.stray) * depth;
       if (!inFrame(point)) continue;
-      const most = STRAY_SHARE.outside + (1 - STRAY_SHARE.outside) * depth,
+      const most = STRAY_OUTSIDE + (1 - STRAY_OUTSIDE) * depth,
         sparse = roll > DENSEST_OUTSIDE * most;
       // Out in the fields most squares are settled without a look at the blocks.
-      let stand: Stand = groves.covers(point) && groves.at(point) ? "grove" : "scattered";
-      if (stand === "scattered") {
-        if (sparse && !blocks.covers(point)) continue;
-        const block = blocks.at(point);
-        if (block ? roll > DENSITY[block] * inBlock : sparse) continue;
+      if (sparse && !blocks.covers(point)) continue;
+      const block = blocks.at(point),
         // A vacant block gone wild is a grove of the town's own where its thickets are deep.
-        if (block === "ground-earth-weeds" && depth > OVERGROWN) stand = "grove";
-        if (!block && roll > DENSITY[uses.at(point) ?? "open"] * most) continue;
-      }
+        stand: Stand = block === "ground-earth-weeds" && depth > shares.overgrown ? "grove" : "scattered";
+      if (block ? roll > DENSITY[block] * inBlock * shares.vacant(point) : sparse) continue;
+      if (!block && roll > DENSITY[uses.at(point) ?? "open"] * most) continue;
       const room = roomAt(point),
         // Few old trees among many young ones.
         [least, wider] = CROWNS[stand],
@@ -377,7 +371,7 @@ export function openGroundTrees({
       if (stand === "scattered") continue;
       // A second tree to the square, younger, where the first leaves room.
       const beside: Point = [(gx + draw(gx, gy, 10)) * SQUARE_METERS, (gy + draw(gx, gy, 11)) * SQUARE_METERS];
-      if (!inFrame(beside) || !(groves.at(beside) || blocks.at(beside) === "ground-earth-weeds")) continue;
+      if (!inFrame(beside) || blocks.at(beside) !== "ground-earth-weeds") continue;
       const young = Math.min(roomAt(beside), least + (draw(gx, gy, 12) * wider) / 2);
       if (young >= LEAST_RADIUS_METERS)
         plant(`town-tree:${gx},${gy}:b`, beside, young, draw(gx, gy, 13), draw(gx, gy, 14), stand);

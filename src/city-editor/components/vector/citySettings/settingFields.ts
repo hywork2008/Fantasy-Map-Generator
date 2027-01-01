@@ -27,10 +27,21 @@ export interface SettingFieldsContext {
   changed: () => void;
   /** Brings every control up to date with the settings. */
   sync: () => void;
+  /** Stores a setting of the land beyond the town in the open city and shares that land out anew. */
+  relayLand: (store: (settings: Partial<GenerationSettings>) => void) => void;
 }
 
 /** Makes the labelled controls of the settings panel, and keeps them so that they can all be brought up to date. */
-export function createSettingFields({ scope, input, body, read, commit, changed, sync }: SettingFieldsContext) {
+export function createSettingFields({
+  scope,
+  input,
+  body,
+  read,
+  commit,
+  changed,
+  sync,
+  relayLand
+}: SettingFieldsContext) {
   const controls: SettingControl<HTMLElement>[] = [];
   const add = <C extends SettingControl<HTMLElement>>(control: C): C => {
     controls.push(control);
@@ -129,6 +140,8 @@ export function createSettingFields({ scope, input, body, read, commit, changed,
     read,
     commit,
     changed,
+    sync,
+    relayLand,
     /** The settings as they are now. */
     s: (): GenerationSettings => input.settings,
     add,

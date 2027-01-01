@@ -13,6 +13,7 @@ import { buildPagodaLayer } from "./pagodaSvg";
 import { vectorRenderData } from "./renderData";
 import { buildShrineLayer } from "./shrineSvg";
 import { buildTownTreeLayer } from "./townTreeSvg";
+import { appendWoodPattern, buildWoodEdge } from "./woodSvg";
 
 let vectorSceneId = 0;
 
@@ -64,6 +65,7 @@ export function renderVectorDocument(
   }) as SVGSVGElement;
   const defs = element("defs", {});
   const groundPatterns = appendBlockGroundPatterns(defs, sceneId, document);
+  const woodCover = appendWoodPattern(defs, sceneId, document, data.forest);
   // One element under all else: the contours of a town without open land come right after it.
   const base = baseGroundLayer(defs, sceneId, document, {
     frame: { center: data.center, extent },
@@ -144,6 +146,7 @@ export function renderVectorDocument(
       attrs.fill = groundPatterns[groundStyle] ?? attrs.fill;
       attrs["data-vector-ground-style"] = groundStyle;
     }
+    if (woodCover && surface.featureKind === "forest") attrs.fill = woodCover;
     if (!isWaterGate2d && ["road", "river", "wall"].includes(surface.kind)) attrs["data-vector-role"] = surface.kind;
     if (surface.kind === "river" && document.site?.water.some(w => w.id === surface.id))
       attrs["data-vector-surveyed-water"] = surface.id;
@@ -174,6 +177,8 @@ export function renderVectorDocument(
       lastGround = drawn;
   }
   if (data.contours?.length || data.cliffHachures?.length) drawContours();
+  const woodEdge = buildWoodEdge(document, data.forest, paint);
+  if (woodEdge) svg.append(woodEdge);
   const townTrees = buildTownTreeLayer(document, data.townTrees ?? [], paint);
   if (townTrees) svg.append(townTrees);
   const shrines = buildShrineLayer(data.shrines ?? [], paint);

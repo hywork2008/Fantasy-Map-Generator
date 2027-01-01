@@ -2,7 +2,6 @@ import { bulkGatePoint } from "@/city-editor/generators/commerceGateFacilities";
 import { raiseVectorCommerce, vectorCommerceRoles } from "@/city-editor/generators/vector/generation/commerce";
 import { raiseExtramuralLand } from "@/city-editor/generators/vector/generation/extramuralLand";
 import { raiseVectorFerries } from "@/city-editor/generators/vector/generation/ferries";
-import { raiseVectorForest, vectorForestSettings } from "@/city-editor/generators/vector/generation/forest";
 import { raiseVectorGuilds } from "@/city-editor/generators/vector/generation/guilds";
 import { raiseVectorInns } from "@/city-editor/generators/vector/generation/inns";
 import { deriveVectorBlocks } from "@/city-editor/generators/vector/generation/landBlocks";
@@ -153,17 +152,10 @@ export function raiseTownWorks(town: SkeletonTown, roadside: VectorPolygon[]) {
   raiseOpenLandmarks(town);
   timed("connections-and-validation/landmarks");
 }
-/** The open land by use (U5b), then woodland over its wild ground by the forest settings, last: both keep clear of
- * everything raised before (P7b). */
+/** The open land by use (U5b), woods among it, last: it keeps clear of everything raised before. The urban pass shares it
+ * out round the finished town, so that a town still to come has none yet. */
 export function dressOpenLand(town: SkeletonTown) {
   const { options, timed } = town;
-  let doc = town.doc;
-  // The urban pass splits the open land again round the finished town and drops this split: before it, the split is
-  // drawn only for the woodland, which keeps off the farmed land, and its furlongs not at all.
-  if (!options.urbanFollows) doc = raiseVectorLandUse(doc);
-  else if (vectorForestSettings(doc)?.mode === "surroundings") doc = raiseVectorLandUse(doc, [], { furlongs: false });
+  if (!options.urbanFollows) town.doc = raiseVectorLandUse(town.doc);
   timed("connections-and-validation/land-use");
-  doc = raiseVectorForest(doc);
-  timed("connections-and-validation/forest");
-  town.doc = doc;
 }

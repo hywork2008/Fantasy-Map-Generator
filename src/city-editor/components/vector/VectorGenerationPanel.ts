@@ -940,7 +940,6 @@ export function createVectorGenerationPanel(
             archetype: terrainType.value as TerrainArchetypeSetting,
             reliefClass: terrainReliefClass.value as TerrainReliefClassSetting
           },
-          forestSettings: editorInput?.settings.forestSettings,
           reliefScale: editorInput?.settings.elevationRelief
         });
         run(task, "terrain", source);

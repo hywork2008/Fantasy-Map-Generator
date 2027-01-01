@@ -6,7 +6,6 @@ import {
   waterGateLayout
 } from "@/buildings/fortifications/waterGateLayout";
 import type { TownWaterKind } from "@/city-editor/generators/townWater";
-import { vectorLandscapeClimate } from "@/city-editor/generators/vector/generation/forest";
 import { vectorAppearanceContext, vectorTownProfile } from "@/city-editor/generators/vector/generation/housingCulture";
 import { cropVectorCityToMap } from "@/city-editor/generators/vector/generation/mapCrop";
 import { ditchBand, isTownDitch } from "@/city-editor/generators/vector/generation/townMoat";
@@ -40,6 +39,7 @@ import {
   openFields,
   paddyFurlongs,
   parkSurfaces,
+  vectorWoods,
   waterPointSurfaces,
   wheatFurlongs
 } from "./groundUseSurfaces";
@@ -69,7 +69,7 @@ import { vectorStructures } from "./structureMassing";
 import { createSurfacePlacer } from "./surfacePlacer";
 import { templeHallPlans, templeTrees } from "./templeTrees";
 import { vectorTerrainMesh } from "./terrainMesh";
-import { townFlora } from "./townFlora";
+import { townClimate, townFlora } from "./townFlora";
 import { vectorVillageProfile } from "./villageHouses";
 import { vectorWatermillSurfaces } from "./watermill";
 
@@ -354,7 +354,8 @@ export function vectorRenderData(
     ),
     // Fabric lines are drawn per record (`<record>~l`), or per line (`<record>~l3`) when the union fails.
     roadOwners = new Set(surfaces.filter(s => s.kind === "road").map(s => s.id.replace(/(~[sl])\d+$/, "$1")));
-  const wheat = wheatFurlongs(doc),
+  const woods = vectorWoods(doc),
+    wheat = wheatFurlongs(doc),
     fields = openFields(doc),
     paddies = paddyFurlongs(doc),
     grass = grassland(doc);
@@ -471,16 +472,7 @@ export function vectorRenderData(
     ...(fields ? { openFields: fields } : {}),
     ...(paddies.length ? { paddies } : {}),
     ...(grass ? { grassland: grass } : {}),
-    ...(doc.environment?.forest
-      ? {
-          forest: {
-            regions: doc.environment.forest.regions,
-            density: doc.environment.forest.density,
-            seed: doc.recipe.seed,
-            climate: vectorLandscapeClimate(doc)
-          }
-        }
-      : {}),
+    ...(woods ? { forest: { ...woods, seed: doc.recipe.seed, climate: townClimate(doc) } } : {}),
     piers: [
       ...(doc.environment?.harbor?.piers ?? []).flatMap(p =>
         p.polygon.outer.length === 4 ? [{ id: p.id, deck: p.polygon.outer, depth: p.depthMeters }] : []

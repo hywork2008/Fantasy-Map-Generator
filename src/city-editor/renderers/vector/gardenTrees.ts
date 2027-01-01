@@ -12,6 +12,8 @@ import { type TownFlora, townTree } from "./townFlora";
 /** Shares of the gardens: beds without a tree, then a tree or a few; the rest are small orchards. Hypotheses. */
 const BARE_SHARE = 0.42;
 const SCATTERED_SHARE = 0.88;
+/** The gardens with trees grow to this many times the usual number at most. */
+const MOST_PLANTED = 1.6;
 /** Ground each tree of a scattered garden and of an orchard takes, and the most trees of one garden. */
 const SCATTERED_GROUND_M2 = 230;
 const ORCHARD_GROUND_M2 = 60;
@@ -123,7 +125,9 @@ function gardenOf(
 ): VectorLandscapeTree[] {
   const rng = makeRng(seed),
     [style, number] = [rng(), rng()];
-  if (style < BARE_SHARE) return [];
+  // How many trees the town's settings ask for: first in more or fewer gardens, then more to a garden.
+  const many = flora.gardens(ring[0]);
+  if (style < 1 - (1 - BARE_SHARE) * Math.min(many, MOST_PLANTED)) return [];
   const xs = ring.map(p => p[0]),
     ys = ring.map(p => p[1]),
     [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)],
@@ -141,11 +145,12 @@ function gardenOf(
         ? 1 + Math.floor((ground / SCATTERED_GROUND_M2) * number * 2)
         : Math.ceil((ground / ORCHARD_GROUND_M2) * (0.5 + number * 0.7))
     ),
+    wanted = many > 1 ? Math.min(MOST_TREES, Math.round(count * many)) : count,
     edge = [...ring, ring[0]],
     // The trees of an orchard are much of an age; those of a scattered garden are not.
     age = rng(),
     trees: VectorLandscapeTree[] = [];
-  for (let k = 0; k < count * TRIES && trees.length < count; k++) {
+  for (let k = 0; k < wanted * TRIES && trees.length < wanted; k++) {
     const point: Point = [x0 + (x1 - x0) * rng(), y0 + (y1 - y0) * rng()],
       [size, kind, turn] = [rng(), rng(), rng()];
     if (!pointInPolygon(point, ring) || ways.some(way => nearestOnPolyline(point, way).dist < WAY_METERS)) continue;

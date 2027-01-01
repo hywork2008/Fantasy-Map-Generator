@@ -1102,8 +1102,57 @@
         "layout": "Town layout",
         "burial": "Burial culture",
         "buildingPattern": "Building pattern",
-        "forestMode": "Forest",
+        "landCover": "Land beyond the town",
+        "landCoverHint": "Changes the open city's surroundings at once; the town stays as it is",
+        "landCovers": {
+          "auto": "Automatic",
+          "natural": "Natural ground",
+          "mixed": "Woods and farmland"
+        },
+        "farmland": "Farmland share",
+        "farmlandAuto": "Automatic share",
+        "farmlandShare": "Farmland {{value0}}%, woods {{value1}}%",
+        "allWood": "All woods",
+        "allFarmland": "All farmland",
+        "changeLandCover": "Change the land beyond the town",
+        "woodPattern": "Where the woods lie",
+        "woodPatterns": {
+          "auto": "Automatic",
+          "riverside": "Along the river",
+          "scattered": "Scattered",
+          "blocks": "Large woods",
+          "outer": "Beyond the fields",
+          "side": "On one side",
+          "custom": "Custom"
+        },
+        "woodAwkward": "Keep to hard-to-farm land",
+        "woodRiver": "Gather along the river",
+        "woodSize": "Size of a wood",
+        "woodDistance": "Distance from the town (near to far)",
+        "woodSide": "Keep to one side",
+        "woodBearing": "Direction of that side",
+        "woodCopses": "Copses among the fields",
         "forestDensity": "Forest density",
+        "forestDensities": {
+          "sparse": "Sparse",
+          "standard": "Standard",
+          "dense": "Dense"
+        },
+        "townTreeAmount": "Trees in the town",
+        "townTreePattern": "Where the town's trees grow",
+        "townTreePatterns": {
+          "natural": "Natural",
+          "gardens": "Mostly in gardens",
+          "thickets": "Thickets on vacant ground",
+          "sparse": "Scattered singly"
+        },
+        "townTreeCentre": "Trees in the town centre",
+        "townTreeCentres": {
+          "same": "As elsewhere",
+          "fewer": "Fewer",
+          "more": "More"
+        },
+        "changeTownTrees": "Change the town's trees",
         "vegetation": "Vegetation region",
         "changeVegetation": "Change vegetation region",
         "vegetationRegions": {

@@ -5,15 +5,7 @@ import { witheredColour } from "@/city3d/three/groundWinter";
 import { dryMonth } from "@/city3d/three/japaneseFields";
 import type { RoadSurfaceId } from "@/utils/roadSurface";
 import { CASTLE_COURT_COLORS } from "../castleSurfaces";
-import {
-  ARABLE_ROLE,
-  FURLONG_ROLES,
-  GROVE_ROLE,
-  MEADOW_ROLE,
-  PADDY_ROLE,
-  TRODDEN_ROLE,
-  WILD_ROLE
-} from "../groundUseSurfaces";
+import { ARABLE_ROLE, FURLONG_ROLES, MEADOW_ROLE, PADDY_ROLE, TRODDEN_ROLE, WILD_ROLE } from "../groundUseSurfaces";
 import { YARD_COLOR } from "../plotSurfaces";
 import type { VectorRenderSurface } from "../renderDataTypes";
 
@@ -39,7 +31,6 @@ export const GROUND_TONES: Readonly<Record<VectorLandUseClass, GroundTones>> = {
 const PEBBLES = "#b9ad97",
   MARKET_STONE = "#b7a98c",
   QUAY_STONE = "#a49b88",
-  LEAF_LITTER = "#86714d",
   YOUNG_CORN = "#8b945c";
 
 /** The land's tones in the season; earth is damp and darker in the winter. */
@@ -121,9 +112,6 @@ export function groundLookOf(
           return soil(growth, 0.35);
         case WILD_ROLE:
           return soil(0.92 * growth, 0.8);
-        case GROVE_ROLE:
-          // Fallen leaves, and grass where the light comes through.
-          return soil(0.5 * growth, 1, { earth: LEAF_LITTER });
         case MEADOW_ROLE:
           return soil(growth, 0.3);
         case TRODDEN_ROLE:

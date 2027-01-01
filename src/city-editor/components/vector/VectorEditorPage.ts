@@ -42,6 +42,7 @@ import { createVectorReferenceOverlayPanel } from "./VectorReferenceOverlayPanel
 import { createVectorShipPanel } from "./VectorShipPanel";
 import { createVectorTerrainSculptPanel } from "./VectorTerrainSculptPanel";
 import { createVectorWorkbench } from "./VectorWorkbench";
+import { createVectorLandRelay } from "./vectorLandRelay";
 import { createVectorLandUseJobs, lacksVectorLandUse } from "./vectorLandUseJobs";
 import { attachVectorMeasure } from "./vectorMeasure";
 
@@ -399,6 +400,17 @@ export function mountVectorCityEditor(
     workbench?.redraw();
     presentation.redraw();
   });
+  const landRelay = createVectorLandRelay(
+    scope,
+    session.history,
+    doc => {
+      session.history.commit(doc, editorText("cityEditor.vector.settings.changeLandCover"));
+      refresh();
+    },
+    state => {
+      landUseStatus.textContent = state === "idle" ? "" : landUseText(state);
+    }
+  );
   documentWindow.content.append(actions);
   const viewport = document.createElement("div"),
     threeHost = document.createElement("div");
@@ -646,6 +658,8 @@ export function mountVectorCityEditor(
     () => scope.invalidate("vector-generation-input"),
     {
       hideSettlementGroup: true,
+      relayLand: doc => landRelay.lay(doc),
+      pendingLand: () => landRelay.pending,
       tabs: {
         basic: genTabs.panels.get("basic")!,
         terrain: genTabs.panels.get("terrain")!,

@@ -1,4 +1,5 @@
 import { shownWaterPoints } from "@/city-editor/generators/vector/waterPoints";
+import type { ForestSettings } from "@/city-editor/types/contracts/forest";
 import type { Point } from "@/city-editor/types/primitives";
 import type { VectorCityDocument } from "@/city-editor/types/vector/document";
 import type { VectorPolygon } from "@/city-editor/types/vector/generation";
@@ -32,16 +33,8 @@ export const ARABLE_ROLE = "land-use-arable";
 export const PADDY_ROLE = "land-use-paddy";
 /** Land neither tilled, mown nor grazed. On relief the 3D view paints it on the ground. */
 export const WILD_ROLE = "land-use-wild";
-/** Unworked ground under dense trees. */
-export const GROVE_ROLE = "land-use-grove";
 /** Land painted on a relief rather than laid over it: its edges, unlike a field's, may run into one another. */
-export const PAINTED_ROLES: readonly string[] = [
-  WILD_ROLE,
-  GROVE_ROLE,
-  "land-use-meadow",
-  "land-use-pasture",
-  "land-use-trodden"
-];
+export const PAINTED_ROLES: readonly string[] = [WILD_ROLE, "land-use-meadow", "land-use-pasture", "land-use-trodden"];
 export const MEADOW_ROLE = "land-use-meadow";
 export const TRODDEN_ROLE = "land-use-trodden";
 
@@ -73,8 +66,10 @@ export const WILD_GROUND_COLORS: Readonly<Record<VectorLandUseClass, string>> = 
 /** The zones as they are drawn: the ground before the walls, and what carries it on to the castle, is part of the cover
  * it shares. */
 function drawnZones(doc: VectorCityDocument, landUse: VectorLandUse) {
-  const drawn = new Map<Exclude<VectorLandUseKind, "clearance">, VectorPolygon[]>();
+  const drawn = new Map<Exclude<VectorLandUseKind, "clearance" | "grove">, VectorPolygon[]>();
   for (const { kind, regions } of landUse.zones) {
+    // The woods are drawn as one with the forest.
+    if (kind === "grove") continue;
     const as = kind === "clearance" ? CLEARANCE_COVER[landUse.landClass] : kind;
     drawn.set(as, [...(drawn.get(as) ?? []), ...regions]);
   }
@@ -82,6 +77,19 @@ function drawnZones(doc: VectorCityDocument, landUse: VectorLandUse) {
     as = CLEARANCE_COVER[landUse.landClass];
   if (grass.length) drawn.set(as, [...(drawn.get(as) ?? []), ...grass]);
   return drawn;
+}
+
+/** All the woods of a document: those raised with its natural ground and those among its fields. */
+export function vectorWoods(
+  doc: VectorCityDocument
+): { regions: VectorPolygon[]; density: ForestSettings["density"] } | undefined {
+  const raised = doc.environment?.forest,
+    among = doc.environment?.landUse?.zones.find(zone => zone.kind === "grove")?.regions ?? [],
+    settings = doc.context.requestedSettings,
+    regions = [...(raised?.regions ?? []), ...among];
+  return regions.length
+    ? { regions, density: raised?.density ?? settings?.forestDensity ?? settings?.forestSettings?.density ?? "dense" }
+    : undefined;
 }
 
 /** The open land by its use, and the woodland over it. */
@@ -96,7 +104,6 @@ export function landUseSurfaces(doc: VectorCityDocument): VectorRenderSurface[] 
       meadow: "#b0ca86",
       pasture: "#c3d394",
       wild: WILD_GROUND_COLORS[landUse.landClass],
-      grove: "#93a670",
       trodden: "#cbc199"
     } as const;
     for (const [kind, polygons] of drawnZones(doc, landUse))
@@ -140,13 +147,14 @@ export function landUseSurfaces(doc: VectorCityDocument): VectorRenderSurface[] 
       });
     }
   }
-  if (doc.environment?.forest)
+  const woods = vectorWoods(doc);
+  if (woods)
     surfaces.push({
       id: "environment:forest",
       kind: "feature",
       featureKind: "forest",
-      pieceRole: `forest-${doc.environment.forest.density}`,
-      polygons: doc.environment.forest.regions,
+      pieceRole: `forest-${woods.density}`,
+      polygons: woods.regions,
       color: "#5f7f4e",
       elevationMeters: 0.01,
       heightMeters: 0

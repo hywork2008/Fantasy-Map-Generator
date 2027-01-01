@@ -1102,8 +1102,57 @@
         "layout": "町割り",
         "burial": "埋葬文化",
         "buildingPattern": "建物パターン",
-        "forestMode": "森林",
+        "landCover": "町の外の土地",
+        "landCoverHint": "開いている都市の町の外だけをすぐに作り直します。町は変わりません",
+        "landCovers": {
+          "auto": "自動",
+          "natural": "自然の地形",
+          "mixed": "森と農地"
+        },
+        "farmland": "農地の割合",
+        "farmlandAuto": "割合を自動で決める",
+        "farmlandShare": "農地 {{value0}}%・森 {{value1}}%",
+        "allWood": "全て森",
+        "allFarmland": "全て農地",
+        "changeLandCover": "町の外の土地を変更",
+        "woodPattern": "森の並べ方",
+        "woodPatterns": {
+          "auto": "自動",
+          "riverside": "川沿い",
+          "scattered": "点在",
+          "blocks": "大きな森",
+          "outer": "農地の外",
+          "side": "片側",
+          "custom": "細かく設定"
+        },
+        "woodAwkward": "農地に使いにくい土地に寄せる",
+        "woodRiver": "川沿いに集める",
+        "woodSize": "森の大きさ",
+        "woodDistance": "町からの距離（近く〜遠く）",
+        "woodSide": "片側に寄せる",
+        "woodBearing": "寄せる方角",
+        "woodCopses": "農地の中の木立",
         "forestDensity": "森林の密度",
+        "forestDensities": {
+          "sparse": "まばら",
+          "standard": "標準",
+          "dense": "密"
+        },
+        "townTreeAmount": "町の中の木の量",
+        "townTreePattern": "町の中の木の生え方",
+        "townTreePatterns": {
+          "natural": "自然に",
+          "gardens": "庭に多く",
+          "thickets": "空き地に木立",
+          "sparse": "まばらに"
+        },
+        "townTreeCentre": "町の中心の木",
+        "townTreeCentres": {
+          "same": "周りと同じ",
+          "fewer": "少なく",
+          "more": "多く"
+        },
+        "changeTownTrees": "町の中の木を変更",
         "vegetation": "植生の地域",
         "changeVegetation": "植生の地域を変更",
         "vegetationRegions": {

@@ -1,17 +1,13 @@
 import { pointInPolygon } from "@/city-editor/generators/geom";
 import { treeBiomeForClimate } from "@/city-editor/generators/landscapeVegetation";
 import { featureReservations } from "@/city-editor/generators/vector/environmentState";
-import { validateVectorForest } from "@/city-editor/generators/vector/forest";
 import { townSiteLand } from "@/city-editor/generators/vector/generation/villageMoatLand";
 import { regionArea, regionBoolean, regionProbe } from "@/city-editor/generators/vector/geometry/regions";
 import { samplePath } from "@/city-editor/generators/vector/geometry/sampling";
 import { simpleContour } from "@/city-editor/generators/vector/geometry/surfaces";
 import { allVectorWater } from "@/city-editor/generators/vector/geometry/water";
-import { landUseRegions } from "@/city-editor/generators/vector/landUse";
 import { vectorOccupiedSites } from "@/city-editor/generators/vector/occupancy";
-import { vectorSteepGround } from "@/city-editor/generators/vector/terrain/steepGround";
 import type { BurgSiteBiome } from "@/city-editor/types/contracts/burgSiteDescriptor";
-import type { ForestSettings } from "@/city-editor/types/contracts/forest";
 import type { LandscapeClimate } from "@/city-editor/types/contracts/landscape";
 import type { Point } from "@/city-editor/types/primitives";
 import type { VectorCityDocument } from "@/city-editor/types/vector/document";
@@ -119,10 +115,6 @@ function corridor(line: Point[], width: number): VectorPolygon[] {
     ];
   });
 }
-
-/** The forest settings asked for: the requested settings of the town. */
-export const vectorForestSettings = (doc: VectorCityDocument): ForestSettings | undefined =>
-  doc.context.requestedSettings?.forestSettings;
 
 /** Whether trees grow in the town's climate (the FMG burg's biome and temperature), as the mesh editor judges it. */
 export function vectorTreesGrow(doc: VectorCityDocument): boolean {
@@ -243,38 +235,4 @@ export function vectorCountryside(doc: VectorCityDocument, townLand: VectorPolyg
       return [];
     }
   }
-}
-
-/**
- * Woodland by the forest settings and the mesh editor's land-cover rules (P7b, `forestLandCover`/`buildForestPlan`).
- * `surroundings` covers the countryside (`vectorCountryside`), less the land the land use (U5b) farms: then only its
- * wild ground. `farmland` covers only fields, which the meshless editor does not raise, and `legacy` none. A
- * treeless climate (the FMG burg's biome and temperature) grows none.
- */
-export function raiseVectorForest(doc: VectorCityDocument): VectorCityDocument {
-  const settings = vectorForestSettings(doc);
-  if (settings?.mode !== "surroundings" || !doc.site) return doc;
-  if (!vectorTreesGrow(doc)) return doc;
-  // No wood on a rock's cliffs and faces over 45° (docs/plan/ce-meshless-fort-steep-stronghold-relief.md §9).
-  const countryside = vectorCountryside(doc),
-    bare = [...landUseRegions(doc, ["arable", "paddy", "meadow", "pasture", "grove"]), ...vectorSteepGround(doc)],
-    regions = (bare.length ? regionBoolean(countryside, bare, "difference") : countryside).filter(
-      r => regionArea(r) >= MIN_REGION_M2 && simpleContour(r.outer, true) && r.holes.every(h => simpleContour(h, true))
-    );
-  if (!regions.length) return doc;
-  const next: VectorCityDocument = {
-    ...doc,
-    environment: {
-      features: {},
-      hidden: [],
-      ...doc.environment,
-      forest: {
-        mode: settings.mode,
-        density: settings.density,
-        regions,
-        areaM2: regions.reduce((n, r) => n + regionArea(r), 0)
-      }
-    }
-  };
-  return validateVectorForest(next).length ? doc : next;
 }

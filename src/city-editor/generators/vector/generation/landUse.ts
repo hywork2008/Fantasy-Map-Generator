@@ -9,7 +9,7 @@ import {
   regionProbe
 } from "@/city-editor/generators/vector/geometry/regions";
 import { samplePath } from "@/city-editor/generators/vector/geometry/sampling";
-import { simpleContour } from "@/city-editor/generators/vector/geometry/surfaces";
+import { pathSurface, simpleContour } from "@/city-editor/generators/vector/geometry/surfaces";
 import { allVectorWater, vectorWaterSurfaces } from "@/city-editor/generators/vector/geometry/water";
 import { validateVectorLandUse } from "@/city-editor/generators/vector/landUse";
 import { bandBeside, sogamaeStretches } from "@/city-editor/generators/vector/sogamaeGround";
@@ -18,7 +18,12 @@ import { plotRegionOf } from "@/city-editor/types/contracts/burgage";
 import type { Point } from "@/city-editor/types/primitives";
 import type { VectorCityDocument } from "@/city-editor/types/vector/document";
 import type { VectorPolygon } from "@/city-editor/types/vector/generation";
-import type { VectorLandUse, VectorLandUseClass, VectorLandUseKind } from "@/city-editor/types/vector/landUse";
+import type {
+  VectorFurlong,
+  VectorLandUse,
+  VectorLandUseClass,
+  VectorLandUseKind
+} from "@/city-editor/types/vector/landUse";
 import { STANDARD_BIOME_KEYS, type StandardBiomeKey } from "@/types/biome";
 import { castleWithin } from "./castleRings";
 import {
@@ -28,16 +33,17 @@ import {
   sitesBeyondTown,
   unpinched,
   vectorCountryside,
-  vectorForestSettings,
   vectorLandscapeClimate,
   vectorTreesGrow
 } from "./forest";
 import { vectorFurlongs, vectorJapaneseFields } from "./furlongs";
-import { vectorGroves } from "./groves";
+import { resolveLandCover } from "./landCover";
+import { createLandGrid, type LandGrid } from "./landGrid";
 import { vectorReachableLand } from "./reachability";
-import { ARABLE_MAX_SLOPE, PASTURE_MAX_SLOPE, steepGround, vectorGroundSlope } from "./steepLand";
+import { ARABLE_MAX_SLOPE, type GroundSlope, PASTURE_MAX_SLOPE, steepGround, vectorGroundSlope } from "./steepLand";
 import { isNaturalRiverPath } from "./townMoat";
 import { troddenWallGround, wallClearanceBand } from "./wallGround";
+import { fieldCopses, planWoods } from "./woodland";
 
 /** Pieces smaller than this are slivers between the zones, left to the wild ground. */
 const MIN_ZONE_M2 = 400;
@@ -325,11 +331,61 @@ function waterBanks(doc: VectorCityDocument): VectorPolygon[] {
   });
 }
 
+/** Copses smaller than this, cut by a road or the frame, are none. */
+const LEAST_COPSE_M2 = 120;
+/** What a copse leaves of a strip, less than this, is headland. */
+const LEAST_STRIP_M2 = 30;
+/** The slope is read at points this far apart: it is asked for at every square, many times over. */
+const SLOPE_STEP_METERS = 30;
+
+/** How steep the ground is, read once for each step of a wide grid. */
+function coarseSlope(slope: GroundSlope, extentMeters: number): (p: Point) => number {
+  const known = new Map<number, number>(),
+    across = Math.ceil(extentMeters / SLOPE_STEP_METERS) + 2;
+  return ([x, y]) => {
+    const i = Math.round(x / SLOPE_STEP_METERS),
+      j = Math.round(y / SLOPE_STEP_METERS),
+      key = (j + across) * 4 * across + i + across;
+    let steep = known.get(key);
+    if (steep === undefined) {
+      const s = slope([i * SLOPE_STEP_METERS, j * SLOPE_STEP_METERS]);
+      steep = Math.hypot(s.x, s.y);
+      known.set(key, steep);
+    }
+    return steep;
+  };
+}
+
+/** The furlongs with the copses at their corners taken out of their strips. */
+function furlongsRound(furlongs: VectorFurlong[], copses: readonly VectorPolygon[]): VectorFurlong[] {
+  const boxes = copses.map(c => boxOf([c])),
+    near = (region: VectorPolygon) => {
+      const [x0, y0, x1, y1] = boxOf([region]);
+      return copses.filter((_, i) => boxes[i][0] < x1 && boxes[i][2] > x0 && boxes[i][1] < y1 && boxes[i][3] > y0);
+    },
+    cut = (regions: VectorPolygon[], least: number) =>
+      regions.flatMap(region => {
+        const on = near(region);
+        if (!on.length) return [region];
+        return regionBoolean([region], on, "difference")
+          .flatMap(unpinched)
+          .filter(
+            r => regionArea(r) >= least && simpleContour(r.outer, true) && r.holes.every(h => simpleContour(h, true))
+          );
+      });
+  return furlongs.flatMap(f => {
+    const strips = cut(f.strips, LEAST_STRIP_M2);
+    return strips.length ? [{ ...f, outline: cut(f.outline, LEAST_STRIP_M2), strips }] : [];
+  });
+}
+
 /**
- * The open land beyond the town split by use (pre-acceptance U5b): hay meadow on the river's flood plain, arable
- * round the town and out along its roads, pasture beyond, and wild ground past that, each as far as the town's biome
- * farms (`LAND_USE_REACH`), half as far with no pasture when the forest settings ask woodland round the town. Only land reached from the town centre through the gates and over the bridges (U5) is
- * farmed; ground cut off stays wild. Groves stand among all of it near the town (`vectorGroves`). A dry land farms only irrigated plots by its rivers and round the town.
+ * The open land beyond the town split by use (pre-acceptance U5b): woods first, where the land is hardest to farm from
+ * the town (docs/plan/ce-meshless-woods-and-fields.md), then hay meadow on the river's flood plain, arable round the town
+ * and out along its roads (`LAND_USE_REACH`) and pasture on the rest. Ground no cart comes to from the town, through the
+ * gates and over the bridges (U5), is not farmed unless the share of farmland was asked for. Where the land bears no
+ * woods by itself the farming keeps to its reach and the rest is wild. A fort without a land cover of its own stands
+ * among its natural woods.
  */
 export function raiseVectorLandUse(
   doc: VectorCityDocument,
@@ -339,38 +395,69 @@ export function raiseVectorLandUse(
 ): VectorCityDocument {
   if (!doc.site?.domain.length) return doc;
   const landClass = vectorLandUseClass(doc),
-    wooded = vectorForestSettings(doc)?.mode === "surroundings" && vectorTreesGrow(doc),
-    isFort = doc.context.settlementGroup === "fort" || doc.generation?.settings.settlement === "fort",
+    settings = doc.context.requestedSettings,
+    isFort =
+      (doc.context.settlementGroup === "fort" || doc.generation?.settings.settlement === "fort") &&
+      !settings?.landCover &&
+      (!!doc.environment?.forest || settings?.forestSettings?.mode !== "surroundings"),
     base = LAND_USE_REACH[landClass],
-    // Woodland asked round the town: the fields reach half as far and the beasts graze the wood (wood-pasture).
     // A fort is a military stronghold rather than a farming town: suppress town-centred farmland so wild mountain
     // slopes and forest surround the castle (redesign §4.1).
-    r = isFort
-      ? { ...base, town: 0, road: Math.min(base.road, 50), meadowTown: 0, pasture: 0 }
-      : wooded
-        ? { ...base, town: base.town / 2, road: base.road / 2, pasture: 0 }
-        : base,
+    r = isFort ? { ...base, town: 0, road: Math.min(base.road, 50), meadowTown: 0, pasture: 0 } : base,
     countryside = vectorCountryside(doc, townLand);
   if (!countryside.length) return doc;
-  const reachable = vectorReachableLand(doc, townCentre(doc)),
-    farmable = reachable ? regionBoolean(countryside, reachable, "intersection") : countryside,
+  const split = doc.context.townPlan?.vacant?.length ? mendedPieces : unpinched,
     townAll = [...townSiteLand(doc), ...townLand],
-    // Left to the trees before the rest is shared out: the fields lie round them.
-    groves = isFort ? [] : clean(vectorGroves(doc, landClass, countryside, townAll), mendedPieces),
-    open = groves.length ? regionBoolean(farmable, groves, "difference") : farmable,
+    naturalRivers = Object.values(doc.paths).filter(isNaturalRiverPath),
+    cover = resolveLandCover(settings, {
+      seed: doc.recipe.seed,
+      landClass,
+      river: naturalRivers.length > 0
+    }),
+    // On natural relief the plough keeps off steep ground, and the beasts off the steepest (P8h).
+    slope = vectorGroundSlope(doc),
+    shared = !isFort && cover.kind === "mixed" && cover.farmland !== undefined,
+    natural = !isFort && cover.kind === "natural";
+  let groves: VectorPolygon[] = [],
+    grid: LandGrid | undefined,
+    toil: Float64Array | undefined;
+  if (shared) {
+    const steepness = slope && coarseSlope(slope, doc.frame.extentMeters);
+    grid = createLandGrid(doc, countryside, townAll, steepness);
+    const squares = grid,
+      wet = new Set<number>();
+    squares.covered(naturalRivers.map(p => ({ ...pathSurface(p) }))).forEach((on, index) => {
+      if (on) wet.add(index);
+    });
+    const plan = planWoods(
+      squares,
+      cover,
+      (1 - cover.farmland! / 100) * cover.wooded,
+      countryside,
+      doc.recipe.seed,
+      index => wet.has(index),
+      steepness
+    );
+    groves = clean(plan.woods, mendedPieces);
+    toil = plan.toil;
+  }
+  // Without trees to grow there the woods' ground is the land's own.
+  const bare = groves.length && !vectorTreesGrow(doc) ? groves : [],
+    reachable = cover.asked && shared ? undefined : vectorReachableLand(doc, townCentre(doc)),
+    farmable = natural ? [] : reachable ? regionBoolean(countryside, reachable, "intersection") : countryside,
+    open = groves.length && farmable.length ? regionBoolean(farmable, groves, "difference") : farmable,
     // Every reach is kept only where it meets the open land (`claim`).
     box = boxOf(open),
     town = townAll.map(d => ({ points: d.outer, closed: true })),
     roads = Object.values(doc.paths)
       .filter(p => p.role === "road")
       .map(p => ({ points: samplePath(p).map(s => s.point) })),
-    rivers = Object.values(doc.paths)
-      .filter(isNaturalRiverPath)
-      .map(p => ({ points: samplePath(p).map(s => s.point) })),
+    rivers = naturalRivers.map(p => ({ points: samplePath(p).map(s => s.point) })),
     zones = new Map<VectorLandUseKind, VectorPolygon[]>();
-  // On natural relief the plough keeps off steep ground, and the beasts off the steepest (P8h).
-  const slope = vectorGroundSlope(doc),
-    [unploughed, ungrazed] = slope ? steepGround(slope, countryside, [ARABLE_MAX_SLOPE, PASTURE_MAX_SLOPE]) : [[], []],
+  if (bare.length) groves = [];
+  const [unploughed, ungrazed] = slope
+      ? steepGround(slope, countryside, [ARABLE_MAX_SLOPE, PASTURE_MAX_SLOPE])
+      : [[], []],
     steepFor: Partial<Record<VectorLandUseKind, VectorPolygon[]>> = {
       arable: unploughed,
       paddy: unploughed,
@@ -378,9 +465,8 @@ export function raiseVectorLandUse(
     };
   let taken: VectorPolygon[] = groves;
   if (groves.length) zones.set("grove", groves);
-  const split = doc.context.townPlan?.vacant?.length ? mendedPieces : unpinched;
   const claim = (kind: VectorLandUseKind, ground: VectorPolygon[]) => {
-    if (!ground.length) return;
+    if (!ground.length || !open.length) return;
     const steep = steepFor[kind] ?? [],
       kept = regionBoolean(open, ground, "intersection"),
       regions = clean(
@@ -394,10 +480,11 @@ export function raiseVectorLandUse(
   const japan = plotRegionOf(doc.context.requestedSettings?.plotFabric) === "japan",
     round = (radius: number) => reach(town, radius, box, townAll, japan),
     fields = () => [...(r.town > 0 ? round(r.town) : []), ...reach(roads, r.road, box), ...reach(rivers, r.river, box)];
-  if (japan) {
+  if (natural) taken = [];
+  else if (japan) {
     // Dry fields round the houses and paddies beyond them (a hypothesis), with no meadow or pasture. A wet land's
     // meadows are paddies.
-    const farmed = [...fields(), ...round(r.meadowTown), ...reach(rivers, r.meadow, box)],
+    const farmed = shared ? open : [...fields(), ...round(r.meadowTown), ...reach(rivers, r.meadow, box)],
       areaWithin = (ground: VectorPolygon[]) =>
         ground.length
           ? regionBoolean(regionBoolean(open, ground, "intersection"), unploughed, "difference").reduce(
@@ -407,7 +494,7 @@ export function raiseVectorLandUse(
           : 0,
       dry = areaWithin(farmed) * JP_DRY_SHARE[landClass === "boreal" || landClass === "cold" ? "cold" : "warm"];
     let near = Math.min(LEAST_DRY_REACH, r.town),
-      far = r.town;
+      far = shared ? Math.max(r.town, doc.frame.extentMeters / 2) : r.town;
     for (let i = 0; i < DRY_REACH_STEPS; i++) {
       const mid = (near + far) / 2;
       if (areaWithin(round(mid)) < dry) near = mid;
@@ -420,7 +507,7 @@ export function raiseVectorLandUse(
     claim("arable", fields());
     // A wet land mows what it does not plough round the town.
     claim("meadow", round(r.meadowTown));
-    claim("pasture", r.pasture === Number.POSITIVE_INFINITY ? open : round(r.pasture));
+    claim("pasture", shared || r.pasture === Number.POSITIVE_INFINITY ? open : round(r.pasture));
   }
   const left = regionBoolean(countryside, taken, "difference"),
     wild = clean(left, split);
@@ -433,15 +520,7 @@ export function raiseVectorLandUse(
   if (!zones.size) return doc;
   const half = doc.frame.extentMeters / 2;
   for (const [kind, regions] of zones) zones.set(kind, inFrame(regions, half));
-  const landUse: VectorLandUse = {
-    version: 1,
-    landClass,
-    zones: [...zones].map(([kind, regions]) => ({
-      kind,
-      regions,
-      areaM2: regions.reduce((n, x) => n + regionArea(x), 0)
-    }))
-  };
+  const fieldsOf = (): VectorFurlong[] => (options.furlongs === false ? [] : layFurlongs());
   const roadLines = roads.map(r => r.points),
     banks = japan ? waterBanks(doc) : [],
     /** What the fields leave along the water stays the grass of their zone. */
@@ -449,27 +528,63 @@ export function raiseVectorLandUse(
       const regions = zones.get(kind) ?? [];
       return regions.length && banks.length ? clean(regionBoolean(regions, banks, "difference"), split) : regions;
     },
-    furlongs =
-      options.furlongs === false
-        ? []
-        : japan
-          ? [
-              ...vectorJapaneseFields("dry", tilled("arable"), roadLines, doc.recipe.seed, townCentre(doc), slope),
-              ...vectorJapaneseFields("paddy", tilled("paddy"), roadLines, doc.recipe.seed, townCentre(doc), slope)
-            ]
-          : vectorFurlongs(
-              zones.get("arable") ?? [],
-              roadLines,
-              doc.recipe.seed,
-              townCentre(doc),
-              // The dry south kept the two-field course (corn and fallow); elsewhere three fields.
-              landClass === "steppe" || landClass === "desert" ? 2 : 3,
-              slope
-            );
+    layFurlongs = (): VectorFurlong[] =>
+      japan
+        ? [
+            ...vectorJapaneseFields("dry", tilled("arable"), roadLines, doc.recipe.seed, townCentre(doc), slope),
+            ...vectorJapaneseFields("paddy", tilled("paddy"), roadLines, doc.recipe.seed, townCentre(doc), slope)
+          ]
+        : vectorFurlongs(
+            zones.get("arable") ?? [],
+            roadLines,
+            doc.recipe.seed,
+            townCentre(doc),
+            // The dry south kept the two-field course (corn and fallow); elsewhere three fields.
+            landClass === "steppe" || landClass === "desert" ? 2 : 3,
+            slope
+          );
+  let furlongs = fieldsOf();
+  // The copses take the corners between the furlongs once these are laid.
+  if (grid && toil && cover.farmland! < 100 && vectorTreesGrow(doc)) {
+    const fields = (["arable", "paddy"] as const).flatMap(kind => zones.get(kind) ?? []),
+      copses = fieldCopses(grid, toil, furlongs, cover.weights.copses, doc.recipe.seed),
+      placed = copses.length
+        ? inFrame(
+            regionBoolean(copses, fields, "intersection")
+              .flatMap(unpinched)
+              .filter(x => regionArea(x) >= LEAST_COPSE_M2 && simpleContour(x.outer, true) && !x.holes.length),
+            half
+          )
+        : [];
+    if (placed.length) {
+      for (const kind of ["arable", "paddy"] as const) {
+        const regions = zones.get(kind);
+        if (regions) zones.set(kind, clean(regionBoolean(regions, placed, "difference"), split));
+      }
+      zones.set("grove", [...(zones.get("grove") ?? []), ...placed]);
+      furlongs = furlongsRound(furlongs, placed);
+    }
+  }
+  const landUse: VectorLandUse = {
+    version: 1,
+    landClass,
+    zones: [...zones]
+      .filter(([, regions]) => regions.length)
+      .map(([kind, regions]) => ({
+        kind,
+        regions,
+        areaM2: regions.reduce((n, x) => n + regionArea(x), 0)
+      }))
+  };
   if (furlongs.length) landUse.furlongs = furlongs;
   const next: VectorCityDocument = {
     ...doc,
     environment: { features: {}, hidden: [], ...doc.environment, landUse }
   };
-  return validateVectorLandUse(next).length ? doc : next;
+  if (!validateVectorLandUse(next).length) return next;
+  if (!landUse.furlongs) return doc;
+  // Woods and fields without their strips rather than none at all.
+  const { furlongs: _strips, ...plain } = landUse,
+    unstripped: VectorCityDocument = { ...next, environment: { ...next.environment!, landUse: plain } };
+  return validateVectorLandUse(unstripped).length ? doc : unstripped;
 }

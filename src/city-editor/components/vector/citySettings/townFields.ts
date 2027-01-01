@@ -10,7 +10,7 @@ import { BURIAL_CULTURE_PRESETS, getBurialCulturePreset } from "@/data/burialCul
 import { VEGETATION_REGIONS } from "@/data/vegetationRegions";
 import { type EditorMessageKey, editorText } from "@/i18n/editorMessages";
 import { applySetting } from "./appliedSetting";
-import { defaultForestMode } from "./naturalGround";
+import { landCoverFields } from "./landCoverFields";
 import { autoLabel, type SettingFields, settingText as text } from "./settingFields";
 
 /** Facility counts, as the mesh editor's facility panel sets them: read on the next generation (P9i-2). */
@@ -120,22 +120,7 @@ export function townFields(fields: SettingFields) {
     () => s().buildingPattern ?? "medieval",
     v => (s().buildingPattern = v)
   );
-  const forestDensity = () => s().forestSettings?.density ?? s().forestDensity ?? "standard";
-  const forestModeControl = select(
-    "forestMode",
-    ["legacy", "farmland", "surroundings"] as const,
-    () => s().forestSettings?.mode ?? defaultForestMode(s()),
-    v => {
-      s().forestSettings = { version: 1, density: forestDensity(), mode: v };
-      delete s().forestDensity;
-    }
-  );
-  const forestDensityControl = select("forestDensity", ["sparse", "standard", "dense"] as const, forestDensity, v => {
-    const chosen = s().forestSettings;
-    // A mode not chosen stays so: it follows the settlement and its ground, whatever the density.
-    if (chosen) s().forestSettings = { ...chosen, density: v };
-    else s().forestDensity = v;
-  });
+  const landCover = landCoverFields(fields);
   addVegetationField(fields);
-  return { burialControl, buildingPatternControl, forestModeControl, forestDensityControl };
+  return { burialControl, buildingPatternControl, ...landCover };
 }

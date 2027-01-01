@@ -72,12 +72,12 @@ describe("meshless city settings without the mesh editor", () => {
       ui.pick("walls", "true");
       ui.pick("wallShape", "round");
       ui.pick("historicalPeriod", "lateMedieval");
-      ui.pick("forestMode", "surroundings");
+      ui.pick("landCover", "natural");
       expect(ui.input.settings.config.coast).toBe("bay");
       expect(ui.input.settings.config.features.port).toBe(true);
       expect(ui.input.settings.config.features.walls).toBe(true);
       expect(ui.input.settings.wallShape).toBe("round");
-      expect(ui.input.settings.forestSettings).toEqual({ version: 1, mode: "surroundings", density: "standard" });
+      expect(ui.input.settings.landCover).toEqual({ version: 1, kind: "natural" });
       expect(ui.changes()).toBe(6);
       const doc = vectorInputFromEditor(ui.input);
       expect(doc.context.historicalPeriod).toBe("lateMedieval");
@@ -394,34 +394,50 @@ describe("meshless city settings without the mesh editor", () => {
     }
   });
 
-  it("shows the forest mode a fort is generated with, and leaves it unchosen when only the density is set", () => {
+  it("shares the land by a slider and a pattern, and takes the older forest modes along", () => {
+    const ui = mount(),
+      shown = (key: string) => !ui.field<HTMLElement>(key).closest("label")!.hidden;
+    try {
+      ui.input.settings.forestSettings = { version: 1, mode: "surroundings", density: "sparse" };
+      ui.refresh();
+      expect(ui.field<HTMLSelectElement>("landCover").value).toBe("mixed");
+      expect(ui.field<HTMLInputElement>("farmland").value).toBe("0");
+      ui.pick("farmland", "70");
+      expect(ui.input.settings.landCover).toEqual({ version: 1, kind: "mixed", farmland: 70 });
+      expect(ui.input.settings.forestSettings).toBeUndefined();
+      expect(ui.input.settings.forestDensity).toBe("sparse");
+      expect(ui.field<HTMLInputElement>("farmlandAuto").checked).toBe(false);
+      ui.pick("farmlandAuto", "true");
+      expect(ui.input.settings.landCover).toEqual({ version: 1, kind: "mixed" });
+      ui.panel.querySelector<HTMLButtonElement>('[data-land-cover-end="100"]')!.click();
+      expect(ui.input.settings.landCover?.farmland).toBe(100);
+      expect(shown("woodRiver")).toBe(false);
+      ui.pick("woodPattern", "riverside");
+      ui.pick("woodPattern", "custom");
+      expect(shown("woodRiver")).toBe(true);
+      // One's own pattern starts from the one before it.
+      expect(ui.field<HTMLInputElement>("woodRiver").value).toBe("75");
+      ui.pick("woodRiver", "20");
+      expect(ui.input.settings.landCover).toMatchObject({ farmland: 100, pattern: "custom", weights: { river: 20 } });
+      ui.pick("landCover", "natural");
+      expect([shown("farmland"), shown("woodPattern"), shown("woodRiver")]).toEqual([false, false, false]);
+      ui.pick("landCover", "auto");
+      expect(ui.input.settings.landCover).toBeUndefined();
+    } finally {
+      ui.dispose();
+    }
+  });
+
+  it("leaves a fort its natural woods until the land is asked for", () => {
     const ui = mount();
     try {
-      const shown = () => ui.field<HTMLSelectElement>("forestMode").value;
-      expect(shown()).toBe("legacy");
       ui.pick("settlementGroup", "fort");
-      expect(shown()).toBe("surroundings");
-      for (const density of ["dense", "sparse", "standard", "dense"]) {
-        ui.pick("forestDensity", density);
-        expect(ui.input.settings.forestSettings).toBeUndefined();
-        expect(ui.input.settings.forestDensity).toBe(density);
-        expect(shown()).toBe("surroundings");
-      }
-      ui.pick("fortTerrain", "off");
-      expect(shown()).toBe("legacy");
-      ui.pick("fortTerrain", "auto");
-      expect(shown()).toBe("surroundings");
-      ui.pick("settlementGroup", "town");
-      expect(shown()).toBe("legacy");
-      expect(ui.field<HTMLSelectElement>("forestDensity").value).toBe("dense");
-      // A mode picked takes the density along, and holds for every settlement.
-      ui.pick("settlementGroup", "fort");
-      ui.pick("forestMode", "legacy");
-      expect(ui.input.settings.forestSettings).toEqual({ version: 1, mode: "legacy", density: "dense" });
-      expect(ui.input.settings.forestDensity).toBeUndefined();
-      ui.pick("forestDensity", "sparse");
-      expect(ui.input.settings.forestSettings).toEqual({ version: 1, mode: "legacy", density: "sparse" });
-      expect(shown()).toBe("legacy");
+      ui.pick("forestDensity", "dense");
+      expect(ui.input.settings.forestDensity).toBe("dense");
+      const forestOf = () => vectorTerrainRequest(ui.input, { seed: "fort" }).task.settings.forestSettings;
+      expect(forestOf()).toEqual({ density: "dense" });
+      ui.pick("farmland", "60");
+      expect(forestOf()).toEqual({ version: 1, mode: "legacy", density: "dense" });
     } finally {
       ui.dispose();
     }
@@ -441,7 +457,7 @@ describe("meshless city settings without the mesh editor", () => {
       const coast = ui.field<HTMLSelectElement>("coast");
       const elevationPreset = ui.field<HTMLSelectElement>("elevationPreset");
       const walls = ui.field<HTMLInputElement>("walls");
-      const forestMode = ui.field<HTMLSelectElement>("forestMode");
+      const landCover = ui.field<HTMLSelectElement>("landCover");
 
       expect(archetype.disabled).toBe(true);
       expect(archetype.parentElement!.hidden).toBe(true);
@@ -459,7 +475,7 @@ describe("meshless city settings without the mesh editor", () => {
         erosion,
         rotation,
         reliefScale,
-        forestMode
+        landCover
       ]) {
         expect(el.disabled).toBe(false);
       }
@@ -468,7 +484,8 @@ describe("meshless city settings without the mesh editor", () => {
       expect(coast.disabled).toBe(true);
       expect(elevationPreset.parentElement!.hidden).toBe(true);
       expect(walls.disabled).toBe(true);
-      expect(forestMode.value).toBe("surroundings");
+      expect(landCover.value).toBe("auto");
+      expect(ui.field<HTMLElement>("farmland").closest("label")!.hidden).toBe(true);
 
       ui.pick("terrainArchetype", "coastal-pass");
       ui.pick("terrainReliefClass", "upland");

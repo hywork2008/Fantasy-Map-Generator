@@ -8,7 +8,7 @@ import {
 } from "@/city-editor/generators/vector/generation/editorCity";
 import type { VectorEditorGenerationInput } from "@/city-editor/generators/vector/generation/editorInput";
 import type { GenerationSettings } from "@/city-editor/types/generation";
-import { defaultForestMode } from "./naturalGround";
+import { keepsNaturalWoods } from "./naturalGround";
 
 const input = (changes: Partial<GenerationSettings>): VectorEditorGenerationInput => ({
   seed: "forest-default",
@@ -23,7 +23,7 @@ const request = (changes: Partial<GenerationSettings>) => {
 };
 const groundOf = ({ task }: ReturnType<typeof request>) => (task.kind === "city" ? task.ground : undefined);
 
-describe("the forest mode of a city whose mode was not chosen", () => {
+describe("the natural woods of a city whose land cover was not chosen", () => {
   it.each<[string, Partial<GenerationSettings>]>([
     ["a fort", { settlementGroup: "fort" }],
     ["a fort of a chosen landform", { settlementGroup: "fort", fortTerrain: "mesa" }],
@@ -33,11 +33,17 @@ describe("the forest mode of a city whose mode was not chosen", () => {
     ["a town", { settlementGroup: "town" }],
     ["a village", { settlementGroup: "village" }]
   ])("matches the ground %s is generated on", (_name, settings) => {
-    expect(defaultForestMode(input(settings).settings)).toBe(groundOf(request(settings)) ? "surroundings" : "legacy");
+    expect(keepsNaturalWoods(input(settings).settings)).toBe(!!groundOf(request(settings)));
   });
 
-  it("is the woodland of the surroundings in Terrain mode", () => {
-    expect(defaultForestMode(input({ mode: "terrain" }).settings)).toBe("surroundings");
+  it("gives way to a land cover of its own, which Terrain mode takes as wood or bare ground", () => {
+    const landCover = { version: 1, kind: "mixed", farmland: 40 } as const,
+      forestOf = (settings: Partial<GenerationSettings>) =>
+        vectorTerrainRequest(input(settings), { seed: "a" }).task.settings.forestSettings?.mode;
+    expect(keepsNaturalWoods(input({ settlementGroup: "fort", landCover }).settings)).toBe(false);
+    expect(groundOf(request({ settlementGroup: "fort", landCover }))?.forestSettings?.mode).toBe("legacy");
+    expect(forestOf({ mode: "terrain", landCover })).toBe("surroundings");
+    expect(forestOf({ mode: "terrain", landCover: { version: 1, kind: "natural" } })).toBe("legacy");
   });
 
   it("hands the generator a density alone, and a chosen mode over it", () => {

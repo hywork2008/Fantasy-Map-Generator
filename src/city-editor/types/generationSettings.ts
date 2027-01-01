@@ -140,6 +140,11 @@ export interface GenerationSettings {
   /** CE meshless: the woodland density chosen while the forest mode is left to the generator. Read only without
    * `forestSettings`, which always names a mode. */
   forestDensity?: import("./contracts/forest").ForestSettings["density"];
+  /** CE meshless: woods and farmland beyond the town; it goes before `forestSettings`
+   * (docs/plan/ce-meshless-woods-and-fields.md). */
+  landCover?: import("./contracts/landCover").LandCoverSettings;
+  /** CE meshless: the trees of gardens and vacant ground, only drawn. */
+  townTrees?: import("./contracts/landCover").TownTreeSettings;
   buildingHeightLimit?: import("./contracts/buildingHeightLimits").BuildingHeightLimit;
 
   /** Automatic housing-area calibration; never changes in-block lot dimensions. */

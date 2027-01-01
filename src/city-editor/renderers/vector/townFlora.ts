@@ -4,9 +4,11 @@ import { type TreeBiome, treeBiomeForClimate } from "@/city-editor/generators/la
 import { vectorLandscapeClimate } from "@/city-editor/generators/vector/generation/forest";
 import { growsRegionalFlora } from "@/city-editor/generators/vegetationRegions";
 import { plotRegionOf } from "@/city-editor/types/contracts/burgage";
+import type { LandscapeClimate } from "@/city-editor/types/contracts/landscape";
 import type { Point } from "@/city-editor/types/primitives";
 import type { VectorCityDocument } from "@/city-editor/types/vector/document";
 import type { VectorLandscapeTree } from "@/city-editor/types/vector/landscape";
+import { townTreeShares } from "./townTreeShares";
 
 /**
  * The trees people plant behind their houses and those that come up by themselves on open ground, in the town's biome
@@ -19,6 +21,8 @@ export interface TownFlora {
   orchard(point: Point, roll: number): TreeSpecies | undefined;
   /** The tree of a churchyard: a yew, a cypress by the Mediterranean, or what stands for them in the biome. */
   churchyard(point: Point): TreeSpecies | undefined;
+  /** How many trees the gardens about a point have against the usual. */
+  gardens(point: Point): number;
   /** A tree on ground nobody has built on. */
   open(point: Point): TreeSpecies | undefined;
 }
@@ -47,33 +51,34 @@ const ORCHARD_COLDEST_C = 3;
 /** The biomes of the mountains, whose Japanese flora is that of the cool zone. */
 const MOUNTAIN_ZONES: ReadonlySet<TreeBiome> = new Set(["cedar", "conifer", "fir"]);
 
+/** The climate a town's trees and the woods round it are drawn from: a Japanese town has its country's own trees where
+ * its biome is one they grow in and the city names no flora. */
+export function townClimate(doc: VectorCityDocument): LandscapeClimate {
+  const own = vectorLandscapeClimate(doc);
+  return plotRegionOf(doc.urban?.settings.plotFabric) === "japan" && !own.vegetation
+    ? { ...own, vegetation: MOUNTAIN_ZONES.has(treeBiomeForClimate(own)) ? "japanMountain" : "japanSatoyama" }
+    : own;
+}
+
 /** None where the climate grows no trees. */
 export function townFlora(doc: VectorCityDocument): TownFlora | undefined {
-  const own = vectorLandscapeClimate(doc),
-    zone = treeBiomeForClimate(own);
+  const climate = { ...townClimate(doc), seed: doc.recipe.seed },
+    zone = treeBiomeForClimate(climate);
   if (zone === "none") return undefined;
-  const japanese = plotRegionOf(doc.urban?.settings.plotFabric) === "japan",
-    climate = {
-      ...own,
-      // A Japanese town's own trees, where its biome is one they grow in and the city names no flora.
-      ...(japanese && !own.vegetation
-        ? { vegetation: MOUNTAIN_ZONES.has(zone) ? ("japanMountain" as const) : ("japanSatoyama" as const) }
-        : {}),
-      seed: doc.recipe.seed
-    },
-    planted: Shares = climate.vegetation
-      ? growsRegionalFlora(zone, climate.temperatureC)
-        ? JAPANESE
-        : []
-      : zone === "olive"
-        ? MEDITERRANEAN
-        : ORCHARD_ZONES.has(zone) && (climate.temperatureC ?? 10) > ORCHARD_COLDEST_C
-          ? ORCHARD
-          : [];
+  const planted: Shares = climate.vegetation
+    ? growsRegionalFlora(zone, climate.temperatureC)
+      ? JAPANESE
+      : []
+    : zone === "olive"
+      ? MEDITERRANEAN
+      : ORCHARD_ZONES.has(zone) && (climate.temperatureC ?? 10) > ORCHARD_COLDEST_C
+        ? ORCHARD
+        : [];
   const garden = (point: Point, roll: number) =>
     planted.find(([, share]) => roll < share)?.[0] ??
     treeSpeciesForClimate("garden_parkland", climate, point, climate.vegetation ? "planting" : "woodland");
   return {
+    gardens: townTreeShares(doc).garden,
     garden,
     orchard: (point, roll) => garden(point, roll * (planted.at(-1)?.[1] ?? 1)),
     churchyard: point =>

@@ -1,6 +1,8 @@
 import type { VectorEditorGenerationInput } from "@/city-editor/generators/vector/generation/editorInput";
 import type { EditorLifetime } from "@/city-editor/services/editorLifetime";
+import type { GenerationSettings } from "@/city-editor/types/generation";
 import type { VectorCityDocument } from "@/city-editor/types/vector/document";
+import { withStoredSetting } from "./citySettings/appliedSetting";
 import { castleFields } from "./citySettings/castleFields";
 import { housingFields } from "./citySettings/housingFields";
 import { type SettingControls, settingHints, updateSettingAvailability } from "./citySettings/settingAvailability";
@@ -24,7 +26,14 @@ export function createVectorCitySettingsPanel(
   read: () => VectorCityDocument,
   commit: (doc: VectorCityDocument, label: string) => void,
   changed: () => void,
-  options?: { hideSettlementGroup?: boolean; tabs?: SettingTabs }
+  options?: {
+    hideSettlementGroup?: boolean;
+    tabs?: SettingTabs;
+    /** Commits the city once the land beyond its town is shared out anew; without it only the next city follows. */
+    relayLand?: (doc: VectorCityDocument) => void;
+    /** The city whose land is being shared out, which a further change goes on from. */
+    pendingLand?: () => VectorCityDocument | undefined;
+  }
 ) {
   const details = document.createElement("details"),
     summary = document.createElement("summary"),
@@ -40,7 +49,18 @@ export function createVectorCitySettingsPanel(
     fields.syncControls();
     updateSettingAvailability(controls, input.settings, read(), roots, hints);
   };
-  const fields = createSettingFields({ scope, input, body, read, commit, changed, sync });
+  const relayLand = (store: (settings: Partial<GenerationSettings>) => void) => {
+    if (!options?.relayLand) return;
+    const doc = withStoredSetting(structuredClone(options.pendingLand?.()) ?? read(), input.settings, store);
+    if (!doc.urban) return;
+    // A fort's natural woods give way to the land asked for; they come back only with a new fort.
+    if (doc.environment?.forest) {
+      if (!doc.context.requestedSettings?.landCover) return;
+      delete doc.environment.forest;
+    }
+    options.relayLand(doc);
+  };
+  const fields = createSettingFields({ scope, input, body, read, commit, changed, sync, relayLand });
   const controls = buildSettingControls(fields);
   if (options?.hideSettlementGroup) controls.settlementGroup.element.parentElement!.hidden = true;
   if (options?.tabs) arrangeSettingTabs(body, options.tabs);

@@ -76,6 +76,11 @@ const JP_FIELDS: Readonly<Record<"dry" | "paddy", FieldStyle>> = {
  * many again, which stays well within what a document may hold (`MAX_STRIPS`). */
 const MAX_PARCELS = { dry: 1300, paddy: 2300 };
 const MAX_BUNDLES = { dry: 170, paddy: 300 };
+/** What a document may hold of both together (512 bundles, 8,000 strips), shared out: woods, rivers and roads cut more
+ * bundles in two than the sizes reckon with, and the fields are then laid again larger. */
+const MOST_BUNDLES = { dry: 190, paddy: 320 };
+const MOST_PARCELS = { dry: 2900, paddy: 5000 };
+const LAYINGS = 4;
 
 /** The dry fields or the paddies of a Japanese village or town. */
 export function vectorJapaneseFields(
@@ -89,14 +94,22 @@ export function vectorJapaneseFields(
   const style = JP_FIELDS[kind],
     area = regions.reduce((n, r) => n + regionArea(r), 0),
     mean = ([a, b]: readonly [number, number]) => (a + b) / 2,
-    parcel = Math.max(1, Math.sqrt(area / (MAX_PARCELS[kind] * mean(style.stripMeters) * mean(style.parcelMeters)))),
-    larger = ([a, b]: readonly [number, number]) => [a * parcel, b * parcel] as const;
-  return vectorFurlongs(regions, roads, `${seed}:${kind}`, centre, 3, slope, {
-    ...style,
-    spacingMeters: Math.max(style.spacingMeters, Math.sqrt(area / (0.87 * MAX_BUNDLES[kind]))),
-    stripMeters: larger(style.stripMeters),
-    parcelMeters: larger(style.parcelMeters)
-  });
+    parcel = Math.max(1, Math.sqrt(area / (MAX_PARCELS[kind] * mean(style.stripMeters) * mean(style.parcelMeters))));
+  for (let larger = 1, laying = 1; ; laying++) {
+    const wider = ([a, b]: readonly [number, number]) => [a * parcel * larger, b * parcel * larger] as const,
+      fields = vectorFurlongs(regions, roads, `${seed}:${kind}`, centre, 3, slope, {
+        ...style,
+        spacingMeters: Math.max(style.spacingMeters, Math.sqrt(area / (0.87 * MAX_BUNDLES[kind]))) * larger,
+        stripMeters: wider(style.stripMeters),
+        parcelMeters: wider(style.parcelMeters)
+      }),
+      over = Math.max(
+        fields.length / MOST_BUNDLES[kind],
+        fields.reduce((n, f) => n + f.strips.length, 0) / MOST_PARCELS[kind]
+      );
+    if (over <= 1 || laying === LAYINGS) return fields;
+    larger *= Math.sqrt(over) * 1.06;
+  }
 }
 
 /**

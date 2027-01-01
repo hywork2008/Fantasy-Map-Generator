@@ -1,7 +1,7 @@
 import { element } from "@/city-editor/renderers/svgPrimitives";
 import type { VectorCityDocument } from "@/city-editor/types/vector/document";
 import type { VectorLandscapeTree } from "@/city-editor/types/vector/landscape";
-import { BLOCK_GROUND_PALETTES, type BlockGroundBiome, resolveBlockGroundBiome } from "./blockTextures";
+import { BLOCK_GROUND_PALETTES, resolveBlockGroundBiome } from "./blockTextures";
 import type { MapTone } from "./mapStyles";
 import { GROVE_OWNER } from "./openGroundTrees";
 
@@ -46,42 +46,67 @@ function placed(drawing: string, { point, radiusMeters: r, angleRadians }: Vecto
 
 const SHADOW = "#262b20";
 
-/** The crowns of the town's own trees. A few paths however many trees there are: a town has more than a thousand. */
+/** Crowns as a few paths however many trees there are: two greens with their outlines, and the light on them. */
+export function crownPaths(
+  trees: readonly VectorLandscapeTree[],
+  { fills, stroke, highlight }: { fills: readonly [string, string]; stroke: string; highlight: string }
+): SVGElement[] {
+  // By a draw of the tree's own, so that neighbours differ.
+  const shades: [VectorLandscapeTree[], VectorLandscapeTree[]] = [[], []];
+  for (const tree of trees) shades[Math.floor(tree.angleRadians * 7) % 2].push(tree);
+  return [
+    ...shades.flatMap((own, i) =>
+      own.length
+        ? [
+            element("path", {
+              d: own.map(t => placed(crownOf(t.species).outline, t)).join(""),
+              fill: fills[i],
+              stroke,
+              "stroke-width": ".2"
+            })
+          ]
+        : []
+    ),
+    element("path", {
+      d: trees.map(t => placed(crownOf(t.species).light, t)).join(""),
+      fill: "none",
+      stroke: highlight,
+      "stroke-opacity": ".7",
+      "stroke-width": ".25"
+    })
+  ];
+}
+
+/** The crowns of the town's own trees. */
 export function buildTownTreeLayer(
   doc: Readonly<VectorCityDocument>,
   trees: readonly VectorLandscapeTree[],
   paint: (tone: MapTone, color: string) => string
 ): SVGElement | undefined {
   if (!trees.length) return undefined;
-  const biome: BlockGroundBiome = resolveBlockGroundBiome(doc),
-    { fillA, fillB, stroke, highlight } = BLOCK_GROUND_PALETTES[biome].tree,
+  const { fillA, fillB, stroke, highlight } = BLOCK_GROUND_PALETTES[resolveBlockGroundBiome(doc)].tree,
     layer = element("g", {
       "data-vector-town-trees": String(trees.length),
       "pointer-events": "none",
       "stroke-linejoin": "round",
       "stroke-linecap": "round"
     }),
-    path = (d: string, attributes: Record<string, string>) => d && layer.append(element("path", { d, ...attributes })),
-    shades: [string, VectorLandscapeTree[]][] = [
-      [fillA, []],
-      [fillB, []]
-    ];
-  // By a draw of the tree's own, so that neighbours differ.
-  for (const tree of trees) shades[Math.floor(tree.angleRadians * 7) % 2][1].push(tree);
-  // The crowns of a grove hide the shade between them.
-  const single = trees.filter(t => t.ownerId !== GROVE_OWNER);
-  path(single.map(t => placed(crownOf(t.species).outline, t, 0.25)).join(""), { fill: SHADOW, "fill-opacity": ".22" });
-  for (const [fill, own] of shades)
-    path(own.map(t => placed(crownOf(t.species).outline, t)).join(""), {
-      fill: paint("green", fill),
+    // The crowns of a grove hide the shade between them.
+    single = trees.filter(t => t.ownerId !== GROVE_OWNER);
+  if (single.length)
+    layer.append(
+      element("path", {
+        d: single.map(t => placed(crownOf(t.species).outline, t, 0.25)).join(""),
+        fill: SHADOW,
+        "fill-opacity": ".22"
+      })
+    );
+  layer.append(
+    ...crownPaths(trees, {
+      fills: [paint("green", fillA), paint("green", fillB)],
       stroke: paint("green", stroke),
-      "stroke-width": ".2"
-    });
-  path(trees.map(t => placed(crownOf(t.species).light, t)).join(""), {
-    fill: "none",
-    stroke: paint("green", highlight),
-    "stroke-opacity": ".7",
-    "stroke-width": ".25"
-  });
+      highlight: paint("green", highlight)
+    })
+  );
   return layer;
 }

@@ -221,6 +221,20 @@ export interface VectorTerrainRequest {
   task: { kind: "terrain"; settings: VectorTerrainTaskSettings };
 }
 
+/**
+ * The woodland of natural ground under a land cover of its own choice. Terrain mode has no town whose fields could share
+ * the land, so that anything but the biome's own ground is wood; a fort's woods and fields are shared out round it later.
+ */
+function landCoverForest(settings: VectorEditorGenerationInput["settings"] | undefined): ForestSettings | undefined {
+  if (!settings?.landCover) return undefined;
+  const wooded = settings.mode === "terrain" && settings.landCover.kind === "mixed";
+  return {
+    version: 1,
+    mode: wooded ? "surroundings" : "legacy",
+    density: settings.forestDensity ?? settings.forestSettings?.density ?? "standard"
+  };
+}
+
 /** Source document and worker task for CE meshless Terrain mode generation. */
 export function vectorTerrainRequest(
   editorInput: VectorEditorGenerationInput | undefined,
@@ -251,7 +265,10 @@ export function vectorTerrainRequest(
         terrainGeneration: choices.terrainGeneration ?? editorInput?.settings.terrainGeneration,
         // A density alone leaves the mode to the terrain's default.
         forestSettings:
-          choices.forestSettings ?? editorInput?.settings.forestSettings ?? (density ? { density } : undefined),
+          choices.forestSettings ??
+          landCoverForest(editorInput?.settings) ??
+          editorInput?.settings.forestSettings ??
+          (density ? { density } : undefined),
         reliefScale: choices.reliefScale ?? editorInput?.settings.elevationRelief
       }
     }
