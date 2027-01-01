@@ -434,6 +434,11 @@ export interface SimulationContext {
    * Absent until the first one runs; a new map clears it.
    */
   debug?: import("@/simulation/debug/debugState").DebugSimulationState;
+  /**
+   * Imported historical events still to come (generators/scheduledChronicle.ts). Absent when none wait;
+   * a new map clears it.
+   */
+  scheduledChronicle?: readonly import("@/types/chronicleImport").ScheduledChronicleWar[];
 }
 
 /**

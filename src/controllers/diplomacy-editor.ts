@@ -343,6 +343,7 @@ document.addEventListener("fmg:refresh-editors", () => {
   if (isDialogOpen("diplomacyEditor")) diplomacyEditorActions.refreshDiplomacyEditor();
   refreshRelationsHistoryIfOpen();
 });
+document.addEventListener("fmg:time-advance-completed", refreshRelationsHistoryIfOpen);
 document.addEventListener("fmg:generate-post-core", refreshRelationsHistoryIfOpen);
 document.addEventListener("fmg:map-layers-reinitialized", refreshRelationsHistoryIfOpen);
 

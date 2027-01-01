@@ -264,7 +264,7 @@ Cliopatria（`Name`, `FromYear`, `ToYear`, `Wikipedia`, `Type` 等）や Wikidat
 
 ### 4.5 予定の出来事（1337 年から時間を進める使い方）
 
-取り込んだ時点より後の出来事を、史実と同じ年月日に年代記へ加える。
+取り込んだ時点より後の出来事を、史実と同じ年月日に年代記へ加える（2027-01-02 実装。`src/generators/scheduledChronicle.ts`）。
 
 | 項目 | 規則 |
 | :--- | :--- |
@@ -276,7 +276,7 @@ Cliopatria（`Name`, `FromYear`, `ToYear`, `Wikipedia`, `Type` 等）や Wikidat
 | 暦 | 史料のユリウス暦の月日を、換算せずゲームの月日とみなす |
 | 二重の実行 | 起こした出来事は予定から除く。同じ取り込みの中で `ChronicleEvent.id` を出来事の `key` から作り、既にあれば加えない |
 | 巻き戻し | 1 日ごとの処理の巻き戻し（`DaySnapshot`）と文書の控えの両方に、`scheduledChronicle` が含まれることを確かめる |
-| 国や町の変化 | 当事国が滅びていれば、その出来事は起こさず予定から除く。町が無くなっていれば `toBurg` を付けずに入れる。国の統合・削除（`CoreRemoval`）と、番号を振り直す再生成（`SettlementIdMap`）では、予定の番号も直す |
+| 国や町の変化 | 当事国が滅びていれば、その出来事は起こさず予定から除く。町が無くなっていれば `toBurg` を付けずに入れる。国の統合では、統合した国が予定を引き継ぐ（`mergeStates()`）。Tools で国や町を作り直した時は、`SettlementIdMap` の `territory`（元の首都の場所を今持つ国、最寄りの町）へ付け替える。両方が同じ国になった出来事は起こさない |
 | 年の手動変更 | 年を先へ飛ばすと、飛ばした分は次の 1 日でまとめて起こる。年を戻しても、起きた出来事は取り消さない |
 
 **出来事が世界に与える影響**：年代記への記録と、`relationAfter` による 2 国の関係の変更までとする。開戦で `Enemy`、休戦と条約で `Neutral` になる。会戦の勝敗、死傷者、領土は変えない。
@@ -284,7 +284,7 @@ Cliopatria（`Name`, `FromYear`, `ToYear`, `Wikipedia`, `Type` 等）や Wikidat
 - 兵の損失や領土の移動まで史実に合わせると、シミュレーションの結果（その時点の兵力、既に失った町）と食い違うためである。
 - Nobility の戦争の自動進行（`conflictAutonomy`）は、史実に無い戦いも起こす。年表だけを見たい時は、自動進行を止めるよう確認画面で案内する。
 - 国の関係が `Vassal`・`Suzerain` の時に `relationAfter` を当てると、主従が切れる。史実でも開戦は封土の没収だったので、そのまま適用する。
-- 戦争の記録（`State.campaigns`）は、局面の最初の出来事が起きた日に加え、局面の最後の出来事で終わりの年を書く。先に入れると、起きる前から好感度と国境の脅威に効く。
+- 戦争の記録（`State.campaigns`）は、局面の最初の出来事が起きた日に加え、局面の最後の出来事で終わりの年を書く（最後の出来事が、国の滅亡で除かれた時も書く）。先に入れると、起きる前から好感度と国境の脅威に効く。
 
 ---
 
@@ -426,7 +426,7 @@ $$\text{実人口（人）} = \text{Burg.population} \times \text{worldContext.p
 | `model`（純粋計算・`sim-boundary` 内） | `src/generators/geoJsonProjection.ts` | `EPSG:4326` ↔ `[x, y]` 変換（`earth-region` / `map-coordinates` / `fit-bounds`）、AABB・穴あき対応 Point-in-Polygon | DOM / `i18n` / `viewContext` / `src/io/` / 指数演算子 `**`（`pow()` を使用） / ブラウザグローバル検査（`window` 等）禁止 |
 | `model`（純粋計算・`sim-boundary` 内） | `src/generators/geoJsonAssign.ts` | ポリゴン優先順位解決、同一陸塊 BFS 沿岸補間、小島救済、海セルからの都市スナップ、1 セル 1 都市退避、首都・`Province`・対称外交配列の純粋構築 | 既存生成器（`States` / `Routes` 等、`viewContext` 連鎖を持ちうるモジュール）を直接 import せず、`PackedGraph` を返す純粋データ構築に徹する |
 | `model`（純粋計算、実装済み） | `src/generators/chronicleImport.ts` | `chronicle` を `ChronicleEvent` の配列と `Campaign` へ変換（年の換算、キーの解決、未来の出来事の除外） | 国・都市の番号の対応表を引数で受け取る |
-| `model`（`generators`） | `src/generators/scheduledChronicle.ts` | 予定の出来事を日付で取り出し、年代記・関係・戦争の記録に反映（§4.5） | 世界とシミュレーションの文脈を引数で受け取る。登録は `timeEngine.ts` の他のシステムと同じ場所で行う |
+| `model`（`generators`、実装済み） | `src/generators/scheduledChronicle.ts` | 予定の出来事を日付で取り出し、年代記・関係・戦争の記録に反映（§4.5） | 世界とシミュレーションの文脈を引数で受け取る。登録は `timeEngine.ts` の他のシステムと同じ場所で行う |
 | `foundation` | `src/utils/diplomacyHeat.ts` | 条約・休戦・戴冠の `action` を重み 0 で追加 | 既存ファイルの拡張 |
 | `model`（`generators`） | `src/generators/burgs/specifyImportedBurgs.ts`、`src/generators/burgs-generator.ts` | 明示値の保護と未指定項目の補完、`BurgModule.specifyImported()` の入口 | 役割ごとの分割に合わせ、処理は `burgs/` に置く |
 | `model`（`io`） | `src/io/geoJsonImport.ts` | JSON パース、スキーマ検証・正規化、外部属性マッピング、年フィルタ、ドライラン生成 | `src/io/` のためコア生成ステップからは import 禁止。警告メッセージは構造化キー＋引数で返し、`lint:i18n` に適合させる |
@@ -456,7 +456,7 @@ $$\text{実人口（人）} = \text{Burg.population} \times \text{worldContext.p
   - `src/generators/chronicleImport.ts` と、年表だけの取り込み（§4.4）を実装する。国の番号を変えないので、`runSettlementsRebuild()` も経済の作り直しも要らない。コマンドと最小の読み込みボタンを先に作り、G2・G3 で広げる。
   - 単体テスト：年の換算、未来の出来事の除外、解決できないキーの警告、`campaigns` が局面ごとに 1 件であること。
   - 画面の確認：`europe`、時代 `lateMedieval`、開始年 1454 年の地図で、48 件の行、矢印、保存の検証を確かめた。
-  - H2：予定の出来事（§4.5）。単体テストは、史実の日に 1 回だけ起こること、1 か月単位で進めても飛ばさないこと、保存して読み直しても続くこと、滅びた国の出来事を除くこと。画面では 1337-05-23 から 1 日進め、没収の行と `Enemy` への変化を確かめる。
+  - H2（済、2027-01-02）：予定の出来事（§4.5）。単体テストは、史実の日に 1 回だけ起こること、1 か月単位で進めても飛ばさないこと、保存して読み直しても続くこと、滅びた国の出来事を除くこと。画面では 1337-05-23 から 1 日進め、没収の行と `Enemy` への変化を確かめた（`europe`、1337 年 1 月 1 日開始、町 353）。保存して開き直しても、残り 47 件の予定が続く。
 - **Phase G2：`WorldRuntime` コマンドと適用パイプライン**
   - `world.importGeoJson` コマンド、`BurgModule.specifyImported()`、`States` / `Provinces` / `Burgs` / `Diplomacy` / 参照整合（`languageWorld`, `notes`, `harbours`）統合を実装。
   - Node headless 統合テスト：`EUROPE_REGION` で地図を生成し、テスト用小規模ヨーロッパ GeoJSON（英仏＋ガスコーニュ＋ブルゴーニュ＋海峡跨ぎ都市）を取り込み、不変条件（0 番要素、首都整合、`cells.state === province.state`、`.fmg` 保存検証 `assertValidWorldDocument()`・再読込ラウンドトリップ、30 日時間進行の無エラー完走）を確認。

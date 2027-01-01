@@ -42,9 +42,14 @@ export function previewChronicleImport(scenario: ChronicleScenario, states: Reco
 }
 
 export function applyChronicleImport(scenario: ChronicleScenario, states: Record<string, number>): void {
-  const { wars, report } = previewChronicleImport(scenario, states);
-  if (!importChronicle({ wars })) return;
+  const { wars, scheduled, report } = previewChronicleImport(scenario, states);
+  if (!importChronicle({ wars, scheduled })) return;
   chronicleImportDialogStore.getState().close();
   document.dispatchEvent(new CustomEvent("fmg:refresh-editors"));
-  tip(i18n.t("dialogs.chronicleImport.applied", { count: report.imported }), false, "success", 5000);
+  tip(
+    i18n.t("dialogs.chronicleImport.applied", { count: report.imported, scheduled: report.scheduled }),
+    false,
+    "success",
+    5000
+  );
 }

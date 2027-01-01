@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import { describe, expect, it } from "vitest";
+import type { SimulationContext } from "@/context/simulationContext";
 import type { WorldContext } from "@/context/worldContext";
 import { EUROPE_REGION } from "@/data/earthRegions";
 import { parseChronicleScenario } from "@/io/chronicleImport";
@@ -63,7 +64,7 @@ describe("chronicle import", () => {
 
   it("imports the whole war on a 1454 map and keeps each event's year", () => {
     const { wars, report } = build({ year: 1454, month: 1, day: 1 });
-    expect(report).toMatchObject({ imported: 48, future: 0, withoutStates: 0 });
+    expect(report).toMatchObject({ imported: 48, scheduled: 0, withoutStates: 0 });
     expect(wars.map(war => war.campaign)).toMatchObject([
       { start: 1337, end: 1360 },
       { start: 1364, end: 1389 },
@@ -75,10 +76,14 @@ describe("chronicle import", () => {
     expect(crecy.action.startsWith("launched a")).toBe(true);
   });
 
-  it("leaves out the events after the current day", () => {
-    expect(build({ year: 1337, month: 5, day: 23 })).toMatchObject({ wars: [], report: { imported: 0, future: 48 } });
+  it("sets the events after the current day to come", () => {
+    const before = build({ year: 1337, month: 5, day: 23 });
+    expect(before).toMatchObject({ wars: [], report: { imported: 0, scheduled: 48 } });
+    expect(before.scheduled[0].events[0]).toMatchObject({ year: 1337, month: 5, day: 24, relationAfter: "Enemy" });
+    // May 1369, known to the month only, counts as the first.
+    expect(before.scheduled[1].events.find(event => event.year === 1369)).toMatchObject({ month: 5, day: 1 });
     const opened = build({ year: 1337, month: 5, day: 24 });
-    expect(opened.report).toMatchObject({ imported: 1, future: 47 });
+    expect(opened.report).toMatchObject({ imported: 1, scheduled: 47 });
     expect(opened.wars[0].campaign?.end).toBeUndefined();
   });
 
@@ -117,10 +122,12 @@ describe("chronicle.import command", () => {
       ["Old", event("old", 300)]
     ] as unknown as State["diplomacy"];
     const world = { pack } as WorldContext;
-    const { wars } = build({ year: 1454, month: 1, day: 1 }, ids);
+    const simulation = {} as SimulationContext;
+    const { wars, scheduled } = build({ year: 1454, month: 1, day: 1 }, ids);
     const expected = ["new", "chronicle-hyw-lancastrian-hyw-027", "chronicle-hyw-caroline-hyw-019"];
     for (let run = 0; run < 2; run++) {
-      expect(importChronicle(world, { wars }).topics).toEqual(["map.politics"]);
+      expect(importChronicle({ world, simulation }, { wars, scheduled }).topics).toContain("map.politics");
+      expect(simulation.scheduledChronicle).toBeUndefined();
       expect(firstIds(world)).toEqual([...expected, "chronicle-hyw-edwardian-hyw-001", "old"]);
       expect(pack.states[1].campaigns).toHaveLength(3);
       expect(pack.states[2].campaigns).toHaveLength(3);
@@ -128,10 +135,22 @@ describe("chronicle.import command", () => {
     }
   });
 
+  it("replaces what was to come of a war imported before", () => {
+    const pack = createPack();
+    const simulation = {} as SimulationContext;
+    const target = { world: { pack } as WorldContext, simulation };
+    importChronicle(target, build({ year: 1337, month: 1, day: 1 }, ids));
+    importChronicle(target, build({ year: 1420, month: 1, day: 1 }, ids));
+    expect(simulation.scheduledChronicle?.map(war => war.key)).toEqual(["hyw-lancastrian"]);
+    expect(firstIds(target.world)).toHaveLength(3);
+  });
+
   it("changes nothing when a state is missing", () => {
     const pack = createPack();
-    const { wars } = build({ year: 1454, month: 1, day: 1 }, { england: 1, france: 9 });
-    expect(() => importChronicle({ pack } as WorldContext, { wars })).toThrow(/state 9/);
+    const request = build({ year: 1337, month: 1, day: 1 }, { england: 1, france: 9 });
+    const simulation = {} as SimulationContext;
+    expect(() => importChronicle({ world: { pack } as WorldContext, simulation }, request)).toThrow(/state 9/);
+    expect(simulation.scheduledChronicle).toBeUndefined();
     expect(pack.states[0].diplomacy).toEqual([]);
     expect(pack.states[1].campaigns).toBeUndefined();
   });
@@ -152,6 +171,9 @@ describe("parseChronicleScenario", () => {
     const path = "chronicle[0].events[1]";
     expect(parseWith(war => Object.assign(war.events[1], { month: 2, day: 30 }))).toMatchObject({
       path: `${path}.day`
+    });
+    expect(parseWith(war => Object.assign(war.events[1], { relationAfter: "Vassal" }))).toMatchObject({
+      path: `${path}.relationAfter`
     });
     expect(parseWith(war => Object.assign(war.events[1], { kind: "feast" }))).toMatchObject({ path: `${path}.kind` });
     expect(parseWith(war => Object.assign(war.events[1], { key: 'a"b' }))).toMatchObject({ path: `${path}.key` });

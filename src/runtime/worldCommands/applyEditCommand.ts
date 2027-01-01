@@ -62,7 +62,7 @@ export function applyEditCommand(target: CommandTarget, command: EditCommand): L
     case "religion.patch":
       return patchReligion(world, command.payload);
     case "chronicle.import":
-      return importChronicle(world, command.payload);
+      return importChronicle(target, command.payload);
     case "cells.assign":
       return assignCells(world, command.payload);
     case "state.remove":

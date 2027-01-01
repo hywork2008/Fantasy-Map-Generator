@@ -2,15 +2,18 @@
  * Turns an imported chronicle into Relations history groups for one map (docs/plan/geojson-importer.md §4.4).
  * Pure: the world is read from the arguments and nothing is written.
  */
-import type {
-  ChronicleDate,
-  ChronicleEventKind,
-  ChronicleImportReport,
-  ChroniclePlace,
-  ChronicleScenario,
-  ChronicleScenarioEvent,
-  ChronicleText,
-  ImportedChronicleWar
+import {
+  type ChronicleDate,
+  type ChronicleEventKind,
+  type ChronicleImportReport,
+  type ChroniclePlace,
+  type ChronicleScenario,
+  type ChronicleScenarioEvent,
+  type ChronicleText,
+  chronicleWarId,
+  type ImportedChronicleWar,
+  type ScheduledChronicleEvent,
+  type ScheduledChronicleWar
 } from "@/types/chronicleImport";
 import type { Burg, ChronicleEvent, State } from "@/types/models";
 import type { PackedGraph } from "@/types/PackedGraph";
@@ -156,66 +159,73 @@ export interface ChronicleImportInput {
   readonly language: string;
 }
 
-/** The wars that have begun by today, each with its events up to today in order of date. */
+/** The wars that have begun by today with their events up to today, and what of each war is still to come. */
 export function buildChronicleImport(input: ChronicleImportInput): {
   wars: ImportedChronicleWar[];
+  scheduled: ScheduledChronicleWar[];
   report: ChronicleImportReport;
 } {
   const { scenario, states, burgs, today, language } = input;
   const now = dateNumber(today);
-  const report = { imported: 0, future: 0, withoutStates: 0, withoutTown: 0 };
+  const report = { imported: 0, scheduled: 0, withoutStates: 0, withoutTown: 0 };
   const wars: ImportedChronicleWar[] = [];
+  const scheduled: ScheduledChronicleWar[] = [];
 
   for (const war of scenario.wars) {
-    const warId = `chronicle-${war.key}`;
-    const events: ChronicleEvent[] = [];
+    const warId = chronicleWarId(war.key);
+    const past: ChronicleEvent[] = [];
+    const future: ScheduledChronicleEvent[] = [];
     for (const event of [...war.events].sort((a, b) => dateNumber(a) - dateNumber(b))) {
       const from = states[event.fromKey];
       const to = states[event.toKey];
-      if (dateNumber(event) > now) {
-        report.future++;
-        continue;
-      }
       if (!from || !to || from === to) {
         report.withoutStates++;
         continue;
       }
       const toBurg = event.toBurgKey === undefined ? undefined : burgs[event.toBurgKey];
       if (!toBurg) report.withoutTown++;
-      report.imported++;
-      events.push({
+      const common = {
         id: `${warId}-${event.key}`,
-        yearsAgo: today.year - event.year,
         from,
         to,
         ...(toBurg ? { toBurg } : {}),
         action: CHRONICLE_ACTIONS[event.kind],
-        rawText: datedText(event, language),
-        warId
-      });
+        rawText: datedText(event, language)
+      };
+      if (dateNumber(event) <= now) {
+        report.imported++;
+        past.push({ ...common, yearsAgo: today.year - event.year, warId });
+      } else {
+        report.scheduled++;
+        const { year, month = 1, day = 1, relationAfter } = event;
+        future.push({ ...common, year, month, day, ...(relationAfter ? { relationAfter } : {}) });
+      }
     }
-    if (!events.length) continue;
+    const { key, startYear, endYear } = war;
     const name = chronicleText(war.name, language);
     const attacker = states[war.attackerKey];
     const defender = states[war.defenderKey];
-    const ended = war.endYear !== undefined && war.endYear <= today.year;
-    wars.push({
-      key: war.key,
-      name,
-      events,
-      ...(attacker && defender && attacker !== defender
-        ? {
-            campaign: {
-              name,
-              start: war.startYear,
-              ...(ended ? { end: war.endYear } : {}),
-              attacker,
-              defender,
-              chronicleKey: war.key
-            }
-          }
-        : {})
-    });
+    const leaders = attacker && defender && attacker !== defender ? { attacker, defender } : undefined;
+    if (past.length) {
+      const ended = !future.length && endYear !== undefined && endYear <= today.year;
+      const campaign = leaders && {
+        name,
+        start: startYear,
+        ...(ended ? { end: endYear } : {}),
+        ...leaders,
+        chronicleKey: key
+      };
+      wars.push({ key, name, events: past, ...(campaign ? { campaign } : {}) });
+    }
+    if (future.length)
+      scheduled.push({
+        key,
+        name,
+        startYear,
+        ...(endYear === undefined ? {} : { endYear }),
+        ...leaders,
+        events: future
+      });
   }
-  return { wars, report };
+  return { wars, scheduled, report };
 }

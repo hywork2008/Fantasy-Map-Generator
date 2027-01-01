@@ -1,4 +1,5 @@
 import type { WorldContext } from "@/context/worldContext";
+import { mergeScheduledChronicleStates } from "@/generators/scheduledChronicle";
 import type { Province, State } from "@/types/models";
 import type { CommandTarget } from "./commandTarget";
 import type { LegacyMutationOutcome } from "./commit";
@@ -199,6 +200,8 @@ export function mergeStates(
   }
   target.assertOpaqueDeletesAllowed(absorbedStateIds.map(id => ({ kind: "state" as const, id })));
   const handlerTopics = target.notifyCoreRemoval({ kind: "stateMerge", rulingStateId, absorbedStateIds });
+
+  mergeScheduledChronicleStates(target.simulation, rulingStateId, absorbedStateIds);
 
   const absorbedSet = new Set(absorbedStateIds);
   const regimentMerges: RegimentMerge[] = [];

@@ -4,8 +4,10 @@
  */
 import {
   CHRONICLE_EVENT_KINDS,
+  CHRONICLE_RELATIONS,
   type ChronicleEventKind,
   type ChroniclePlace,
+  type ChronicleRelation,
   type ChronicleScenario,
   type ChronicleScenarioEvent,
   type ChronicleScenarioWar,
@@ -75,6 +77,8 @@ function readEvent(value: unknown, path: string): ChronicleScenarioEvent {
   const day =
     raw.day === undefined ? undefined : readInteger(raw.day, `${path}.day`, 1, getDaysInMonth(year, month as number));
   if (!CHRONICLE_EVENT_KINDS.includes(raw.kind as ChronicleEventKind)) throw new FieldError(`${path}.kind`);
+  if (raw.relationAfter !== undefined && !CHRONICLE_RELATIONS.includes(raw.relationAfter as ChronicleRelation))
+    throw new FieldError(`${path}.relationAfter`);
   return {
     key: readKey(raw.key, `${path}.key`),
     year,
@@ -84,6 +88,7 @@ function readEvent(value: unknown, path: string): ChronicleScenarioEvent {
     fromKey: readKey(raw.fromKey, `${path}.fromKey`),
     toKey: readKey(raw.toKey, `${path}.toKey`),
     toBurgKey: raw.toBurgKey === undefined ? undefined : readKey(raw.toBurgKey, `${path}.toBurgKey`),
+    relationAfter: raw.relationAfter as ChronicleRelation | undefined,
     text: readText(raw.text, `${path}.text`)
   };
 }

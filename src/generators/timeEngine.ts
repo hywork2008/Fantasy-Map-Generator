@@ -30,6 +30,7 @@ import { resetDebugState } from "@/simulation/debug/debugState";
 import { simEvents } from "@/simulation/events";
 import { isSimulationExtensionEnabled } from "@/simulation/extensionEnablement";
 import { mapSetting } from "@/simulation/mapOptions";
+import { SETTLEMENTS_REBUILT_EVENT, type SettlementsRebuiltDetail } from "@/simulation/settlementRebuild";
 import { withSimulationAmbientRandom } from "@/simulation/simulationRandom";
 import { resetWorldSettingsFromHost } from "@/simulation/worldSettings";
 import { appPreferencesStore } from "@/state/appPreferencesStore";
@@ -69,6 +70,7 @@ import { advancePopulationLossClock, resetPopulationLossTracker } from "./popula
 import { advancePortDevelopment } from "./portDevelopment";
 import { rearmArchersAnnual } from "./rearmament";
 import { advanceAllRegimentMovement } from "./regimentMovement";
+import { advanceScheduledChronicle, repointScheduledChronicle } from "./scheduledChronicle";
 import { advanceSeasonalClimate } from "./seasonalClimate";
 import { createSimulationSystemRegistry, type SimulationStepContext, type SimulationSystem } from "./simulationSystem";
 import { buildStateSignals, seedTechnologyStartProfile, settleTechnologyAnnual } from "./technologyProgress";
@@ -531,6 +533,26 @@ registerSimulationSystem({
   }
 });
 
+// Imported historical events whose day has come (docs/plan/geojson-importer.md §4.5). Cheap: it compares dates
+// unless one is due.
+registerSimulationSystem({
+  id: "scheduled-chronicle.tick",
+  phase: "politics",
+  reads: ["simulation.clock", "map.politics", "map.settlements", "simulation.states"],
+  writes: ["map.politics", "simulation.states"],
+  cadence: { every: 1 },
+  profileLabel: "scheduledChronicle",
+  run: (_context, writer) => {
+    if (advanceScheduledChronicle(worldContext, simulationContext))
+      writer.markChanged("map.politics", "simulation.states");
+  }
+});
+
+simEvents.addEventListener(SETTLEMENTS_REBUILT_EVENT, event => {
+  const { phase, ids } = (event as CustomEvent<SettlementsRebuiltDetail>).detail;
+  if (phase === "records") repointScheduledChronicle(simulationContext, ids);
+});
+
 /** Test/support: ordered system ids currently registered for the host tick. */
 export function listRegisteredSimulationSystemIds(): readonly string[] {
   return timeTickSystems.list().map(system => system.id);
@@ -613,6 +635,7 @@ export function initSimulationClock(): void {
   resetPopulationLossTracker();
   resetFuneralState();
   resetDebugState();
+  delete simulationContext.scheduledChronicle;
 }
 
 // Economy seeds state.treasury during map-ready tasks, after initSimulationClock.

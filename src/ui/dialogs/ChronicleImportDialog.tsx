@@ -1,11 +1,11 @@
 import type React from "react";
 import { useEffect, useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { simulationContext } from "@/context/simulationContext";
 import { worldContext } from "@/context/worldContext";
 import { applyChronicleImport, previewChronicleImport } from "@/controllers/chronicleImport";
 import { chronicleText } from "@/generators/chronicleImport";
 import { chronicleImportDialogStore, useChronicleImportDialogState } from "@/store/chronicleImportDialogState";
+import { normalizeConflictAutonomy } from "@/utils/conflictAutonomy";
 import { Dialog } from "./Dialog";
 
 const close = () => chronicleImportDialogStore.getState().close();
@@ -40,7 +40,7 @@ export const ChronicleImportDialog: React.FC = () => {
         {
           label: t("dialogs.chronicleImport.apply"),
           onClick: () => applyChronicleImport(scenario, states),
-          disabled: !report.imported
+          disabled: !report.imported && !report.scheduled
         },
         { label: t("common.cancel"), onClick: close }
       ]}
@@ -73,14 +73,16 @@ export const ChronicleImportDialog: React.FC = () => {
       </table>
       <ul data-testid="chronicleImportReport">
         <li>{t("dialogs.chronicleImport.imported", { count: report.imported })}</li>
-        {report.future > 0 && (
-          <li>{t("dialogs.chronicleImport.future", { count: report.future, year: simulationContext.currentYear })}</li>
-        )}
+        {report.scheduled > 0 && <li>{t("dialogs.chronicleImport.scheduled", { count: report.scheduled })}</li>}
         {report.withoutStates > 0 && (
           <li>{t("dialogs.chronicleImport.withoutStates", { count: report.withoutStates })}</li>
         )}
         {report.withoutTown > 0 && <li>{t("dialogs.chronicleImport.withoutTown", { count: report.withoutTown })}</li>}
       </ul>
+      {report.scheduled > 0 && <p>{t("dialogs.chronicleImport.scheduledHelp")}</p>}
+      {report.scheduled > 0 && normalizeConflictAutonomy(worldContext.options.conflictAutonomy) === "autonomous" && (
+        <p>{t("dialogs.chronicleImport.autonomousWars")}</p>
+      )}
     </Dialog>
   );
 };

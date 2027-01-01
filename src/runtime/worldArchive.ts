@@ -683,6 +683,34 @@ function assertWorldSettings(simulation: Record<string, unknown>): void {
   }
 }
 
+function assertScheduledChronicle(simulation: Record<string, unknown>, stateCount: number, burgCount: number): void {
+  // Optional: absent when no imported event waits, and in archives saved before they existed.
+  const wars = simulation.scheduledChronicle;
+  if (wars === undefined) return;
+  const label = "simulation.scheduledChronicle";
+  if (!Array.isArray(wars)) throw new Error(`Archive ${label} must be an array`);
+  for (const [index, war] of wars.entries()) {
+    const at = `${label}[${index}]`;
+    if (!isRecord(war) || typeof war.key !== "string" || typeof war.name !== "string" || !Array.isArray(war.events))
+      throw new Error(`Archive ${at} is invalid`);
+    if (!isFiniteNonNegativeInteger(war.startYear)) throw new Error(`Archive ${at}.startYear is invalid`);
+    assertOptionalReference(war, "attacker", stateCount, at);
+    assertOptionalReference(war, "defender", stateCount, at);
+    for (const [eventIndex, event] of war.events.entries()) {
+      const eventAt = `${at}.events[${eventIndex}]`;
+      if (
+        !isRecord(event) ||
+        [event.id, event.action, event.rawText].some(text => typeof text !== "string") ||
+        [event.year, event.month, event.day, event.from, event.to].some(value => !isFiniteNonNegativeInteger(value))
+      )
+        throw new Error(`Archive ${eventAt} is invalid`);
+      assertOptionalReference(event, "from", stateCount, eventAt);
+      assertOptionalReference(event, "to", stateCount, eventAt);
+      assertOptionalReference(event, "toBurg", burgCount, eventAt);
+    }
+  }
+}
+
 function assertManpowerAccumulator(simulation: Record<string, unknown>): void {
   // Optional: archives saved before the manpower gate phase was persisted omit it (treated as 0).
   const value = simulation.manpowerDaysAccumulated;
@@ -1012,6 +1040,7 @@ export function assertValidWorldDocument(value: unknown): asserts value is World
   assertFuneral(simulation);
   assertNavalTechBonus(simulation);
   assertWorldSettings(simulation);
+  assertScheduledChronicle(simulation, pack.states.length, pack.burgs.length);
   assertManpowerAccumulator(simulation);
   assertTechnology(simulation);
   assertAndNormalizeWilderness(simulation);
