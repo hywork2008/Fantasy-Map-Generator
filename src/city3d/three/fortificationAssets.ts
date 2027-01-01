@@ -58,7 +58,8 @@ const MATERIAL_TINTS: Record<string, readonly [number, number, number]> = {
   itabuki: [1.3, 1.27, 1.2],
   itakabe: [1.3, 1.25, 1.2],
   tsuchikabe: [1.2, 1.17, 1.1],
-  hiwada: [1.35, 1.3, 1.22]
+  hiwada: [1.35, 1.3, 1.22],
+  ikegaki: [1.3, 1.25, 1.2]
 };
 
 const parts = new Map<string, Promise<LoadedFortificationPart>>();

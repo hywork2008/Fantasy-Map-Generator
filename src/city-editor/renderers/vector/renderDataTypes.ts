@@ -110,8 +110,9 @@ export interface VectorRenderData {
   wells?: { id: string; point: Point; kind: "well" | "publicBasin"; elevationMeters: number }[];
   /** Whether the town's buildings take the Japanese models: its wells do too. */
   japaneseModels?: true;
-  /** The Blender-built pieces of the walls of a capital's blocks, drawn in 3D for their surfaces. */
-  streetWalls?: { model: JapaneseModel; elevationMeters: number }[];
+  /** The Blender-built pieces of the walls of a capital's blocks, or of the hedges round plots, drawn in 3D for their
+   * surfaces; `slope`: metres up per metre along the piece. */
+  streetWalls?: { model: JapaneseModel; elevationMeters: number; slope?: number }[];
   /** The ground under all else, for 3D; the 2D map draws its own (`baseGroundLayer`). */
   baseGround?: BaseGround;
   terrain?: { points: [number, number, number][]; indices: number[]; colors?: number[] };

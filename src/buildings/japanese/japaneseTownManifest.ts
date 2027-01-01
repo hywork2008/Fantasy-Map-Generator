@@ -41,6 +41,8 @@ export const JAPANESE_TOWN_KINDS = [
   "street-wall-corner",
   "plot-fence",
   "mansion-gate",
+  "hedge",
+  "hedge-end",
   "mansion-hall"
 ] as const;
 export type JapaneseTownKind = (typeof JAPANESE_TOWN_KINDS)[number];
@@ -73,9 +75,9 @@ export const JAPANESE_TOWN_MANIFEST = manifestJson as unknown as JapaneseTownMan
 export const JAPANESE_TOWN_TRIANGLE_BUDGETS = [9000, 3000, 250] as const;
 export const JAPANESE_HALL_TRIANGLE_BUDGETS = [18000, 4500, 800] as const;
 /** Upper limit for everything under public/models/japanese-town; a town loads only the parts it draws. Raised from 20 MB,
- * which the 73 parts before them filled, for a town's guardian shrine and its worship hall, and from 21 MB for the long
- * houses of its tenants. */
-export const JAPANESE_TOWN_FILES_LIMIT_BYTES = 22 * 1024 * 1024;
+ * which the 73 parts before them filled, for a town's guardian shrine and its worship hall, from 21 MB for the long
+ * houses of its tenants, and from 22 MB for its hedges, of which a town loads one kind (under 1 MB) and their leaves. */
+export const JAPANESE_TOWN_FILES_LIMIT_BYTES = 24 * 1024 * 1024;
 
 const PARTS = new Map(JAPANESE_TOWN_MANIFEST.parts.map(part => [part.id, part])),
   BY_KIND = new Map(

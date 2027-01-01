@@ -1,5 +1,6 @@
 """Seamless maps for the Japanese town's walls and roofs, made as ../fort-facilities/surfaces.py makes the castle's (run
-inside Blender): riven roof boards, board walls, earthen walls with their chopped straw, and cypress bark."""
+inside Blender): riven roof boards, board walls, earthen walls with their chopped straw, cypress bark, and the clipped
+leaves of an evergreen hedge."""
 
 import os
 
@@ -33,6 +34,12 @@ TOWN_SURFACES = {
         "warm": (0.205, 0.13, 0.08), "cool": (0.13, 0.105, 0.085), "dark": (0.03, 0.024, 0.019),
         "stain": (0.115, 0.125, 0.075), "stain_amount": 0.4, "rough": (0.88, 0.98), "grain": 0.45,
     },
+    # The face of a clipped evergreen hedge, such as spindle or oak: leathery leaves some 5 cm long, lapping every way.
+    # Light, since a model's vertex colours can only darken it. `normal_size`: the normal map, the heaviest of the three, is smaller.
+    "ikegaki": {
+        "size": 1024, "normal_size": 512, "leaves": 15000, "leaf": (0.036, 0.062), "warm": (0.25, 0.34, 0.085), "cool": (0.10, 0.19, 0.055),
+        "dark": (0.018, 0.028, 0.01), "stain": (0.17, 0.19, 0.06), "stain_amount": 0.3, "rough": (0.5, 0.8), "grain": 0.0,
+    },
 }
 
 
@@ -65,6 +72,31 @@ def _cracks(rng, size):
     return np.clip(1 - lines / 0.0045, 0, 1) * np.clip(surfaces._noise(rng, size, 4) * 2.2 - 1.1, 0, 1)
 
 
+def _leafage(rng, size, spec):
+    """Height (metres), tone 0..1 and gap mask of leaves strewn over one another, wrapping at the tile's edges."""
+    height, tone = np.zeros((size, size)), np.zeros((size, size))
+    texel, count = TILE_METERS / size, spec["leaves"]
+    for k in range(count):
+        # The later a leaf is strewn the farther out it lies.
+        depth, half = 0.03 * k / count, rng.uniform(*spec["leaf"]) / 2
+        x, y, angle = rng.random() * size, rng.random() * size, rng.random() * 2 * np.pi
+        reach = int(half / texel) + 2
+        dy, dx = np.mgrid[-reach:reach + 1, -reach:reach + 1]
+        rows, columns = int(y) + dy, int(x) + dx
+        a, b = (columns - x) * texel, (rows - y) * texel
+        u, v = (a * np.cos(angle) + b * np.sin(angle)) / half, (b * np.cos(angle) - a * np.sin(angle)) / half
+        width = 0.5 * np.sqrt(np.clip(1 - u * u, 0, 1)) * (1 - 0.25 * u)
+        inside = np.abs(v) < width
+        # Folded a little along its midrib, and tipped.
+        lie = depth + half * (0.22 * np.abs(v) + rng.uniform(-0.16, 0.16) * u + rng.uniform(-0.16, 0.16) * v)
+        rows, columns = rows[inside] % size, columns[inside] % size
+        height[rows, columns] = lie[inside]
+        tone[rows, columns] = np.clip(rng.beta(1.6, 1.6) - 0.22 * (np.abs(v[inside]) < 0.05), 0, 1)
+    # Leaves that lie deep are in the shade of those before them.
+    gap = np.clip(1 - height / 0.021, 0, 1) ** 1.2
+    return height, tone, gap
+
+
 def bake(out_dir, seed, material):
     """Write `<material>-color|normal|orm.png` and return their paths."""
     spec = TOWN_SURFACES[material]
@@ -72,7 +104,10 @@ def bake(out_dir, seed, material):
     rng = np.random.default_rng([seed, sum(map(ord, material))])
     fine, broad = surfaces._noise(rng, size, size / 7), surfaces._noise(rng, size, 5)
     straw = None
-    if spec.get("straw"):
+    if spec.get("leaves"):
+        height, tone, gap = _leafage(rng, size, spec)
+        fibres = np.full((size, size), 0.5)
+    elif spec.get("straw"):
         soft = surfaces._noise(rng, size, 16)
         straw, cracks = _straw(rng, size, spec["straw"]), _cracks(rng, size)
         height = 0.006 * soft + 0.0022 * fine + 0.008 * broad + 0.0012 * straw - 0.004 * cracks
@@ -88,6 +123,10 @@ def bake(out_dir, seed, material):
     normal = np.dstack((-du, -dv, np.ones_like(du)))
     normal[..., :2] = np.clip(normal[..., :2], -1.4, 1.4)
     normal /= np.linalg.norm(normal, axis=2, keepdims=True)
+    step = size // spec.get("normal_size", size)
+    if step > 1:
+        normal = normal.reshape(size // step, step, size // step, step, 3).mean(axis=(1, 3))
+        normal /= np.linalg.norm(normal, axis=2, keepdims=True)
     warm, cool, dark, stain = (np.array(spec[key]) for key in ("warm", "cool", "dark", "stain"))
     mix = np.clip(tone * 0.8 + broad * 0.35 - 0.08, 0, 1)[..., None]
     color = warm * (1 - mix) + cool * mix

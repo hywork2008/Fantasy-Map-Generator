@@ -15,6 +15,8 @@ export interface JapaneseTownSite {
   /** The part's width, height and depth on this ground, as shares of its own. */
   scale: readonly [number, number, number];
   elevation: number;
+  /** Metres up per metre along its own +x, for a piece that slopes with the ground; else it stands level. */
+  slope?: number;
   /** Lightness of its timbers and roof beside its neighbours'. */
   shade: number;
 }
@@ -46,11 +48,14 @@ export const loadJapaneseTownParts = (sites: readonly JapaneseTownSite[]) =>
   Promise.all([...new Set(sites.map(s => s.part))].map(loadJapaneseTownPart));
 
 export function japaneseSiteMatrix(site: JapaneseTownSite): THREE.Matrix4 {
-  return new THREE.Matrix4().compose(
+  const matrix = new THREE.Matrix4().compose(
     new THREE.Vector3(site.center[0], site.elevation, -site.center[1]),
     new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), site.angle),
     new THREE.Vector3(...site.scale)
   );
+  // Sheared, not turned: what stands on it stays upright.
+  if (site.slope) matrix.elements[1] += site.slope * site.scale[0];
+  return matrix;
 }
 
 interface Batch {

@@ -399,7 +399,7 @@ export function vectorRenderData(
     ...(shrines.length ? { shrines } : {}),
     ...(japaneseModelFabric(doc) ? { japaneseModels: true as const } : {}),
     ...(streetWalls.length && japaneseModelFabric(doc)
-      ? { streetWalls: streetWalls.map(model => ({ model, elevationMeters: groundAt(model.center) })) }
+      ? { streetWalls: streetWalls.map(model => standingWall(model, groundAt)) }
       : {}),
     facilities: {
       aerial: {
@@ -539,4 +539,20 @@ function drawnExtent(doc: VectorCityDocument): { extent: number; center: Point }
 /** The town's appearance profile as the mesh editor reads it for its towers and gates: the houses' automatic one. */
 function vectorWallProfile(doc: VectorCityDocument): BuildingAppearanceProfile {
   return vectorTownProfile(doc);
+}
+
+/** A piece of a wall or hedge on its ground, sloping with it where the piece follows it. */
+function standingWall(
+  model: JapaneseModel,
+  groundAt: (p: Point) => number
+): NonNullable<VectorRenderData["streetWalls"]>[number] {
+  if (!model.along) return { model, elevationMeters: groundAt(model.center) };
+  const [a, b] = model.along,
+    [low, high] = [groundAt(a), groundAt(b)],
+    slope = (high - low) / (Math.hypot(b[0] - a[0], b[1] - a[1]) || 1);
+  return {
+    model,
+    elevationMeters: low + slope * Math.hypot(model.center[0] - a[0], model.center[1] - a[1]),
+    ...(slope ? { slope } : {})
+  };
 }

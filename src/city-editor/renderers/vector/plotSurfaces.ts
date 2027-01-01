@@ -14,8 +14,8 @@ import { growthRandom } from "@/utils/urbanMorphology";
 import type { VectorRenderSurface } from "./renderDataTypes";
 
 /** A castle town's plot at least this wide is a compound; its gate and its wall's height are hypotheses. */
-const COMPOUND_LEAST_METERS = 12;
-const COMPOUND_GATE_METERS = 3.5;
+export const COMPOUND_LEAST_METERS = 12;
+export const COMPOUND_GATE_METERS = 3.5;
 const COMPOUND_WALL_HEIGHT_METERS = 1.4;
 /** A plot wall this close to a facility's site belongs to the facility's own enclosure, and is left out. */
 const FACILITY_WALL_GAP_METERS = 0.3;
@@ -292,7 +292,7 @@ function enclosureBands(
 }
 
 /** Which of a street block's plots a house stands on (its front house or a rear one). */
-function builtPlots(cell: VectorFabricCell, rings: Point[][]): boolean[] {
+export function builtPlots(cell: VectorFabricCell, rings: Point[][]): boolean[] {
   const detached = new Set(cell.detached),
     houses: Point[] = [];
   for (let i = 0; i < cellHouseCount(cell); i++)

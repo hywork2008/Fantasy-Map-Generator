@@ -47,20 +47,28 @@ export function addJapaneseWells(ctx: SceneContext, wells: NonNullable<VectorRen
   });
 }
 
-/** The plans of a capital's walls, fences and gates, which their models stand for (`capitalWalls`). */
-export const STREET_WALL_ROLES: ReadonlySet<string> = new Set(["street-wall", "street-gate", "plot-fence"]);
+/** The plans of a capital's walls, fences and gates, and of the hedges and banks round plots, which their models stand for
+ * (`capitalWalls`, `plotHedges`). */
+export const STREET_WALL_ROLES: ReadonlySet<string> = new Set([
+  "street-wall",
+  "street-gate",
+  "plot-fence",
+  "plot-hedge",
+  "plot-earthwork"
+]);
 export const drawsStreetWalls = (data: VectorRenderData): boolean =>
   !!data.streetWalls?.length && fortificationPartsAvailable();
 
-/** The walls, fences and gates of a capital's blocks. */
+/** The walls, fences and gates of a capital's blocks, and the hedges round plots. */
 export function addJapaneseWalls(ctx: SceneContext, walls: NonNullable<VectorRenderData["streetWalls"]>): void {
   ctx.layer("japanese-walls", [walls, ctx.urbanLod], () => {
     const { resolve: _, ...layer } = townModels(
       ctx,
-      walls.map(({ model, elevationMeters }, i) => ({
+      walls.map(({ model, elevationMeters, slope }, i) => ({
         ...model,
         id: `street-wall:${i}`,
-        elevation: elevationMeters - ctx.datum
+        elevation: elevationMeters - ctx.datum,
+        slope
       })),
       { kind: "feature", featureKind: "burgage", representation: "japanese-street-wall" }
     );

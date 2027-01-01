@@ -7,6 +7,7 @@ from functools import partial
 import enclosures
 import fields
 import halls
+import hedges
 import houses as h
 from carpentry import HEMP, INDIGO, MADDER, RUST
 
@@ -118,6 +119,12 @@ add("plot-fence.boards", "plot-fence", (enclosures.RUN, 1.86, 0.22), enclosures.
 add("mansion-gate.yakui", "mansion-gate", (5.5, 5.1, 3), enclosures.physician_gate)
 add("mansion-gate.muna", "mansion-gate", (3.6, 3.8, 1.6), enclosures.ridge_gate)
 add("mansion-hall", "mansion-hall", (17, 10.2, 11), partial(h.mansion_hall, width=17, depth=11, seed=44))
+
+# The hedges round homesteads and the compounds of a lord's men (hedges.py): runs to be laid end to end, and their ends.
+for style, spec in hedges.HEDGES.items():
+    for key, length, seed in (("a", hedges.RUN, 91), ("b", hedges.RUN, 92), ("short", hedges.SHORT, 93)):
+        add(f"hedge.{style}-{key}", "hedge", (length, spec["top"], 2 * spec["foot"]), partial(hedges.hedge, style=style, length=length, seed=seed))
+    add(f"hedge-end.{style}", "hedge-end", (2 * spec["foot"], spec["top"], 2 * spec["foot"]), partial(hedges.hedge_end, style=style))
 
 # What stands in the fields.
 add("rice-rack", "rice-rack", (5, 1.42, 0.7), fields.rice_rack)

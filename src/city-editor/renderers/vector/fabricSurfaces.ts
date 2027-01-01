@@ -27,6 +27,7 @@ import type { DrawnTerrain } from "./finishedGround";
 import { vectorHouseAppearance } from "./houseAppearance";
 import { vectorJapaneseHouse } from "./japaneseHouses";
 import { type JapaneseModel, japaneseHouseModel, japaneseModelFabric } from "./japaneseModels";
+import { type HedgeStyle, plotHedges } from "./plotHedges";
 import { burgagePlotSurfaces, burgageYardTrees, plotDoorOf, tenementDoorOf, treeCrowns } from "./plotSurfaces";
 import type { VectorRenderSurface } from "./renderDataTypes";
 import { STREET_REACH_METERS, type SurfacePlacer } from "./surfacePlacer";
@@ -44,6 +45,8 @@ const PLOT_ENCLOSURES: Partial<Record<PlotFabric, "ditch" | "hedge" | "earthwork
   // `capitalWalls` lays them.
   "jp-capital-town": "none"
 };
+/** The hedges that stand for these in the 3D view of a town of Japanese models. */
+const PLOT_HEDGES: Partial<Record<PlotFabric, HedgeStyle>> = { "jp-moated-village": "plain", "jp-castle-town": "bank" };
 const plotEnclosure = (fabric: PlotFabric | undefined) => (fabric && PLOT_ENCLOSURES[fabric]) ?? "wall";
 
 /** The generated districts: streets and lanes, plots with their yard trees, and the houses of each street block. */
@@ -69,7 +72,7 @@ export function addFabricSurfaces({
   houses: boolean;
   warnings: string[];
   yardTrees: VectorLandscapeTree[];
-  /** Takes the pieces of the walls of a capital's blocks. */
+  /** Takes the pieces of the walls of a capital's blocks, and of the hedges round plots. */
   streetWalls: JapaneseModel[];
 }): void {
   if (!doc.fabric) return;
@@ -152,6 +155,8 @@ export function addFabricSurfaces({
   const facilitySites = Object.values(doc.placements).flatMap(p =>
     p.building?.kind === "facility" ? [p.site.outer] : []
   );
+  const hedge = japaneseFabric && PLOT_HEDGES[japaneseFabric];
+  if (hedge) streetWalls.push(...plotHedges(Object.values(doc.fabric.cells), hedge, facilitySites));
   for (const cell of Object.values(doc.fabric.cells)) {
     lines(cell.id, "l", cell.lanes, cell.origin, cell.detachedLines);
     // Burgage plots (docs/plan/ce-burgage-plot-fabric.md B4): yards and their boundary walls, under the houses.

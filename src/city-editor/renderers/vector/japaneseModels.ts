@@ -17,7 +17,11 @@ import { vectorHouseProfile } from "./houseAppearance";
  * Which Blender-built model stands for each building of a Japanese town, and how it lies on its ground
  * (docs/plan/ce-japanese-town-models.md). A model is stretched to the walls of its plot's house.
  */
-export type JapaneseModel = Omit<JapaneseTownSite, "id" | "elevation" | "center"> & { center: Point };
+export type JapaneseModel = Omit<JapaneseTownSite, "id" | "elevation" | "center" | "slope"> & {
+  center: Point;
+  /** From end to end along its own +x, for a piece that slopes with the ground under it. */
+  along?: [Point, Point];
+};
 
 /** The plot pattern of a town whose buildings take the Japanese models: one of the Japanese patterns, in the Japanese
  * style. */

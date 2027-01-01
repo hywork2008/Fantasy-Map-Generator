@@ -85,6 +85,27 @@
           "sha256": "89471e29d2ea12da7cbdd857b73418a3880b8c6da8522935e45cf6d06b64fab9"
         }
       }
+    },
+    "ikegaki": {
+      "tileMeters": 2,
+      "seed": 1,
+      "textures": {
+        "color": {
+          "file": "textures/ikegaki-color.ktx2",
+          "bytes": 214496,
+          "sha256": "8395b78c8b46588f21944731648287fe3d2f782021ae25a90594df301894e4a5"
+        },
+        "orm": {
+          "file": "textures/ikegaki-orm.ktx2",
+          "bytes": 225321,
+          "sha256": "1add95b9f6359e4643225854b5cd1eaf4852426d921707256c1571cf303f2feb"
+        },
+        "normal": {
+          "file": "textures/ikegaki-normal.ktx2",
+          "bytes": 322804,
+          "sha256": "d472459c1d492b411dd484e5fd893cdf793b36e8262c0374ceb22d39df005309"
+        }
+      }
     }
   },
   "parts": [
@@ -1163,6 +1184,518 @@
       "seed": 1,
       "bytes": 216308,
       "sha256": "9444aacbabfac56847d3fcd7591a68c303890dc90d33357d44a6ef6cfd934611"
+    },
+    {
+      "id": "jp.hedge-end.bank",
+      "file": "jp.hedge-end.bank.glb",
+      "kind": "hedge-end",
+      "size": [
+        1.6,
+        1.75,
+        1.6
+      ],
+      "lods": [
+        {
+          "name": "lod0",
+          "triangles": 742,
+          "meshes": {
+            "ikegaki": {
+              "node": "jp.hedge-end.bank.lod0.ikegaki",
+              "triangles": 722
+            },
+            "tsuchikabe": {
+              "node": "jp.hedge-end.bank.lod0.tsuchikabe",
+              "triangles": 20
+            }
+          }
+        },
+        {
+          "name": "lod1",
+          "triangles": 192,
+          "meshes": {
+            "ikegaki": {
+              "node": "jp.hedge-end.bank.lod1.ikegaki",
+              "triangles": 178
+            },
+            "tsuchikabe": {
+              "node": "jp.hedge-end.bank.lod1.tsuchikabe",
+              "triangles": 14
+            }
+          }
+        },
+        {
+          "name": "lod2",
+          "triangles": 44,
+          "meshes": {
+            "ikegaki": {
+              "node": "jp.hedge-end.bank.lod2.ikegaki",
+              "triangles": 30
+            },
+            "tsuchikabe": {
+              "node": "jp.hedge-end.bank.lod2.tsuchikabe",
+              "triangles": 14
+            }
+          }
+        }
+      ],
+      "bounds": {
+        "min": [
+          -0.064,
+          -0.9,
+          -0.884
+        ],
+        "max": [
+          0.872,
+          1.763,
+          0.838
+        ]
+      },
+      "blender": "5.3.1",
+      "seed": 1,
+      "bytes": 59680,
+      "sha256": "1be8de775acfb5b9f6b624c0c3baf2aaca044a9a83b379b5a9000b7066eb8d0d"
+    },
+    {
+      "id": "jp.hedge-end.plain",
+      "file": "jp.hedge-end.plain.glb",
+      "kind": "hedge-end",
+      "size": [
+        0.7,
+        1.35,
+        0.7
+      ],
+      "lods": [
+        {
+          "name": "lod0",
+          "triangles": 412,
+          "meshes": {
+            "ikegaki": {
+              "node": "jp.hedge-end.plain.lod0.ikegaki",
+              "triangles": 412
+            }
+          }
+        },
+        {
+          "name": "lod1",
+          "triangles": 118,
+          "meshes": {
+            "ikegaki": {
+              "node": "jp.hedge-end.plain.lod1.ikegaki",
+              "triangles": 118
+            }
+          }
+        },
+        {
+          "name": "lod2",
+          "triangles": 30,
+          "meshes": {
+            "ikegaki": {
+              "node": "jp.hedge-end.plain.lod2.ikegaki",
+              "triangles": 30
+            }
+          }
+        }
+      ],
+      "bounds": {
+        "min": [
+          -0.045,
+          -0.94,
+          -0.379
+        ],
+        "max": [
+          0.388,
+          1.342,
+          0.354
+        ]
+      },
+      "blender": "5.3.1",
+      "seed": 1,
+      "bytes": 32248,
+      "sha256": "4ab3a0110a78049a0c03354fc68a5b49c8eeece8fb2bb24a283cba64724248ec"
+    },
+    {
+      "id": "jp.hedge.bank-a",
+      "file": "jp.hedge.bank-a.glb",
+      "kind": "hedge",
+      "size": [
+        6,
+        1.75,
+        1.6
+      ],
+      "lods": [
+        {
+          "name": "lod0",
+          "triangles": 4958,
+          "meshes": {
+            "ikegaki": {
+              "node": "jp.hedge.bank-a.lod0.ikegaki",
+              "triangles": 4870
+            },
+            "tsuchikabe": {
+              "node": "jp.hedge.bank-a.lod0.tsuchikabe",
+              "triangles": 88
+            }
+          }
+        },
+        {
+          "name": "lod1",
+          "triangles": 932,
+          "meshes": {
+            "ikegaki": {
+              "node": "jp.hedge.bank-a.lod1.ikegaki",
+              "triangles": 904
+            },
+            "tsuchikabe": {
+              "node": "jp.hedge.bank-a.lod1.tsuchikabe",
+              "triangles": 28
+            }
+          }
+        },
+        {
+          "name": "lod2",
+          "triangles": 20,
+          "meshes": {
+            "ikegaki": {
+              "node": "jp.hedge.bank-a.lod2.ikegaki",
+              "triangles": 10
+            },
+            "tsuchikabe": {
+              "node": "jp.hedge.bank-a.lod2.tsuchikabe",
+              "triangles": 10
+            }
+          }
+        }
+      ],
+      "bounds": {
+        "min": [
+          -3.051,
+          -0.9,
+          -0.896
+        ],
+        "max": [
+          3.044,
+          1.753,
+          0.895
+        ]
+      },
+      "blender": "5.3.1",
+      "seed": 1,
+      "bytes": 312756,
+      "sha256": "4b6d4faba52c5b286b8ad7529d517fd3727b6770d4197b9013f94754255727e2"
+    },
+    {
+      "id": "jp.hedge.bank-b",
+      "file": "jp.hedge.bank-b.glb",
+      "kind": "hedge",
+      "size": [
+        6,
+        1.75,
+        1.6
+      ],
+      "lods": [
+        {
+          "name": "lod0",
+          "triangles": 4956,
+          "meshes": {
+            "ikegaki": {
+              "node": "jp.hedge.bank-b.lod0.ikegaki",
+              "triangles": 4868
+            },
+            "tsuchikabe": {
+              "node": "jp.hedge.bank-b.lod0.tsuchikabe",
+              "triangles": 88
+            }
+          }
+        },
+        {
+          "name": "lod1",
+          "triangles": 924,
+          "meshes": {
+            "ikegaki": {
+              "node": "jp.hedge.bank-b.lod1.ikegaki",
+              "triangles": 896
+            },
+            "tsuchikabe": {
+              "node": "jp.hedge.bank-b.lod1.tsuchikabe",
+              "triangles": 28
+            }
+          }
+        },
+        {
+          "name": "lod2",
+          "triangles": 20,
+          "meshes": {
+            "ikegaki": {
+              "node": "jp.hedge.bank-b.lod2.ikegaki",
+              "triangles": 10
+            },
+            "tsuchikabe": {
+              "node": "jp.hedge.bank-b.lod2.tsuchikabe",
+              "triangles": 10
+            }
+          }
+        }
+      ],
+      "bounds": {
+        "min": [
+          -3.065,
+          -0.9,
+          -0.888
+        ],
+        "max": [
+          3.052,
+          1.796,
+          0.875
+        ]
+      },
+      "blender": "5.3.1",
+      "seed": 1,
+      "bytes": 311628,
+      "sha256": "5036e11603f52228373a51ce1a7b57196c6904850288f34afdec2016f7673d96"
+    },
+    {
+      "id": "jp.hedge.bank-short",
+      "file": "jp.hedge.bank-short.glb",
+      "kind": "hedge",
+      "size": [
+        2,
+        1.75,
+        1.6
+      ],
+      "lods": [
+        {
+          "name": "lod0",
+          "triangles": 1640,
+          "meshes": {
+            "ikegaki": {
+              "node": "jp.hedge.bank-short.lod0.ikegaki",
+              "triangles": 1612
+            },
+            "tsuchikabe": {
+              "node": "jp.hedge.bank-short.lod0.tsuchikabe",
+              "triangles": 28
+            }
+          }
+        },
+        {
+          "name": "lod1",
+          "triangles": 296,
+          "meshes": {
+            "ikegaki": {
+              "node": "jp.hedge.bank-short.lod1.ikegaki",
+              "triangles": 286
+            },
+            "tsuchikabe": {
+              "node": "jp.hedge.bank-short.lod1.tsuchikabe",
+              "triangles": 10
+            }
+          }
+        },
+        {
+          "name": "lod2",
+          "triangles": 20,
+          "meshes": {
+            "ikegaki": {
+              "node": "jp.hedge.bank-short.lod2.ikegaki",
+              "triangles": 10
+            },
+            "tsuchikabe": {
+              "node": "jp.hedge.bank-short.lod2.tsuchikabe",
+              "triangles": 10
+            }
+          }
+        }
+      ],
+      "bounds": {
+        "min": [
+          -1.045,
+          -0.9,
+          -0.891
+        ],
+        "max": [
+          1.026,
+          1.755,
+          0.895
+        ]
+      },
+      "blender": "5.3.1",
+      "seed": 1,
+      "bytes": 110104,
+      "sha256": "54d579b74e9276cff8e39f4bba0420705bf97104e7c5b43b64627142833c1444"
+    },
+    {
+      "id": "jp.hedge.plain-a",
+      "file": "jp.hedge.plain-a.glb",
+      "kind": "hedge",
+      "size": [
+        6,
+        1.35,
+        0.7
+      ],
+      "lods": [
+        {
+          "name": "lod0",
+          "triangles": 3744,
+          "meshes": {
+            "ikegaki": {
+              "node": "jp.hedge.plain-a.lod0.ikegaki",
+              "triangles": 3744
+            }
+          }
+        },
+        {
+          "name": "lod1",
+          "triangles": 726,
+          "meshes": {
+            "ikegaki": {
+              "node": "jp.hedge.plain-a.lod1.ikegaki",
+              "triangles": 726
+            }
+          }
+        },
+        {
+          "name": "lod2",
+          "triangles": 10,
+          "meshes": {
+            "ikegaki": {
+              "node": "jp.hedge.plain-a.lod2.ikegaki",
+              "triangles": 10
+            }
+          }
+        }
+      ],
+      "bounds": {
+        "min": [
+          -3.035,
+          -0.94,
+          -0.422
+        ],
+        "max": [
+          3.032,
+          1.369,
+          0.402
+        ]
+      },
+      "blender": "5.3.1",
+      "seed": 1,
+      "bytes": 210096,
+      "sha256": "fc8c2fe1f1fd386c149f6af724491ddb97f9b3e1048b36be761286fc70433a43"
+    },
+    {
+      "id": "jp.hedge.plain-b",
+      "file": "jp.hedge.plain-b.glb",
+      "kind": "hedge",
+      "size": [
+        6,
+        1.35,
+        0.7
+      ],
+      "lods": [
+        {
+          "name": "lod0",
+          "triangles": 3732,
+          "meshes": {
+            "ikegaki": {
+              "node": "jp.hedge.plain-b.lod0.ikegaki",
+              "triangles": 3732
+            }
+          }
+        },
+        {
+          "name": "lod1",
+          "triangles": 720,
+          "meshes": {
+            "ikegaki": {
+              "node": "jp.hedge.plain-b.lod1.ikegaki",
+              "triangles": 720
+            }
+          }
+        },
+        {
+          "name": "lod2",
+          "triangles": 10,
+          "meshes": {
+            "ikegaki": {
+              "node": "jp.hedge.plain-b.lod2.ikegaki",
+              "triangles": 10
+            }
+          }
+        }
+      ],
+      "bounds": {
+        "min": [
+          -3.049,
+          -0.94,
+          -0.399
+        ],
+        "max": [
+          3.046,
+          1.369,
+          0.411
+        ]
+      },
+      "blender": "5.3.1",
+      "seed": 1,
+      "bytes": 208652,
+      "sha256": "9bfd176bed9976e86c8bfe913fe6a7cce1c789f43554eefa509eb68175e55735"
+    },
+    {
+      "id": "jp.hedge.plain-short",
+      "file": "jp.hedge.plain-short.glb",
+      "kind": "hedge",
+      "size": [
+        2,
+        1.35,
+        0.7
+      ],
+      "lods": [
+        {
+          "name": "lod0",
+          "triangles": 1256,
+          "meshes": {
+            "ikegaki": {
+              "node": "jp.hedge.plain-short.lod0.ikegaki",
+              "triangles": 1256
+            }
+          }
+        },
+        {
+          "name": "lod1",
+          "triangles": 234,
+          "meshes": {
+            "ikegaki": {
+              "node": "jp.hedge.plain-short.lod1.ikegaki",
+              "triangles": 234
+            }
+          }
+        },
+        {
+          "name": "lod2",
+          "triangles": 10,
+          "meshes": {
+            "ikegaki": {
+              "node": "jp.hedge.plain-short.lod2.ikegaki",
+              "triangles": 10
+            }
+          }
+        }
+      ],
+      "bounds": {
+        "min": [
+          -1.032,
+          -0.94,
+          -0.41
+        ],
+        "max": [
+          1.032,
+          1.351,
+          0.413
+        ]
+      },
+      "blender": "5.3.1",
+      "seed": 1,
+      "bytes": 75064,
+      "sha256": "9397a8a8b5e5f6316100c51fb3db667b038e0383674e20a71f1a7f0766554eda"
     },
     {
       "id": "jp.inn",
