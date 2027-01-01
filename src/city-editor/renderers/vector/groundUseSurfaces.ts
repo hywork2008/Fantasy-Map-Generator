@@ -1,3 +1,4 @@
+import { shownWaterPoints } from "@/city-editor/generators/vector/waterPoints";
 import type { Point } from "@/city-editor/types/primitives";
 import type { VectorCityDocument } from "@/city-editor/types/vector/document";
 import type { VectorPolygon } from "@/city-editor/types/vector/generation";
@@ -190,7 +191,7 @@ export function openFields(doc: VectorCityDocument): OpenFields | undefined {
 export function waterPointSurfaces(doc: VectorCityDocument): VectorRenderSurface[] {
   const surfaces: VectorRenderSurface[] = [];
   // Water points (P7d), in the mesh editor's colours (aerialLandmarksSvg): rim, water, access path.
-  for (const w of doc.urban?.wells ?? []) {
+  for (const w of shownWaterPoints(doc)) {
     const disc = (r: number) => ({
       outer: Array.from(
         { length: 12 },

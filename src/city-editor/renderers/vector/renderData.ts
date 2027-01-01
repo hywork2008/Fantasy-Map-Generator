@@ -11,13 +11,13 @@ import { vectorAppearanceContext, vectorTownProfile } from "@/city-editor/genera
 import { cropVectorCityToMap } from "@/city-editor/generators/vector/generation/mapCrop";
 import { ditchBand, isTownDitch } from "@/city-editor/generators/vector/generation/townMoat";
 import { isTownMoatId } from "@/city-editor/generators/vector/generation/townMoatIds";
-
 import { gateOpening, junctionSurface } from "@/city-editor/generators/vector/geometry/network";
 import { regionBoolean } from "@/city-editor/generators/vector/geometry/regions";
 import { pathSurface } from "@/city-editor/generators/vector/geometry/surfaces";
 import { vectorWaterSurfaces } from "@/city-editor/generators/vector/geometry/water";
 import { vectorTerrain } from "@/city-editor/generators/vector/terrain";
 import { assertVectorDocument } from "@/city-editor/generators/vector/validation/document";
+import { shownWaterPoints } from "@/city-editor/generators/vector/waterPoints";
 import type { Point } from "@/city-editor/types/primitives";
 import type { VectorCityDocument } from "@/city-editor/types/vector/document";
 import type { VectorPolygon } from "@/city-editor/types/vector/generation";
@@ -476,7 +476,7 @@ export function vectorRenderData(
     ),
     // Wells and the plaza basin as the mesh editor's BV waterworks (P2d-1); cisterns (a curbed ring) and ponds stay
     // surfaces.
-    wells: (doc.urban?.wells ?? []).flatMap(w =>
+    wells: shownWaterPoints(doc).flatMap(w =>
       w.kind === "well" || w.kind === "publicBasin"
         ? [{ id: `urban:water:${w.id}`, point: w.center, kind: w.kind, elevationMeters: groundAt(w.center) }]
         : []

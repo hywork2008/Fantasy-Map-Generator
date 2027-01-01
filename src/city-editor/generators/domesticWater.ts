@@ -18,6 +18,15 @@ export interface DomesticWaterPoint {
   use: "domestic" | "service";
 }
 
+export const WATER_POINT_NAMES: Readonly<Record<DomesticWaterPoint["kind"], string>> = {
+  well: "Community Well",
+  publicBasin: "Public Water Basin",
+  cistern: "Rainwater Cistern",
+  spring: "Spring Basin",
+  pond: "Service Water Pond"
+};
+export const WELL_RADIUS_METERS = 1.2;
+
 /** Uses the finished fabric: water points never consume a dwelling or sever a street. */
 export interface WaterSite {
   document: CityDocument;
@@ -97,7 +106,8 @@ export interface DomesticWaterSite extends Omit<WaterSite, "document"> {
 /**
  * The mesh editor's water points without cells: a public basin on each plaza, one domestic well (every fourth a
  * cistern; a spring by a river source) per 80 buildings, 55 m apart, on vacant ground of the settled blocks with a
- * short walk to a street, and one service pond on the outskirts of a town of 80 buildings or more.
+ * short walk to a street, and one service pond on the outskirts of a town of 80 buildings or more. `wellsOnly` digs a
+ * well wherever a basin or a cistern would stand.
  */
 export function layoutDomesticWater(
   site: DomesticWaterSite,
@@ -107,7 +117,8 @@ export function layoutDomesticWater(
     blocks: { polygon: Point[]; farm: boolean; outskirts: boolean }[];
     plazas: { center: Point; sizeMeters: number }[];
     springs: Point[];
-  }
+  },
+  { wellsOnly = false }: { wellsOnly?: boolean } = {}
 ): DomesticWaterPoint[] {
   const routeIndex = new NearbyPolylineIndex(routes);
   const result: DomesticWaterPoint[] = [];
@@ -133,7 +144,7 @@ export function layoutDomesticWater(
           ? 5
           : kind === "cistern"
             ? 2
-            : 1.2;
+            : WELL_RADIUS_METERS;
     const footprint = ring(center, radius + 1);
     if (!free(footprint)) return false;
     let access: Point[] | undefined;
@@ -169,13 +180,7 @@ export function layoutDomesticWater(
     result.push({
       id: `domestic-water-${result.length}`,
       kind,
-      name: {
-        well: "Community Well",
-        publicBasin: "Public Water Basin",
-        cistern: "Rainwater Cistern",
-        spring: "Spring Basin",
-        pond: "Service Water Pond"
-      }[kind],
+      name: WATER_POINT_NAMES[kind],
       center,
       radius,
       footprint,
@@ -207,7 +212,7 @@ export function layoutDomesticWater(
         plaza.sizeMeters / 2
       )
         continue;
-      if (add(p, "plaza", "publicBasin")) break;
+      if (add(p, "plaza", wellsOnly ? "well" : "publicBasin")) break;
     }
   }
   const target = Math.min(64, Math.max(1, Math.ceil(buildingCount / 80)));
@@ -215,7 +220,8 @@ export function layoutDomesticWater(
     if (result.filter(p => p.use === "domestic").length >= target) break;
     if (face.farm || result.some(p => Math.hypot(p.center[0] - center[0], p.center[1] - center[1]) < 55)) continue;
     if (!ring(center, 3.1).every(p => pointInPolygon(p, polygon))) continue;
-    add(center, "neighborhood", result.filter(p => p.use === "domestic").length % 4 === 3 ? "cistern" : "well");
+    const cistern = !wellsOnly && result.filter(p => p.use === "domestic").length % 4 === 3;
+    add(center, "neighborhood", cistern ? "cistern" : "well");
   }
   // Small rain-fed storage basins on the settled periphery, never drinking-water claims.
   for (const { center, face, polygon } of candidates) {

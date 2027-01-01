@@ -1,5 +1,6 @@
 import { placeableObject } from "@/buildings/placeableObjects";
 import { polygonArea, polygonCentroid } from "@/city-editor/generators/geom";
+import { shownWaterPoints } from "@/city-editor/generators/vector/waterPoints";
 import { SHIP_SPECS } from "@/city-editor/renderers/shipSpecifications";
 import { placedFullHeight } from "@/city-editor/renderers/vector/placedHeight";
 import type { Point } from "@/city-editor/types/primitives";
@@ -143,7 +144,7 @@ export function vectorObjectInfo(
     };
   }
 
-  for (const w of doc.urban?.wells ?? []) {
+  for (const w of shownWaterPoints(doc)) {
     const baseId = `urban:water:${w.id}`;
     if (id !== baseId && !id.startsWith(`${baseId}:`)) continue;
     return {

@@ -13,6 +13,7 @@ import {
 import { pointSegmentDistance, samplePath } from "@/city-editor/generators/vector/geometry/sampling";
 import { allVectorWater } from "@/city-editor/generators/vector/geometry/water";
 import { vectorOccupiedSites } from "@/city-editor/generators/vector/occupancy";
+import { plotRegionOf } from "@/city-editor/types/contracts/burgage";
 import type { Point } from "@/city-editor/types/primitives";
 import type { VectorCityDocument } from "@/city-editor/types/vector/document";
 import type { VectorPolygon } from "@/city-editor/types/vector/generation";
@@ -65,7 +66,8 @@ function builtYards(doc: VectorCityDocument): VectorPolygon[] {
  * 80 buildings at least 55 m apart on vacant ground of the market, merchant, craftsman, patrician and unassigned
  * street blocks with a walk of at most 12 m to a street, and a service pond on the outskirts of a town of 80
  * buildings or more. They stand after the houses: no water point takes a dwelling, a street, a lane or a built
- * burgage plot's yard, nor reaches its street across one.
+ * burgage plot's yard, nor reaches its street across one. A Japanese town has wells alone
+ * (docs/city-editor/domestic-water.md).
  */
 export function layoutVectorWells(
   doc: VectorCityDocument,
@@ -179,7 +181,7 @@ export function layoutVectorWells(
       return [{ polygon: unpackPoints(cell.ring, cell.origin), farm: false, outskirts: !(w?.inside ?? cell.inside) }];
     });
   const streets = fabricLinesNear(fabric, { minX: -half, minY: -half, maxX: half, maxY: half }, half);
-  return layoutDomesticWater(site, [...roads, ...streets], houses.length, {
+  const land = {
     blocks,
     // A market cross stands in the middle of a Christian square in place of the public basin (B6b); a village green
     // with only the stocks keeps its basin there.
@@ -188,6 +190,9 @@ export function layoutVectorWells(
         ? [{ center: polygonCentroid(plaza.boundary.outer), sizeMeters: Math.sqrt(regionArea(plaza.boundary)) }]
         : [],
     springs: vectorSprings(doc)
+  };
+  return layoutDomesticWater(site, [...roads, ...streets], houses.length, land, {
+    wellsOnly: plotRegionOf(doc.context.requestedSettings?.plotFabric) === "japan"
   });
 }
 
