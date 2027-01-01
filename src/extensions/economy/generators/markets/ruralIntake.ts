@@ -70,10 +70,23 @@ export function keepHomeHoney(
 ): { offered: number; left: number } {
   const kept = Math.min(amount * getMarketSettings().ruralHoneyEatShare, Math.max(0, left));
   if (!(kept > 0)) return { offered: amount, left };
-  const flow = { goodId: good.i, units: kept, marketId: market.i, offMarket: true } as const;
+  recordHomeEaten(market, good, kept);
+  return { offered: amount - kept, left: left - kept };
+}
+
+/**
+ * Tree crops the families of the groves eat themselves, all that the market does not buy: the hill villages' dried
+ * chestnuts and the oases' dates (docs/analytics/chestnuts-eaten-20270101.md). A grove yields its families at most
+ * some 7.5 kg of chestnuts a head, far under the 100 kg of the chestnut valleys, so nothing caps what they eat. It is eaten beside the grain,
+ * as their honey and cheese are: the grain ration already leaves the other foods out.
+ */
+const HOME_EATEN_TREE_CROPS: ReadonlySet<string> = new Set(["Chestnuts", "Dates"]);
+
+/** Books food the farm families ate of their own: in the yearly balance, but never in the market's stock or its use. */
+function recordHomeEaten(market: Market, good: Good, units: number): void {
+  const flow = { goodId: good.i, units, marketId: market.i, offMarket: true } as const;
   recordGoodFlow({ ...flow, direction: "source", category: "ruralHarvest" });
   recordGoodFlow({ ...flow, direction: "sink", category: "householdFood" });
-  return { offered: amount - kept, left: left - kept };
 }
 
 /** Live animals kept for work, war or company, not for meat (no "food" tag). */
@@ -302,7 +315,8 @@ export class RuralIntake {
     }
     // Whatever its price: woad's does not follow its stock, and stood over the value on a century of it.
     bought = Math.min(bought, getStockRoom(market, good, 0));
-    if (bought < offered) {
+    if (bought < offered && HOME_EATEN_TREE_CROPS.has(good.name)) recordHomeEaten(market, good, offered - bought);
+    else if (bought < offered) {
       market.unsoldRuralGoods ??= {};
       market.unsoldRuralGoods[good.i] = rn((market.unsoldRuralGoods[good.i] ?? 0) + offered - bought, 4);
       recordAnnualUnsold(market, good.i, offered - bought);

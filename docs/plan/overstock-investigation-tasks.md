@@ -2,7 +2,7 @@
 
 2026-12-28 作成。在庫が余った時に作る量・買い取る量を減らす仕組みが無い品と、仕組みはあるが基準が大きすぎる品を調べた。直した品は §2、残りは §3 のタスクとする。
 
-状態: §2 は実装・計測済み（[overstock-limits-20261228.md](../analytics/overstock-limits-20261228.md)）。§3 は T0 と T16 が終わった。T1〜T3（[wine-buyers.md](wine-buyers.md)）と T4（[field-crop-stock-20261228.md](../analytics/field-crop-stock-20261228.md)）も終わった。T5 も終わった（[indigo-stock-20261229.md](../analytics/indigo-stock-20261229.md)）。T6 も終わった（[ceramics-buyers-20261229.md](../analytics/ceramics-buyers-20261229.md)）。T7 も終わった（[wool-cloth-stock-20261229.md](../analytics/wool-cloth-stock-20261229.md)）。T24 も終わった（[town-blankets-20261229.md](../analytics/town-blankets-20261229.md)）。T25 も終わった（[weaver-craft-cap-20261229.md](../analytics/weaver-craft-cap-20261229.md)）。T23 も終わり、T21 も同じ直しで解けた（[town-linen-20261230.md](../analytics/town-linen-20261230.md)）。T27 も終わった（[living-shortfall-p4-20261230.md](../analytics/living-shortfall-p4-20261230.md)）。T17 も終わった（[woad-fields-20261231.md](../analytics/woad-fields-20261231.md)）。T28 も終わった（[indigo-price-20270101.md](../analytics/indigo-price-20270101.md)）。T11 も終わった（[art-stock-20270101.md](../analytics/art-stock-20270101.md)）。T30 も終わった（[ramie-dyeing-20270101.md](../analytics/ramie-dyeing-20270101.md)）。T29 も終わった（[madder-fields-20270101.md](../analytics/madder-fields-20270101.md)）。T18 も終わった（[waterworks-materials-20270101.md](../analytics/waterworks-materials-20270101.md)）。T31 も終わった（[timber-sawyers-20270101.md](../analytics/timber-sawyers-20270101.md)）。T32 も終わった（[orchard-hands-20270101.md](../analytics/orchard-hands-20270101.md)）。
+状態: §2 は実装・計測済み（[overstock-limits-20261228.md](../analytics/overstock-limits-20261228.md)）。§3 は T0 と T16 が終わった。T1〜T3（[wine-buyers.md](wine-buyers.md)）と T4（[field-crop-stock-20261228.md](../analytics/field-crop-stock-20261228.md)）も終わった。T5 も終わった（[indigo-stock-20261229.md](../analytics/indigo-stock-20261229.md)）。T6 も終わった（[ceramics-buyers-20261229.md](../analytics/ceramics-buyers-20261229.md)）。T7 も終わった（[wool-cloth-stock-20261229.md](../analytics/wool-cloth-stock-20261229.md)）。T24 も終わった（[town-blankets-20261229.md](../analytics/town-blankets-20261229.md)）。T25 も終わった（[weaver-craft-cap-20261229.md](../analytics/weaver-craft-cap-20261229.md)）。T23 も終わり、T21 も同じ直しで解けた（[town-linen-20261230.md](../analytics/town-linen-20261230.md)）。T27 も終わった（[living-shortfall-p4-20261230.md](../analytics/living-shortfall-p4-20261230.md)）。T17 も終わった（[woad-fields-20261231.md](../analytics/woad-fields-20261231.md)）。T28 も終わった（[indigo-price-20270101.md](../analytics/indigo-price-20270101.md)）。T11 も終わった（[art-stock-20270101.md](../analytics/art-stock-20270101.md)）。T30 も終わった（[ramie-dyeing-20270101.md](../analytics/ramie-dyeing-20270101.md)）。T29 も終わった（[madder-fields-20270101.md](../analytics/madder-fields-20270101.md)）。T18 も終わった（[waterworks-materials-20270101.md](../analytics/waterworks-materials-20270101.md)）。T31 も終わった（[timber-sawyers-20270101.md](../analytics/timber-sawyers-20270101.md)）。T32 も終わった（[orchard-hands-20270101.md](../analytics/orchard-hands-20270101.md)）。T33 は上限を変えないと決めた（[step-limit-20270101.md](../analytics/step-limit-20270101.md)）。T19 も終わった（[chestnuts-eaten-20270101.md](../analytics/chestnuts-eaten-20270101.md)）。
 
 2027-01-01、働き手の補正（`feature/town-employment`）を取り込んだ。直した品の結果は保たれ、残りのタスクの前提も変わらない。林檎酒の減りを T32 に足し、T31 に例を足した（[town-employment-merge-20270101.md](../analytics/town-employment-merge-20270101.md)）。
 
@@ -75,9 +75,9 @@
   - 調べた結果（2027-01-01、[orchard-hands-20270101.md](../analytics/orchard-hands-20270101.md)）: 約半数のセルで手が0だった。1か月でも畑で埋まると、年の収穫が丸ごと0になる計算だった。「3年で3割減る」の多くは、市場の在庫の上限（T2）によるもので、手の不足ではなかった。
   - 直し: 手を月ごとに割り当て、できなかった日数の分だけ収穫を減らす。搾乳との順番は変えない。農家が飲む林檎酒は約2倍になり、年ごとに減らなくなった。市場の在庫は積み上がらず、校正の行の判定は変わらない。
   - 残り: 使われない栗が増えた（T19）。
-- [ ] **T33. 仕事を選ぶ回数の上限**: 町が1か月に品を選んで作れる回数は、人口約1,000人に1回まで（`maxSteps`、`runWorkerLoop()`）。計算を終わらせるための値で、史料は無い。多くの町が人手を残したまま回数を使い切る（[timber-sawyers-20270101.md](../analytics/timber-sawyers-20270101.md) §2.1）。
+- [x] **T33. 仕事を選ぶ回数の上限**: 町が1か月に品を選んで作れる回数は、人口約1,000人に1回まで（`maxSteps`、`runWorkerLoop()`）。計算を終わらせるための値で、史料は無い。多くの町が人手を残したまま回数を使い切る（[timber-sawyers-20270101.md](../analytics/timber-sawyers-20270101.md) §2.1）。
   - 調べた結果（2027-01-01、[step-limit-20270101.md](../analytics/step-limit-20270101.md)）: 上限を10倍にしても、使われる人手は増えない（`2101` で8.3% → 8.3%、`4106` で7.0% → 6.8%）。人手が余るのは、要る量が少ないためである。
-  - 決める: 上限を今のままとするか（推奨）。要るのに順番で作られない品は、製材（T31）のように品ごとに直す。
+  - 決めた（2027-01-01、ユーザーの決定）: 上限は今のままとする。要るのに順番で作られない品は、製材（T31）のように品ごとに直す。
 
 ### 優先度 高: 毎年大きく増える品
 
@@ -102,7 +102,11 @@
   - 調べた結果（2026-12-29、[indigo-stock-20261229.md](../analytics/indigo-stock-20261229.md)）: 年約11,700〜11,900袋を全て買い、使用は約600〜900袋。値段は上限に張り付いていて、買い取りの上限だけでは直らない。
   - 直し: T4 と同じ決まりに入れた。3年目の平均の在庫は約26,300 → 約1,000袋。1人あたりの GDP は、使わない藍を数えなくなった分などで2〜3%下がったが、基準の幅の中。
 
-- [ ] **T19. 栗とナツメヤシの使い道**: 需要の記録には食べる分があるが、食べる仕組みもレシピも無く、採れた分は使われない（`2103` で栗が年約4,100）。T32 の後、`2104` の栗は年716 → 3,583に増えた。産地の農家の食料に入れるか、作らないことにするかを決める。
+- [x] **T19. 栗とナツメヤシの使い道**: 需要の記録には食べる分があるが、食べる仕組みもレシピも無く、採れた分は使われない（`2103` で栗が年約4,100）。T32 の後、`2104` の栗は年716 → 3,583に増えた。産地の農家の食料に入れるか、作らないことにするかを決める。
+  - 調べた結果（2027-01-01、[chestnuts-eaten-20270101.md](../analytics/chestnuts-eaten-20270101.md)）: 余りは日本で大きく、`4103`・`4106` で年約3.6万tだった。売れ残りは前から農家の手元に残っていて、食べた分を数えていなかった。
+  - 直し: 市場が買わなかった分を、作った農家が食べたと数える。穀物の必要量は減らさない。お金・値段・在庫は変わらない。
+  - 残り: T34。
+- [ ] **T34. ナツメヤシの収量**: 1 haあたり年0.48箱（1箱50 kg、約24 kg）で、低すぎる疑いがある。史料の収量を探し、箱で出し直す。ナツメヤシの採れる地図が要る。
 - [ ] **T20. 香水（`Perfume`）の減り**: T4 の後、3年目の出来高が4枚とも減った（`2104` で245 → 97）。前の量が多すぎたのか、材料が足りないのかを分ける。
 
 - [x] **T21. 日本の苧麻（`Ramie`）**: `world-4102` で、3市場とも値段が値の3倍に張り付いたまま、年約39,800を買い、使用は約22,600。麻の衣服の値段に響くので、T5 とは分けて直し、日本の衣服の行で確かめる。T7 の後、`4102` の在庫は約64,800 → 15,000に減ったが、値段は値の3倍のまま。

@@ -96,3 +96,5 @@ or the Dried Fruits recipe. Like other perennial outputs it does not enter the
 current Grain Food Ledger; integrating tree staples into food capacity is a
 separate food-model change. Existing catalogue migrations append it without
 changing saved good IDs or creating stock.
+Since 2027-01-01 the grove families eat what the market does not buy, beside their
+grain ([chestnuts-eaten-20270101.md](../analytics/chestnuts-eaten-20270101.md)).

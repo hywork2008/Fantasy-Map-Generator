@@ -1510,6 +1510,34 @@ describe("MarketsModule", () => {
       expect(market.unsoldRuralGoods?.[1]).toBeCloseTo(262, 4);
     });
 
+    it("leaves the grove families the chestnuts and dates the market does not buy, eaten and not unsold", () => {
+      for (const name of ["Chestnuts", "Dates"]) {
+        const good = { i: 1, name, value: 2, tags: ["food", "perennialCrop"] } as Good;
+        setGoods([good]);
+        // A year of the need (1 a month) less the stock of 9 is all the market takes.
+        const market = {
+          i: 1,
+          centerBurgId: 1,
+          goods: { 1: { stock: 9, price: 2 } },
+          rawGoodDemand: { 1: 1 }
+        } as Market;
+        setMarkets([market]);
+        const flows: GoodFlowRecord[] = [];
+        setGoodFlowObserver(flow => flows.push(flow));
+        try {
+          // biome-ignore lint/complexity/useLiteralKeys: private access for testing
+          expect(marketsModule.ruralIntake["buyRuralGood"](market, good, market.goods[1], 300)).toBeCloseTo(3, 6);
+        } finally {
+          setGoodFlowObserver(null);
+        }
+        expect(market.unsoldRuralGoods?.[1]).toBeUndefined();
+        expect(flows.map(flow => [flow.direction, flow.category, flow.units, flow.offMarket])).toEqual([
+          ["source", "ruralHarvest", 297, true],
+          ["sink", "householdFood", 297, true]
+        ]);
+      }
+    });
+
     it("runGlobalTrade() should skip low-value trades beyond their value-density day limit", () => {
       const market1: Market = {
         i: 1,
