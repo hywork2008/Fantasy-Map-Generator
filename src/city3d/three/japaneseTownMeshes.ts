@@ -88,12 +88,13 @@ export function createJapaneseTownModels(
   }
   const parts = [...uses].map(([id, list]) => {
     const part = loaded.get(id)!,
+      // The sky's floor and the sun's shadows are fitted to this box: it must not reach under the town.
+      box = new THREE.Box3(),
+      own = new THREE.Box3(new THREE.Vector3(...part.info.bounds.min), new THREE.Vector3(...part.info.bounds.max)),
+      placed = new THREE.Box3(),
       bounds = new THREE.Sphere();
-    new THREE.Box3()
-      .setFromPoints(list.map(({ site }) => new THREE.Vector3(site.center[0], site.elevation, -site.center[1])))
-      .getBoundingSphere(bounds);
-    const { min, max } = part.info.bounds;
-    bounds.radius += 1.5 * Math.hypot(...min.map((low, i) => Math.max(-low, max[i])));
+    for (const { matrix } of list) box.union(placed.copy(own).applyMatrix4(matrix));
+    box.getBoundingSphere(bounds);
     const lods = part.lods.map(lod =>
       [...lod].map(([material, geometry]): Batch => {
         const mesh = new THREE.InstancedMesh(geometry, part.materials.get(material)!, list.length);
@@ -101,7 +102,7 @@ export function createJapaneseTownModels(
         mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(list.length * 3), 3);
         // The sites come and go with the camera; the bounds are those of them all.
         mesh.boundingSphere = bounds.clone();
-        mesh.boundingBox = bounds.getBoundingBox(new THREE.Box3());
+        mesh.boundingBox = box.clone();
         mesh.castShadow = mesh.receiveShadow = true;
         mesh.count = 0;
         mesh.visible = false;
