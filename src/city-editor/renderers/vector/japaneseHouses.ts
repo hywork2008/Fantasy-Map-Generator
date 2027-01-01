@@ -20,7 +20,7 @@ import type { VectorRenderSurface } from "./renderDataTypes";
 /** A workshop of one storey is this tall at its eaves. */
 const WORKSHOP_STOREY_METERS = 3;
 const TEMPLE_STOREY_METERS = 4;
-const SACRED: ReadonlySet<string> = new Set(["temple", "village-temple", "shrine"]);
+const SACRED: ReadonlySet<string> = new Set(["temple", "village-temple", "town-temple", "shrine", "head-temple"]);
 
 /** The walls and roof of the houses of a town drawn in the Japanese style: thatched in a village, boarded in a town
  * (docs/plan/ce-meshless-japanese-plot-patterns.md §6.1). Undefined in any other style. */
@@ -28,7 +28,8 @@ export function vectorJapaneseHouse(
   doc: Pick<VectorCityDocument, "context" | "recipe" | "site" | "urban">
 ): HouseKind | undefined {
   if (vectorHouseProfile(doc) !== "japanese") return undefined;
-  return isVillageFabric(doc.urban?.settings.plotFabric) ? JAPANESE_FARMHOUSE : JAPANESE_TOWN_HOUSE;
+  const fabric = doc.urban?.settings.plotFabric;
+  return isVillageFabric(fabric) && fabric !== "jp-road-town" ? JAPANESE_FARMHOUSE : JAPANESE_TOWN_HOUSE;
 }
 
 /**

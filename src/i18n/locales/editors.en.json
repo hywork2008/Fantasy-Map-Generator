@@ -326,6 +326,7 @@
           "castle-postern-unplaced": "No place on the castle's outer wall reaches a road outside the town; the castle has no postern",
           "parish-church-unplaced": "The town had no room for some of its parish churches",
           "town-moat-dry": "The ground round the wall slopes too much to hold water, so the town moat is a dry ditch",
+          "sogamae-unplaced": "There was no room round the town for its bank and moat",
           "village-moat-unplaced": "No level ground beside the roads had room for the village moat; the village lies along its roads",
           "town-moat-unplaced": "No turn of the wall let every road cross the town moat squarely; the wall stands without a moat",
           "castle-unplaced": "No castle precinct fitted in or beside the town clear of streets, water and the civic centre",
@@ -396,7 +397,10 @@
           "jp-clustered-village": "Village of ditched homesteads, up to 1,000 people (single-storey, unwalled)",
           "jp-moated-village": "Moated village, up to 1,000 people (within a ring of water, single-storey)",
           "jp-castle-town": "Castle town, up to 15,000 people (walled compounds and small town houses on the same streets)",
-          "jp-strip-town": "Strip-plot castle town, up to 15,000 people (grid of oblong blocks, unwalled)"
+          "jp-strip-town": "Strip-plot castle town, up to 15,000 people (grid of oblong blocks, unwalled)",
+          "jp-road-town": "Post town, up to 1,000 people (strips on both sides of one road)",
+          "jp-temple-town": "Temple town, up to 10,000 people (temple amid small blocks, staggered crossings)",
+          "jp-enclosed-town": "Enclosed town, up to 15,000 people (houses on all four sides, open ground within)"
         },
         "compactBlockScale": "Block edge multiplier (medium blocks, 1.1–2.2)",
         "develop": "Preview lanes, facilities and housing",
@@ -1022,6 +1026,13 @@
         "townWallBuildOrder": "Double wall build order",
         "innerWallState": "Old town wall",
         "townMoat": "Town moat",
+        "sogamae": "Bank and moat (sogamae)",
+        "sogamaeOptions": {
+          "none": "None",
+          "ring": "Round the town"
+        },
+        "sogamaeHint": "Automatic digs one round a temple town, an enclosed town, and a town FMG gives a wall. Roads cross on causeways with gates.",
+        "sogamaeUnused": "Only the Japanese town patterns have a bank and moat.",
         "castlePlacementMode": "Castle placement",
         "castlePlacementModes": {
           "auto": "Automatic",

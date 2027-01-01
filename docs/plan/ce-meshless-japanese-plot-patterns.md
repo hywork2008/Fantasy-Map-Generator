@@ -1,7 +1,7 @@
 # CE meshless 日本（戦国〜近世初頭）の Plot pattern と、文化圏ごとの選択
 
 作成: 2027-01-01
-状態: §8 の判断は全て推す案で確定（2027-01-01、ユーザーの決定）。同日、J1・J2（§9）と J3（§10）、J4（§11）、J5（§12）、J6（§13）を実装した。J0 は `jp-strip-town` と `jp-clustered-village` の寸法が済み。次は J7。
+状態: §8 の判断は全て推す案で確定（2027-01-01、ユーザーの決定）。同日、J1・J2（§9）と J3（§10）、J4（§11）、J5（§12）、J6（§13）、J7（§14）を実装した。J0 は `jp-strip-town` と `jp-clustered-village` の寸法が済み。計画した段階は全て終わった。
 対象: メッシュなし CE の区画の作り方（Plot pattern、`plotFabric`）。メッシュあり CE・砦・修道院などの複合施設エンジンは対象外。
 関連: [ce-burgage-plot-fabric.md](ce-burgage-plot-fabric.md)、[ce-meshless-roadside-burgage-village.md](ce-meshless-roadside-burgage-village.md)、[ce-meshless-fort-interior-facilities.md](ce-meshless-fort-interior-facilities.md) §9（日本の城）、[ce-japanese-seasonal-trees.md](ce-japanese-seasonal-trees.md)、[population-japan.md](population-japan.md)
 
@@ -32,6 +32,9 @@
 | 前期清須（同 p.47–49） | 守護館の堀は内 約100 m 四方・外 約200 m 四方、幅 約8 m・深さ 約2 m。武家屋敷域の溝は概ね45 m 間隔。神明町の町屋の井戸は概ね6 m 間隔 | 【抽出】 |
 | 尾張の屋敷の分類（同 p.42–45） | 奥行が間口の2倍以上の長方形の屋敷（3類）は14世紀以前に無い。長方形の街区に3類が並ぶ集落（1D類）は16世紀第3四半期に出る。1本の道に面して3類が並ぶ集落（1C類）もある | 【抽出】 |
 | 京都（[下京の構](https://www.kyoto-arc.or.jp/news/leaflet/103.pdf)、[歴史的風致の計画書](https://keikan-gis.city.kyoto.lg.jp/keikan/../Filing_keikan/d31_rekiplan/108.pdf)） | 上京と下京が離れ、室町小路でつながる。町の周りを堀・土塁・柵の「構」で囲む。下京の堀は幅 6.5 m・深さ 2.0 m。道を挟む両側で1つの町（両側町）。正方形の街区の中央は空地で、秀吉が南北の小路を通して短冊形に割った | 【検索】 |
+| 京都の町屋の区画（八条院町、鎌倉後半〜室町前半。[上村論文](https://www.kyoto-arc.or.jp/News/kenkyu/08kiuemura.pdf)） | 間口 5.0・7.6・11.1・11.5・11.5 m（平均 約9 m）、奥行 20〜25 m 前後、別の道に面する区画は約29 m。短冊形。柵からの推定値 | 【検索】 |
+| 甲斐の宿と町（[伊藤論文](https://rekihaku.repo.nii.ac.jp/record/1405/files/kenkyuhokoku_127_02.pdf)） | 台ヶ原宿は1601年の検地で31筆、平均の間口 約4間。善光寺町は191筆、約5間半。どちらも街道や参道の両側に短冊形の地割が並び、奥行は30間を超える | 【抽出】 |
+| 寺内町の堀（[貝塚](https://sitereports.nabunken.go.jp/en/article/7077/pdf_page)、[今井](https://www.city.kashihara.nara.jp/material/files/group/59/h23imaizinaichogensetsu.pdf)） | 貝塚の堀は1613年の記録で幅 約3間。今井は4町四方に堀と土手を巡らせたと、江戸前期の書物が記す | 【抽出】【検索】 |
 | 富田林寺内町（永禄年間）（[紹介](https://www.gltjp.com/ja/directory/item/16937/)、[文化庁](https://www.bunka.go.jp/seisaku/bunkazai/shokai/hozonchiku/pdf/94428201_66.pdf)） | 東西 約400 m × 南北 約350 m、六筋七町。中心に興正寺別院。周りに土居と堀、4か所に木戸門。辻をずらす「あて曲げ」 | 【検索】 |
 | 堺（[堺市](https://www.city.sakai.lg.jp/kanko/rekishi/bunkazai/bunkazai/isekishokai/kangotoshi.html)、[松尾論文](https://rekihaku.repo.nii.ac.jp/record/2332/files/kenkyuhokoku_204_06.pdf)） | 今の環濠と町割りは1615年の後のもの。それより前の町は一回り狭く、直交する規則的な街区ではなかったとされる | 【検索】 |
 
@@ -71,9 +74,9 @@
 | `jp-moated-village` | 環濠の村 | 保津、北阪手、稗田 | 先に濠の輪を置き、その内側だけを割る。出入口は橋 | 1 |
 | `jp-castle-town` | 戦国の城下町 | 一乗谷、前期清須 | 1本の幹道の両側に、広い武家屋敷と狭い町屋を混ぜる | 1 |
 | `jp-strip-town` | 短冊型の町割 | 小牧 | 長方形の街区を格子に並べ、両側から短冊に割る | 1 |
-| `jp-temple-town` | 寺内町 | 富田林 | 格子 ＋ 中心の寺 ＋ 土居と堀 ＋ あて曲げ | 2 |
-| `jp-road-town` | 街道の町・宿 | 尾張の1C類 | 1本の道だけに短冊を並べる。格子も裏の道も無い | 2 |
-| `jp-enclosed-town` | 構のある町 | 下京、堺 | 両側町。街区の中央が空地。町ごとの構 | 2（寸法が読めたら） |
+| `jp-temple-town` | 寺内町 | 富田林 | 格子 ＋ 中心の寺 ＋ 土居と堀 ＋ あて曲げ | 2（済） |
+| `jp-road-town` | 街道の町・宿 | 尾張の1C類 | 1本の道だけに短冊を並べる。格子も裏の道も無い | 2（済） |
+| `jp-enclosed-town` | 構のある町 | 下京、堺 | 両側町。街区の中央が空地。町の周りの構 | 2（済） |
 
 採らないもの: 散村（戦国の成立と言えない）、山村・谷戸・漁村（史料を得ていない）。必要なら史料を調べてから足す。
 
@@ -157,11 +160,14 @@ FMG の都市は `descriptor.civilization.tradition === "japanese"` を持つ。
 
 | 集落群 | 〜1600年（`ageOfExploration` まで） | 1600年〜（`maritimeEra` から） |
 | --- | --- | --- |
-| `capital`・`city` | `jp-castle-town` | `jp-strip-town` |
-| `town`・`mining_town` | 城あり `jp-castle-town`、なし `jp-strip-town`（第2期から `jp-road-town`） | `jp-strip-town` |
-| `village`（1,000人まで） | 囲いあり `jp-moated-village`、なし `jp-clustered-village` | 同左 |
+| `capital`・`city` | 城あり `jp-castle-town`。城なしで市壁あり `jp-enclosed-town`。どちらも無ければ `jp-castle-town` | `jp-strip-town` |
+| `town` | 城あり `jp-castle-town`。城なしで市壁と寺院あり `jp-temple-town`、市壁だけあり `jp-enclosed-town`。どちらも無ければ、1,000人まで `jp-road-town`、それより多いと `jp-strip-town` | 城も市壁も無く1,000人まで `jp-road-town`、ほかは `jp-strip-town` |
+| `mining_town`・1,000人を超える村 | `town` と同じ。ただし `jp-road-town` は使わない | `jp-strip-town` |
+| `village`（1,000人まで） | 市壁あり `jp-moated-village`、なし `jp-clustered-village` | 同左 |
 | `hamlet` | `jp-clustered-village` の少ない屋敷 | 同左 |
 | 砦・修道院など | 今のまま（区画を使わない） | 同左 |
+
+FMG で市壁のある町は、市壁の代わりに惣構を持つ（§5.8）。
 
 短冊型の町割は1560年代に始まるが、`ageOfExploration` は1450〜1600年を1つに扱う。その中の年は区別できないので、早い方の形を既定にし、短冊型は手で選べるようにする。
 
@@ -195,6 +201,33 @@ FMG の都市は `descriptor.civilization.tradition === "japanese"` を持つ。
 2. 120 × 180 m の街区を中心から順に、必要な世帯数まで足す（`planGridTown`）。川・急斜面・城に掛かる街区は、形を斜めに切らず、置かないか1列だけにする。
 3. 長い2辺の道に向けて短冊を割る（`planBurgageCell`）。
 4. 城の側の数街区を、45 m 前後の武家屋敷の区画にする（前期清須の武家屋敷域）。
+
+### 5.5 `jp-road-town`
+
+1. 中心から出る道のうち、最もまっすぐつながる2本を町の道とする。入り切らない時だけ、ほかの道にも並べる。
+2. 道の両側に1列だけ短冊を並べる。間口 5.5〜11 m、奥行 48〜62 m。裏の列と裏道は作らない。
+3. 道の側に主屋を1棟、一部の区画の裏に蔵を1棟【仮定】。宿（旅籠）を1,000人に8軒置く【仮定】。上限は1,000人。
+
+### 5.6 `jp-temple-town`
+
+1. 45.5 × 75 m の街区を格子に並べる（富田林の六筋七町と、町の広さからの計算）。道の幅は 4.5 m と 3.6 m【仮定】。
+2. 隣の列と横の道を 2〜3.5 m ほどずらし、辻を見通せなくする（あて曲げ）。ずらす量は【仮定】。
+3. 中心に近い街区を1つ、寺の境内にする。
+4. 間口 5〜8 m【仮定】、奥行 21〜24 m の区画を、街区ごとに2列並べる。上限は10,000人（保存の上限による）。
+
+### 5.7 `jp-enclosed-town`
+
+1. 120 m 四方の街区を格子に並べる（京都の1町）。道の幅は 6.5 m【仮定】。
+2. 街区の四方の道に面して、間口 5〜11.5 m、奥行 20〜29 m の町屋を並べる。
+3. 街区の中央は空地のまま残す。上限は15,000人。
+
+### 5.8 惣構
+
+1. 町の街区と、近くの城をまとめて囲む線を引き、幅 5.5〜7 m の堀を掘る。狭い入り込みはまっすぐ通す。
+2. 堀は道の所で切り、土橋として地面を残す。川・海・城の丘の所でも切る。道が斜めに出ていても作れる。
+3. 平らな土地では水堀、起伏を作る土地（城の丘を含む）では空堀にする。
+4. 内側に幅 3.5 m・高さ 1.8 m の土居、町を出る道の両脇に木戸の柱を置く【仮定】。
+5. 設定「惣構（堀と土居）」は、自動・なし・町を囲むの3つ。自動では、寺内町と構のある町、FMG で市壁のある町に作る。村と街道の町には作らない。
 
 ## 6. 区画のほかに要るもの
 
@@ -231,7 +264,7 @@ FMG の都市は `descriptor.civilization.tradition === "japanese"` を持つ。
 | J4（完了） | `jp-moated-village`（壁の無い濠の輪） | 家がすべて輪の内側。どの家からも橋を通って外へ出られる。橋の角度が規約内 |
 | J5（完了） | `jp-castle-town`、施設の置き換え | 武家と町屋が同じ幹道に面する。教会・ギルドホールが出ない |
 | J6（完了） | FMG の日本文化の都市を自動で日本の区画で開く | 日本の都市には市壁を作らない（2027-01-01、ユーザーの決定）。既に保存した都市は変わらない |
-| J7 | 第2期の3パターンと惣構・土居 | 京都型は寸法が読めた時だけ |
+| J7（完了） | 第2期の3パターンと惣構・土居 | 京都型は、八条院町の寸法で作った |
 
 J2 を最初の実装にする理由: 根拠の寸法が一番そろい、区画の割り方は試算で動いた。画面の仕組みも最初に確かめられる。
 
@@ -443,4 +476,35 @@ J2 を最初の実装にする理由: 根拠の寸法が一番そろい、区画
 - FMG 本体の都市の「市壁」の印は変えていない。CE の側で市壁を作らないだけである。
 - メッシュあり CE は対象外で、市壁の扱いは変えていない。
 
-次の作業: J7（第2期の3パターンと惣構・土居）。
+## 14. J7 の記録（2027-01-01）
+
+### 14.1 作ったもの
+
+| ファイル | 内容 |
+| --- | --- |
+| [profiles.ts](../../src/city-editor/generators/burgage/profiles.ts) | `jp-temple`・`jp-enclosed` と、街道の町の `jpRoadTownProfile`。版は `jp-road-town` が `vector-urban-v81`、`jp-temple-town` が v82、`jp-enclosed-town` が v83 |
+| [gridTown.ts](../../src/city-editor/generators/vector/generation/gridTown.ts) | 街区と道の大きさを渡せるようにした（`GridSpec`）。列ごとに横の道をずらせる |
+| [enclosedTownCell.ts](../../src/city-editor/generators/burgage/enclosedTownCell.ts) | 街区の四方に町屋を並べ、中央を空ける `planEnclosedTownCell` |
+| [headTemple.ts](../../src/city-editor/generators/vector/generation/headTemple.ts) | 寺内町の中心の寺 `raiseHeadTemple` |
+| [villagePlan.ts](../../src/city-editor/generators/vector/generation/villagePlan.ts) | 街道の町の道の選び方 `throughRoad` と、主屋・蔵 `stripHouse` |
+| [sogamae.ts](../../src/city-editor/generators/vector/generation/sogamae.ts)・[sogamaeGround.ts](../../src/city-editor/generators/vector/sogamaeGround.ts) | 惣構の堀 `digSogamae`。堀と土居の上には家も畑も置かない |
+| [villageMoatBank.ts](../../src/city-editor/renderers/vector/villageMoatBank.ts) | 土居と木戸の柱の描画 `sogamaeBank` |
+| [handoffSettings.ts](../../src/city-editor/generators/vector/generation/handoffSettings.ts) | §4.4 の新しい表で、FMG の都市の区画を選ぶ |
+| [japaneseFacilities.ts](../../src/city-editor/generators/japaneseFacilities.ts) | 街道の町の宿、奥行の浅い町の寺 |
+
+### 14.2 確認
+
+- **単独の都市**: 寺内町と構のある町は1,100〜15,000人の24件、街道の町は80〜1,000人の18件、惣構を付けた城下町と短冊型は36件。未収容 0、検証の誤り 0。
+- **FMG の都市**: 文化を日本に差し替えた自動の選択は、2つの時代とも70件のうち63件を生成でき、市壁なし・未収容 0・検証の誤り 0。寺内町と構のある町を手で当てた時は、59件のうち53件で同じ結果だった。生成できないものは、中心が水の中か橋の角度の入力の問題である（§13.3）。
+- **惣構**: 道・区画・家が堀に重ならないことをテストにした。最初は空堀の上に家が載ったので、堀と土居を建物の置けない土地に加えた。
+- **既存の8パターンと砦**: 単独の都市13件、FMG の都市で、変更前と文書のハッシュが一致した。
+- 型検査（`src/city-editor`・`src/model-viewer` とその依存先）と lint は成功。関連テスト105ファイルのうち、[facilityLots.test.ts](../../src/city-editor/generators/vector/generation/facilityLots.test.ts) の1件だけが落ちる（§12.3 と同じ、以前からの失敗）。
+- 2D の図は目で確かめた。ブラウザーの画面と3D表示では確かめていない。
+
+### 14.3 残ったこと
+
+- 京都の寸法は鎌倉後半〜室町前半の発掘の値で、戦国期の値ではない。
+- 町ごとの構と、町の境の木戸は作っていない。惣構は町全体を1つ囲む。
+- 15,000人（寺内町は10,000人）を超える日本文化の都市は、ヨーロッパの区画で開く（§13.4）。
+- 井戸と裏庭の石積施設、環濠の村の有力者の屋敷は、まだ無い（§12.4）。
+- 戦国前半の、館と土塁だけの城は無い（§6.1）。

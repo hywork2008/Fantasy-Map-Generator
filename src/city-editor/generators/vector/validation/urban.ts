@@ -267,6 +267,9 @@ export function validateVectorUrban(doc: VectorCityDocument): string[] {
       "vector-urban-v78",
       "vector-urban-v79",
       "vector-urban-v80",
+      "vector-urban-v81",
+      "vector-urban-v82",
+      "vector-urban-v83",
       "vector-urban-compound-v1"
     ].includes(u.algorithm) ||
     !nonnegative(u.inputRevision) ||

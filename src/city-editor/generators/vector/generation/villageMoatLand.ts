@@ -17,6 +17,8 @@ export function villageMoatLand(doc: Pick<VectorCityDocument, "context" | "paths
 
 /** The site's land the town stands on: a moated village stands within its moat, and the round site by it is fields. */
 export function townSiteLand(doc: Pick<VectorCityDocument, "context" | "paths" | "site">): VectorPolygon[] {
+  // A post town stands along its road alone: the round site at its middle is fields.
+  if (doc.context.requestedSettings?.plotFabric === "jp-road-town") return [];
   const within = villageMoatLand(doc);
   return within ? [within] : (doc.site?.domain ?? []);
 }

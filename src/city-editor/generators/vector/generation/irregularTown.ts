@@ -1,3 +1,4 @@
+import { polygonCentroid } from "@/city-editor/generators/geom";
 import { joinVectorGenerationAnchors, rebuildRoadGraph } from "@/city-editor/generators/vector/editing/network";
 import { curveSource } from "@/city-editor/generators/vector/editing/paths";
 import { evaluateAnchor } from "@/city-editor/generators/vector/geometry/curves";
@@ -16,9 +17,11 @@ import type { CurveAnchor, VectorCityDocument, VectorPath } from "@/city-editor/
 import type { VectorBlock } from "@/city-editor/types/vector/generation";
 import { CASTLE_SITE_ID } from "./castleIds";
 import { seedVectorCivicCentre, vectorBurial } from "./civic";
-import { planGridTown } from "./gridTown";
+import { ENCLOSED_TOWN_GRID, planGridTown, TEMPLE_TOWN_GRID } from "./gridTown";
+import { raiseHeadTemple } from "./headTemple";
 import { siteDisk } from "./input";
 import { joinedLand } from "./joinedLand";
+import { hasSogamae } from "./sogamae";
 import { vectorGroundSlope } from "./steepLand";
 import { planTownPatches, type TownPatchInput, type TownPatchPlan } from "./townPatches";
 import { placeTownCivicCentre } from "./townSites";
@@ -93,6 +96,22 @@ function dropRoads(doc: VectorCityDocument, roads: readonly VectorPath[]): void 
   rebuildRoadGraph(doc);
 }
 
+/** Land a castle town within a bank and moat takes, of an open one's. */
+const RINGED_LAND = 1.2;
+/** A block a hair wider: blocks set off from their neighbours meet along part of a side, where rounding would leave
+ * slivers between them. */
+const WIDENED_METERS = 0.02;
+function widened(block: VectorPolygon): VectorPolygon {
+  const c = polygonCentroid(block.outer);
+  return {
+    outer: block.outer.map(([x, y]): Point => {
+      const l = Math.hypot(x - c[0], y - c[1]);
+      return [x + ((x - c[0]) / l) * WIDENED_METERS, y + ((y - c[1]) / l) * WIDENED_METERS];
+    }),
+    holes: block.holes
+  };
+}
+
 /**
  * The town laid out along its main roads (docs/plan/ce-meshless-unwalled-irregular-town.md §5): its land in whole
  * uneven blocks, the streets between them, and the square, church and churchyard in blocks of their own. The roads
@@ -148,10 +167,21 @@ export function layIrregularTown(
     },
     // Ichijodani lay some 2 km along its road and 500 m across. The land the water or the castle takes from a castle
     // town, which has little to spare, it finds farther along its streets.
+    fabric = doc.context.requestedSettings?.plotFabric,
+    // Nobody lives along the roads beyond a bank and moat as they do by an open town: the blocks hold them.
+    ringed = hasSogamae({ ...doc.context.requestedSettings, descriptor: site.descriptor }),
     strung =
-      doc.context.requestedSettings?.plotFabric === "jp-castle-town"
-        ? { acrossCost: 1.8, areaMeters2: Math.max(input.areaMeters2, Math.PI * plan.radiusMeters ** 2 * 0.8) }
-        : {},
+      fabric === "jp-castle-town"
+        ? {
+            acrossCost: 1.8,
+            areaMeters2:
+              Math.max(input.areaMeters2, Math.PI * plan.radiusMeters ** 2 * 0.8) * (ringed ? RINGED_LAND : 1)
+          }
+        : fabric === "jp-temple-town"
+          ? { grid: TEMPLE_TOWN_GRID }
+          : fabric === "jp-enclosed-town"
+            ? { grid: ENCLOSED_TOWN_GRID }
+            : {},
     onStreets = grid ? planGridTown({ ...input, ...strung, roads: kept.map(lineOf) }) : undefined,
     laid: TownPatchPlan & { widths?: number[] } = !onStreets
       ? planTownPatches(input)
@@ -164,7 +194,10 @@ export function layIrregularTown(
   if (roads === kept) dropRoads(doc, spare);
   site.domain = joinedLand(
     regionBoolean(
-      [...patches.flatMap(p => p.land), ...(inCastle && castle ? [{ outer: castle.outer, holes: castle.holes }] : [])],
+      [
+        ...patches.flatMap(p => (fabric === "jp-temple-town" ? p.land.map(widened) : p.land)),
+        ...(inCastle && castle ? [{ outer: castle.outer, holes: castle.holes }] : [])
+      ],
       [],
       "union"
     )
@@ -223,5 +256,6 @@ export function layIrregularTown(
   rebuildRoadGraph(doc);
   const placed = placeTownCivicCentre(doc.context.targetPopulation, plan.civic, patches, blocksOf(doc), site.center);
   seedVectorCivicCentre(doc, plan.civic, townBurial(doc), placed);
+  if (fabric === "jp-temple-town") raiseHeadTemple(doc, patches, blocksOf(doc));
   return roadside;
 }

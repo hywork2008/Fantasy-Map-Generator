@@ -13,7 +13,18 @@ const PREFIX = "population-facility:";
 /** Of any Japanese facility's asset: no detailed model stands for one. */
 const ASSET_PREFIX = "jp-facility:";
 
-type Building = "shop" | "forge" | "brewery" | "tannery" | "temple" | "village-temple" | "shrine" | "meeting-hall";
+type Building =
+  | "shop"
+  | "forge"
+  | "brewery"
+  | "tannery"
+  | "temple"
+  | "village-temple"
+  | "shrine"
+  | "meeting-hall"
+  | "inn"
+  | "town-temple"
+  | "head-temple";
 
 /** Width along the street and depth of each building, and the ground it asks for with it. */
 const BUILDINGS: Readonly<Record<Building, { name: string; size: Point; site: Point }>> = {
@@ -24,6 +35,11 @@ const BUILDINGS: Readonly<Record<Building, { name: string; size: Point; site: Po
   temple: { name: "Temple", size: [11.4, 11.4], site: [26, 34] },
   "village-temple": { name: "Village temple", size: [7.6, 7.6], site: [18, 22] },
   shrine: { name: "Shrine", size: [4.8, 4.8], site: [13, 15] },
+  // In a row some 20 m deep: its precinct lies along the street.
+  "town-temple": { name: "Temple", size: [11.4, 9.5], site: [28, 19] },
+  inn: { name: "Inn", size: [7.6, 13], site: [8.2, 16] },
+  // Placed by a temple town itself (`raiseHeadTemple`), on a block of its own.
+  "head-temple": { name: "Head temple", size: [19, 19], site: [40, 34] },
   "meeting-hall": { name: "Meeting hall", size: [7.6, 11.4], site: [8.4, 14] }
 };
 
@@ -86,7 +102,22 @@ export function japaneseFacilityKind(modelId: string): Building | undefined {
   return Object.hasOwn(BUILDINGS, kind) ? (kind as Building) : undefined;
 }
 
-export function japaneseFacilityRequests(population: number, { port }: { port: boolean }): BVFacilityRequest[] {
+/** The temple in the middle of a temple town, and the ground it needs. */
+export const japaneseHeadTemple = () => ({
+  id: `${ASSET_PREFIX}head-temple`,
+  size: BUILDINGS["head-temple"].size,
+  site: BUILDINGS["head-temple"].site
+});
+
+/** Inns of a post town, per 1,000 people (a hypothesis). */
+const POST_TOWN_INNS = 8;
+
+export function japaneseFacilityRequests(
+  population: number,
+  /** `road`: a post town, which has a town's trades and its inns however few its people. `shallow`: a town whose rows
+   * of plots are too shallow for a temple's precinct behind the street. */
+  { port, road = false, shallow = false }: { port: boolean; road?: boolean; shallow?: boolean }
+): BVFacilityRequest[] {
   const requests: BVFacilityRequest[] = [],
     add = (id: string, count: number, kind: Building, use: FacilityUse, zone: "core" | "outskirts", label?: string) => {
       const building = asset(kind, label);
@@ -98,8 +129,8 @@ export function japaneseFacilityRequests(population: number, { port }: { port: b
           use
         });
     };
-  if (population <= VILLAGE_PEOPLE) {
-    if (population >= 150) add("hall:temple", 1, "village-temple", "commerce", "core");
+  if (population <= VILLAGE_PEOPLE && !road) {
+    if (population >= 150) add("hall:temple", 1, shallow ? "town-temple" : "village-temple", "commerce", "core");
     if (population >= 80) add("hall:shrine", 1, "shrine", "hazard", "outskirts");
     if (population >= 200) add("workshop:smithing", 1, "forge", "hazard", "outskirts");
     if (population >= 400) add("workshop:brewing", 1, "brewery", "commerce", "core");
@@ -107,11 +138,13 @@ export function japaneseFacilityRequests(population: number, { port }: { port: b
   }
   // Ichijodani lined its western foot with temples: they stand towards the edge, one or two in the middle.
   const temples = Math.min(16, Math.max(1, Math.round(population / 900))),
-    central = Math.ceil(temples / 5);
-  add("hall:temple", central, "temple", "commerce", "core");
-  add("hall:temple:edge", temples - central, "temple", "hazard", "outskirts");
+    central = Math.ceil(temples / 5),
+    temple = shallow ? "town-temple" : "temple";
+  add("hall:temple", central, temple, "commerce", "core");
+  add("hall:temple:edge", temples - central, temple, "hazard", "outskirts");
   add("hall:shrine", Math.max(1, Math.round(population / 3000)), "shrine", "hazard", "outskirts");
   add("hall:meeting", Math.min(6, Math.floor(population / 1500)), "meeting-hall", "commerce", "core");
+  if (road) add("hall:inn", Math.max(1, Math.round((population / 1000) * POST_TOWN_INNS)), "inn", "commerce", "core");
   for (const [trade, { label, per1000, building, outskirts }] of Object.entries(TOWN_TRADES)) {
     const count = Math.round((population / 1000) * per1000 * (port && trade === "fishmongery" ? PORT_FISHMONGERS : 1));
     add(

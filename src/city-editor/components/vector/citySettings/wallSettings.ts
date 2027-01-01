@@ -115,6 +115,17 @@ export function addWallFields(fields: SettingFields): void {
     () => s().innerWallState ?? "standing",
     v => (s().innerWallState = v)
   );
+  // The bank and moat of a Japanese town, which has no wall (docs/plan/ce-meshless-japanese-plot-patterns.md §5.8).
+  select(
+    "sogamae",
+    ["auto", "none", "ring"] as const,
+    () => s().sogamae ?? "auto",
+    v => {
+      if (v === "auto") delete s().sogamae;
+      else s().sogamae = v;
+    },
+    value => (value === "auto" ? autoLabel(value) : text(`sogamaeOptions.${value}`))
+  );
   check(
     "townMoat",
     () => s().moats?.town === true,

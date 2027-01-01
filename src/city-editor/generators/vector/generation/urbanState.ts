@@ -76,6 +76,13 @@ export const VECTOR_URBAN_JP_MOATED_VILLAGE_ALGORITHM: VectorUrbanAlgorithm = "v
 /** A Japanese castle town (docs/plan/ce-meshless-japanese-plot-patterns.md §5.3). */
 export const VECTOR_URBAN_JP_CASTLE_TOWN_ALGORITHM: VectorUrbanAlgorithm = "vector-urban-v80";
 
+/** A Japanese post town of strips along one road (docs/plan/ce-meshless-japanese-plot-patterns.md §5.5). */
+export const VECTOR_URBAN_JP_ROAD_TOWN_ALGORITHM: VectorUrbanAlgorithm = "vector-urban-v81";
+/** A Japanese temple town (docs/plan/ce-meshless-japanese-plot-patterns.md §5.6). */
+export const VECTOR_URBAN_JP_TEMPLE_TOWN_ALGORITHM: VectorUrbanAlgorithm = "vector-urban-v82";
+/** A Japanese town of square blocks within a bank and moat (docs/plan/ce-meshless-japanese-plot-patterns.md §5.7). */
+export const VECTOR_URBAN_JP_ENCLOSED_TOWN_ALGORITHM: VectorUrbanAlgorithm = "vector-urban-v83";
+
 /** Each plot pattern's own revision. */
 const FABRIC_ALGORITHM: Readonly<Record<PlotFabric, VectorUrbanAlgorithm>> = {
   compact: VECTOR_URBAN_ALGORITHM,
@@ -89,7 +96,10 @@ const FABRIC_ALGORITHM: Readonly<Record<PlotFabric, VectorUrbanAlgorithm>> = {
   "jp-clustered-village": VECTOR_URBAN_JP_CLUSTERED_VILLAGE_ALGORITHM,
   "jp-moated-village": VECTOR_URBAN_JP_MOATED_VILLAGE_ALGORITHM,
   "jp-castle-town": VECTOR_URBAN_JP_CASTLE_TOWN_ALGORITHM,
-  "jp-strip-town": VECTOR_URBAN_JP_STRIP_TOWN_ALGORITHM
+  "jp-strip-town": VECTOR_URBAN_JP_STRIP_TOWN_ALGORITHM,
+  "jp-road-town": VECTOR_URBAN_JP_ROAD_TOWN_ALGORITHM,
+  "jp-temple-town": VECTOR_URBAN_JP_TEMPLE_TOWN_ALGORITHM,
+  "jp-enclosed-town": VECTOR_URBAN_JP_ENCLOSED_TOWN_ALGORITHM
 };
 
 /** The algorithm that generates with these settings: a compound's for a fort, monastery, caravanserai or trading

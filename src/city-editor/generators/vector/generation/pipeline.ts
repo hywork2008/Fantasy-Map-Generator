@@ -18,7 +18,7 @@ import {
   type VectorSkeletonOptions
 } from "./skeletonSteps/run";
 import { openSkeletonTown } from "./skeletonSteps/source";
-import { digVillageMoat } from "./skeletonSteps/villageMoat";
+import { digTownSogamae, digVillageMoat } from "./skeletonSteps/villageMoat";
 import { dressOpenLand, raiseTownWorks } from "./skeletonSteps/works";
 import { layConcentricStreets } from "./streetRuns";
 
@@ -147,6 +147,7 @@ function skeleton(
   noteMissingCemetery(town);
   timed("connections-and-validation/castle");
   digVillageMoat(town);
+  digTownSogamae(town);
   timed("connections-and-validation/village-moat");
   raiseTownWorks(town, roadside);
   dressOpenLand(town);

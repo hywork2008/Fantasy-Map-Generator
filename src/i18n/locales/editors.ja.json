@@ -326,6 +326,7 @@
           "castle-postern-unplaced": "城の外側の壁から市外の道へ出られる所が無く、裏門のない城としました",
           "parish-church-unplaced": "教区教会を置く場所が足りず、一部を省きました",
           "town-moat-dry": "地面の高低差が大きく水が溜まらないため、町の堀を空堀にしました",
+          "sogamae-unplaced": "町のまわりに惣構の堀を置ける土地がありませんでした",
           "village-moat-unplaced": "道の近くに村の濠を置ける平らな土地がないため、濠のない村として道沿いに並べました",
           "town-moat-unplaced": "どの向きでもすべての道路が堀を直角に近く渡れないため、堀のない市壁としました",
           "castle-unplaced": "街路・水面・中心の施設を避けて、町の中や縁に城の区域を置けませんでした",
@@ -396,7 +397,10 @@
           "jp-clustered-village": "溝で囲む屋敷の村、1,000人まで（1階建て、市壁なし）",
           "jp-moated-village": "環濠の村、1,000人まで（四角い濠の内側に屋敷、1階建て）",
           "jp-castle-town": "戦国の城下町、15,000人まで（同じ道に土塁の屋敷と町屋が並ぶ）",
-          "jp-strip-town": "短冊型の町割、15,000人まで（長方形の街区の格子、市壁なし）"
+          "jp-strip-town": "短冊型の町割、15,000人まで（長方形の街区の格子、市壁なし）",
+          "jp-road-town": "街道の町・宿、1,000人まで（1本の道の両側に短冊）",
+          "jp-temple-town": "寺内町、10,000人まで（中央の寺、小さな街区、ずらした辻）",
+          "jp-enclosed-town": "構のある町、15,000人まで（四方に町屋、街区の中央は空地）"
         },
         "compactBlockScale": "街区の辺の長さの倍率（中型街区、1.1〜2.2）",
         "develop": "小路・施設・住宅の候補を生成",
@@ -1022,6 +1026,13 @@
         "townWallBuildOrder": "二重市壁の建設順",
         "innerWallState": "旧市街の市壁",
         "townMoat": "町の堀",
+        "sogamae": "惣構（堀と土居）",
+        "sogamaeOptions": {
+          "none": "なし",
+          "ring": "町を囲む"
+        },
+        "sogamaeHint": "自動では、寺内町と構のある町、FMGで市壁のある町に作ります。道の所は土橋と木戸になります。",
+        "sogamaeUnused": "惣構は、日本の町の区画だけで使います。",
         "castlePlacementMode": "城の配置",
         "castlePlacementModes": {
           "auto": "自動",

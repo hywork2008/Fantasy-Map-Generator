@@ -1,6 +1,7 @@
 import { tidyRing } from "@/city-editor/generators/burgage/frame";
 import {
   JP_HOMESTEAD_PROFILE,
+  jpRoadTownProfile,
   VILLAGE_TOFT_PROFILE,
   type VillageToftProfile
 } from "@/city-editor/generators/burgage/profiles";
@@ -163,7 +164,8 @@ export function planVillagePerimeter(
   const moated = options.fabric === "jp-moated-village" ? planMoatedVillage(doc, need) : undefined,
     // A moated village without room for its ring is laid along its roads.
     japan = plotRegionOf(options.fabric) === "japan",
-    profile = japan ? JP_HOMESTEAD_PROFILE : VILLAGE_TOFT_PROFILE,
+    post = options.fabric === "jp-road-town",
+    profile = post ? jpRoadTownProfile() : japan ? JP_HOMESTEAD_PROFILE : VILLAGE_TOFT_PROFILE,
     green = options.hamlet || japan ? undefined : villageGreen(doc.recipe.seed, arms),
     halfExtentMeters = doc.frame.extentMeters / 2 - FRAME_MARGIN_METERS,
     planOn = (on: readonly RoadsideArm[]) =>
@@ -175,19 +177,25 @@ export function planVillagePerimeter(
         obstacles,
         halfExtentMeters,
         profile,
-        ...(options.hamlet ? { singleRow: true } : {})
+        ...(options.hamlet || post ? { singleRow: true } : {})
       });
-  let plan = moated?.plan ?? planOn(arms);
+  // A post town keeps to the one road that runs through it while that road holds it.
+  const through = post ? throughRoad(arms) : arms;
+  let plan = moated?.plan ?? planOn(through);
   if (moated) arms = moated.arms;
+  else if (post && plan.shortfall) plan = planOn(arms);
+  else arms = through;
   const lanes =
-    !moated && !options.hamlet && (plan.shortfall || (japan && planReach(plan, arms) > profile.armMeters.first))
+    !moated &&
+    !options.hamlet &&
+    (plan.shortfall || (japan && !post && planReach(plan, arms) > profile.armMeters.first))
       ? layVillageLanes(doc, arms, obstacles, plan, planOn, profile)
       : { arms: [], paths: [] };
   if (lanes.arms.length) {
     arms = [...arms, ...lanes.arms];
     plan = planOn(arms);
   }
-  if (japan && !moated && !options.hamlet) plan = withHeadman(plan, doc.site?.center ?? [0, 0]);
+  if (japan && !post && !moated && !options.hamlet) plan = withHeadman(plan, doc.site?.center ?? [0, 0]);
   const parcel = (ring: Point[], id: string): VectorBlock => {
     const outer = ring.map((p): Point => [Math.round(p[0] * 100) / 100 || 0, Math.round(p[1] * 100) / 100 || 0]);
     return { id, outer, holes: [], areaMeters2: regionArea({ outer, holes: [] }), frontage: [], reachable: true };
@@ -226,9 +234,11 @@ export function planVillagePerimeter(
         .filter(x => simpleContour(x.outer, true) && x.areaMeters2 > 1e-6),
       // A toft's buildings share their house's draw, so an outbuilding stands where its house does.
       houses: b.plots.flatMap(p => {
-        const buildings = japan
-            ? homesteadBuildings(p, doc.recipe.seed, moated && MOATED_INSET_METERS)
-            : villageFarmstead(p, doc.recipe.seed),
+        const buildings = post
+            ? stripHouse(p, doc.recipe.seed)
+            : japan
+              ? homesteadBuildings(p, doc.recipe.seed, moated && MOATED_INSET_METERS)
+              : villageFarmstead(p, doc.recipe.seed),
           draw = growthRandom(JSON.stringify(buildings[0].polygon));
         return buildings.map(x => ({
           cellId: b.id,
@@ -287,6 +297,51 @@ export function planVillagePerimeter(
     reach: Math.max(0, ...plan.blocks.flatMap(b => b.ring.map(p => Math.hypot(p[0] - centre[0], p[1] - centre[1])))),
     lanePaths: lanes.paths
   };
+}
+
+/** The two roads out of the centre that run on from one another most nearly straight; the one there is, where there is
+ * but one. */
+function throughRoad(arms: readonly RoadsideArm[]): RoadsideArm[] {
+  if (arms.length <= 2) return [...arms];
+  const heading = ({ points }: RoadsideArm): Point => {
+    const from = points[0],
+      to = points.find(p => Math.hypot(p[0] - from[0], p[1] - from[1]) > THROUGH_HEADING_METERS) ?? points.at(-1)!,
+      l = Math.hypot(to[0] - from[0], to[1] - from[1]) || 1;
+    return [(to[0] - from[0]) / l, (to[1] - from[1]) / l];
+  };
+  let best: { pair: RoadsideArm[]; turn: number } | undefined;
+  arms.forEach((a, i) => {
+    for (const b of arms.slice(i + 1)) {
+      const [u, v] = [heading(a), heading(b)],
+        turn = u[0] * v[0] + u[1] * v[1];
+      if (!best || turn < best.turn) best = { pair: [a, b], turn };
+    }
+  });
+  return best!.pair;
+}
+const THROUGH_HEADING_METERS = 120;
+
+/** The town house at the front of a post town's strip, and a storehouse in the yard behind some. */
+const STRIP_HOUSE_DEPTH: readonly [number, number] = [8, 13];
+const STRIP_STORE_SHARE = 0.35;
+const STRIP_SIDE_GAP_METERS = 0.35;
+function stripHouse(plot: BurgagePlot, seed: string): VillageBuilding[] {
+  const rng = makeRng(`${seed}:post-town:${plot.id}`),
+    [a, b] = plot.front,
+    f = plot.frontageMeters,
+    u: Point = [(b[0] - a[0]) / f, (b[1] - a[1]) / f],
+    c = polygonCentroid(plot.ring);
+  let v: Point = [-u[1], u[0]];
+  if ((c[0] - a[0]) * v[0] + (c[1] - a[1]) * v[1] < 0) v = [-v[0], -v[1]];
+  const at = (s: number, t: number): Point => [a[0] + u[0] * s + v[0] * t, a[1] + u[1] * s + v[1] * t],
+    box = (s0: number, s1: number, t0: number, t1: number) => [at(s0, t0), at(s1, t0), at(s1, t1), at(s0, t1)],
+    depth = rng.range(...STRIP_HOUSE_DEPTH),
+    out: VillageBuilding[] = [{ polygon: box(STRIP_SIDE_GAP_METERS, f - STRIP_SIDE_GAP_METERS, 0.4, 0.4 + depth) }];
+  if (rng() < STRIP_STORE_SHARE) {
+    const t0 = depth + rng.range(5, 12);
+    out.push({ polygon: box(0.8, 0.8 + Math.min(4.5, f - 1.6), t0, t0 + rng.range(4, 6)), outbuilding: true });
+  }
+  return out;
 }
 
 /** How far out along its road the farthest block of a plan ends. */

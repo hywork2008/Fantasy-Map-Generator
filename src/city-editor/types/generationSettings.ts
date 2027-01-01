@@ -248,6 +248,11 @@ export interface GenerationSettings {
    */
   walledVillagePlots?: "burgage" | "burgage-dense";
   /**
+   * Meshless: the bank and moat round a Japanese town, its sogamae (docs/plan/ce-meshless-japanese-plot-patterns.md §5.8).
+   * Absent or `auto`: a temple town and an enclosed town have one, another town where FMG gives its burg a wall.
+   */
+  sogamae?: "auto" | "none" | "ring";
+  /**
    * Place the market street, merchant quarters and gate wards from each gate's
    * measured cargo (docs/plan/approach-commerce-quarters.md §6.1). Unset and
    * "off" keep the layout from before that switch. Saved on the generation recipe

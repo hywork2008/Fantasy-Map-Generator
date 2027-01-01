@@ -150,4 +150,12 @@ export function vectorTownCulture(profile: BuildingAppearanceProfile): OpusWorkh
 export const vectorFacilityCulture = (
   profile: BuildingAppearanceProfile,
   settings: object | undefined
-): FacilityCulture => (plotHousingCulture(settings) === "japanese" ? "japanese" : vectorTownCulture(profile));
+): FacilityCulture => {
+  if (plotHousingCulture(settings) !== "japanese") return vectorTownCulture(profile);
+  const { plotFabric } = settings as { plotFabric?: PlotFabric };
+  return plotFabric === "jp-road-town"
+    ? "japanese-road"
+    : plotFabric === "jp-temple-town" || plotFabric === "jp-enclosed-town"
+      ? "japanese-shallow"
+      : "japanese";
+};

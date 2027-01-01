@@ -51,23 +51,36 @@ describe("the settings an FMG city opens the meshless editor with (P9k-1)", () =
     const japanese = (
       group: string,
       population: number,
-      { walls = false, citadel = false, historicalPeriod = "ageOfExploration", tradition = "japanese" } = {}
+      {
+        walls = false,
+        citadel = false,
+        temple = false,
+        historicalPeriod = "ageOfExploration",
+        tradition = "japanese"
+      } = {}
     ) =>
       vectorHandoffSettings({
-        burg: { group, population, walls, citadel },
+        burg: { group, population, walls, citadel, temple },
         historicalPeriod,
         civilization: { tradition }
       } as unknown as BurgSiteDescriptor).plotFabric;
     for (const group of ["capital", "city"]) {
-      expect(japanese(group, 12000, { walls: true })).toBe("jp-castle-town");
+      expect(japanese(group, 12000, { walls: true, citadel: true })).toBe("jp-castle-town");
+      expect(japanese(group, 12000)).toBe("jp-castle-town");
+      // Kyoto and Sakai: a bank and moat, and no castle.
+      expect(japanese(group, 12000, { walls: true, temple: true })).toBe("jp-enclosed-town");
       expect(japanese(group, 12000, { historicalPeriod: "maritimeEra" })).toBe("jp-strip-town");
     }
     expect(japanese("town", 3000)).toBe("jp-strip-town");
+    expect(japanese("town", 900)).toBe("jp-road-town");
+    expect(japanese("town", 900, { historicalPeriod: "maritimeEra" })).toBe("jp-road-town");
+    expect(japanese("town", 3000, { walls: true, temple: true })).toBe("jp-temple-town");
+    expect(japanese("town", 3000, { walls: true })).toBe("jp-enclosed-town");
     expect(japanese("town", 3000, { citadel: true })).toBe("jp-castle-town");
     expect(japanese("village", 1000)).toBe("jp-clustered-village");
     expect(japanese("village", 1000, { walls: true })).toBe("jp-moated-village");
     // Too many people for a village's plan: a town.
-    expect(japanese("village", 1500, { walls: true })).toBe("jp-strip-town");
+    expect(japanese("village", 1500, { walls: true })).toBe("jp-enclosed-town");
     expect(japanese("hamlet", 60, { walls: true })).toBe("jp-clustered-village");
     // A compound lays no plots, and a city beyond the Japanese towns' limit has none that hold it.
     expect(japanese("fort", 400, { citadel: true })).toBe("compact-medium");

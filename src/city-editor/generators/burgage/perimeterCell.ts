@@ -19,6 +19,7 @@ import type {
 import type { Point } from "@/city-editor/types/geometry";
 import { planBinaireCell } from "./binaireCell";
 import { type CastleTownCell, planCastleTownCell } from "./castleTownCell";
+import { planEnclosedTownCell } from "./enclosedTownCell";
 import { clipToBox } from "./frame";
 import { BURGAGE_PROFILES, JP_CASTLE_TOWN_PROFILE } from "./profiles";
 import { planBurgageCell } from "./stripCell";
@@ -139,6 +140,8 @@ export function burgagePerimeterCell(
         castleCells.push(laid);
         return [{ profile: burgage.profile, plots: laid.plots, lanes: laid.lanes, open: laid.open }];
       }
+      if (burgage.profile === "jp-enclosed")
+        return [{ profile: burgage.profile, ...planEnclosedTownCell(block, { seed: pieceSeed, fronts }) }];
       return [
         profile.kind === "binaire"
           ? planBinaireCell(block, profile, { seed: pieceSeed, fronts })

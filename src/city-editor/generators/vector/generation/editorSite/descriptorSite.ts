@@ -17,6 +17,7 @@ import {
 } from "@/city-editor/generators/vector/generation/housingCulture";
 import { expectedVectorHouseStoreys } from "@/city-editor/generators/vector/generation/housingHeights";
 import { vectorInputFromDescriptor } from "@/city-editor/generators/vector/generation/input";
+import { hasSogamae } from "@/city-editor/generators/vector/generation/sogamae";
 import { vectorFacilityLand } from "@/city-editor/generators/vector/generation/suburbs";
 import { MESHLESS_SITE_RIM_METERS, meshlessCityRadius } from "@/city-editor/generators/vector/generation/urbanSizing";
 import { villageHalfExtentMeters } from "@/city-editor/generators/vector/generation/villagePlan";
@@ -306,8 +307,8 @@ function fitFmgSite(town: EditorTown, needs: LandNeeds, site: EditorSite) {
         descriptor.frame.extentMeters,
         Math.ceil(descriptor.frame.cityRadiusMeters * CASTLE_TOWN_FMG_MAP_RADII)
       );
-    // A strip town's castle stands beyond its blocks: its way in stays on the map.
-    if (settings.plotFabric === "jp-strip-town" && wall.castle)
+    // A strip town's castle stands beyond its blocks: its way in stays on the map, and so does a town's bank and moat.
+    if ((settings.plotFabric === "jp-strip-town" && wall.castle) || hasSogamae(settings))
       descriptor.frame.extentMeters = Math.max(
         descriptor.frame.extentMeters,
         Math.ceil(descriptor.frame.cityRadiusMeters * STRIP_CASTLE_FMG_MAP_RADII)

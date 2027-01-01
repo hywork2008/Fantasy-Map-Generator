@@ -9,7 +9,7 @@ import type { GenerationSettings, WallShapeChoice } from "@/city-editor/types/ge
 import type { SettlementGroup } from "@/city-editor/types/generationSettings";
 import { type EnvValues, envChoice, envFlag, envInteger, pageEnv } from "@/city-editor/utils/envDefaults";
 import { HISTORICAL_PERIODS, type HistoricalPeriod } from "@/types/historicalPeriod";
-import { STRIP_TOWN_MAX_POPULATION } from "./gridTown";
+import { japaneseTownMaxPopulation, STRIP_TOWN_MAX_POPULATION } from "./gridTown";
 import { isJapaneseBurg, SETTLEMENT_GROUPS } from "./settlementGroup";
 import { VILLAGE_MAX_POPULATION, villageMaxPopulation } from "./villagePlan";
 import { VECTOR_WALL_SHAPES } from "./wallShape";
@@ -24,19 +24,29 @@ const COMPOUND_GROUPS = new Set(["fort", "monastery", "caravanserai", "trading_p
 
 /**
  * The plot pattern an FMG burg of a Japanese culture opens with (docs/plan/ce-meshless-japanese-plot-patterns.md §4.4):
- * a village of ditched homesteads, moated where FMG gives it a wall; a castle town for a capital, a city or a town with
- * a castle up to 1600, else a town of strip plots. Undefined for a compound, which lays no plots, and for a city too
+ * a village of ditched homesteads, moated where FMG gives it a wall; a small open town without a castle along its road.
+ * Up to 1600 a castle town where it has a castle; without one, a walled burg is a temple town where it has a temple and
+ * an enclosed town otherwise, and an open capital or city a castle town. Any other is a town of strip plots. Undefined for a compound, which lays no plots, and for a city too
  * large for either town.
  */
 function japanesePlotFabric({ burg, historicalPeriod, civilization }: BurgSiteDescriptor): PlotFabric | undefined {
-  const { group, population, walls, citadel } = burg;
+  const { group, population, walls, citadel, temple } = burg;
   if (COMPOUND_GROUPS.has(group)) return undefined;
   if (VILLAGE_GROUPS.has(group) && population <= villageMaxPopulation("jp-clustered-village"))
     return walls && group === "village" ? "jp-moated-village" : "jp-clustered-village";
   if (population > STRIP_TOWN_MAX_POPULATION) return undefined;
   const period = HISTORICAL_PERIODS.indexOf((historicalPeriod ?? civilization?.period) as HistoricalPeriod),
-    seat = group === "capital" || group === "city" || citadel;
-  return seat && period < HISTORICAL_PERIODS.indexOf("maritimeEra") ? "jp-castle-town" : "jp-strip-town";
+    seat = group === "capital" || group === "city";
+  if (group === "town" && !citadel && !walls && population <= villageMaxPopulation("jp-road-town"))
+    return "jp-road-town";
+  if (period >= HISTORICAL_PERIODS.indexOf("maritimeEra")) return "jp-strip-town";
+  if (citadel) return "jp-castle-town";
+  // A town FMG walls that has no castle was one that kept its own bank and moat.
+  if (walls)
+    return temple && !seat && population <= japaneseTownMaxPopulation("jp-temple-town")
+      ? "jp-temple-town"
+      : "jp-enclosed-town";
+  return seat ? "jp-castle-town" : "jp-strip-town";
 }
 
 /**

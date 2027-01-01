@@ -146,8 +146,8 @@ function layNeighbourhood(
 type Facing = "street" | "left" | "right";
 
 /** The block's ground in a box of the frame, as a plot with its front on the street or the alley. */
-function addPlot(
-  out: CastleTownCell,
+export function addPlot(
+  out: Pick<CastleTownCell, "plots" | "open">,
   block: Point[],
   f: PlotFrame,
   id: string,

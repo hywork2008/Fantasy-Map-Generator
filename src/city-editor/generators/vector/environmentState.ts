@@ -9,6 +9,7 @@ import { harborReservations } from "./harbor";
 import { innReservations } from "./inn";
 import { openLandmarkReservations } from "./landmark";
 import { monasteryReservations } from "./monastery";
+import { sogamaeReservations } from "./sogamaeGround";
 import { watermillReservations } from "./watermill";
 /** Reserved feature land a farm track may still cross: everything but the fields and woods. */
 export const builtFeatureReservations = (doc: VectorCityDocument) => [
@@ -24,6 +25,7 @@ export const builtFeatureReservations = (doc: VectorCityDocument) => [
   ...commerceReservations(doc),
   ...watermillReservations(doc),
   ...openLandmarkReservations(doc),
+  ...sogamaeReservations(doc),
   ...(doc.environment?.landscape
     ? [
         ...doc.environment.landscape.parks.flatMap(p => p.lawns),
@@ -43,6 +45,7 @@ export const featureReservations = (doc: VectorCityDocument) => [
   ...commerceReservations(doc),
   ...watermillReservations(doc),
   ...openLandmarkReservations(doc),
+  ...sogamaeReservations(doc),
   ...forestReservations(doc),
   ...(doc.environment?.landscape
     ? [

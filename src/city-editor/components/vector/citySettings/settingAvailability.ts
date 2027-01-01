@@ -6,7 +6,7 @@ import {
   usesCompoundEngine,
   vectorSettlementWallLess
 } from "@/city-editor/generators/vector/generation/settlementGroup";
-import { isVillageFabric, plotRegionOf } from "@/city-editor/types/contracts/burgage";
+import { isJapaneseTown, isVillageFabric, plotRegionOf } from "@/city-editor/types/contracts/burgage";
 import type { GenerationSettings } from "@/city-editor/types/generation";
 import type { VectorCityDocument } from "@/city-editor/types/vector/document";
 import { type EditorMessageKey, editorText } from "@/i18n/editorMessages";
@@ -140,6 +140,9 @@ function updateWallsAndFeatures(roots: readonly HTMLElement[], { settings, fixed
           element,
           text(village ? "villageUnwalled" : isJapaneseSettlement(settings) ? "japanUnwalled" : "groupUnwalled")
         );
+    } else if (key === "sogamae") {
+      element.title = text("sogamaeHint");
+      if (!isJapaneseTown(settings.plotFabric) || compound) setUnused(element, text("sogamaeUnused"));
     } else if (COMPOUND_UNUSED.has(key)) {
       element.title = "";
       if (compound) setUnused(element, text("compoundUnused"));

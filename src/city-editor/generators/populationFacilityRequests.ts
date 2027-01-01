@@ -44,7 +44,10 @@ import {
 } from "./miningTownProgramme";
 
 /** Whose facilities a town has. */
-export type FacilityCulture = OpusWorkhomeCulture | "japanese";
+type JapaneseFacilityCulture = "japanese" | "japanese-road" | "japanese-shallow";
+export type FacilityCulture = OpusWorkhomeCulture | JapaneseFacilityCulture;
+const isJapanese = (culture: FacilityCulture | undefined): culture is JapaneseFacilityCulture =>
+  !!culture?.startsWith("japanese");
 
 const PREFIX = "population-facility:";
 /** Practitioners (masters, journeymen, apprentices) one facility of a pool holds where it is not a one-family
@@ -124,8 +127,15 @@ export function buildPopulationFacilityRequests(
     period: options.period,
     port: options.port
   });
-  if (options.culture === "japanese" && !options.mining)
-    return { demand, requests: japaneseFacilityRequests(population, options) };
+  if (isJapanese(options.culture) && !options.mining)
+    return {
+      demand,
+      requests: japaneseFacilityRequests(population, {
+        port: options.port,
+        road: options.culture === "japanese-road",
+        shallow: options.culture === "japanese-shallow"
+      })
+    };
   const requests: BVFacilityRequest[] = [];
   const assets = new Map<string, LandmarkAsset>();
   const cached = (key: string, build: () => LandmarkAsset) => {
@@ -134,7 +144,7 @@ export function buildPopulationFacilityRequests(
   };
   const chapters = demand.domains.filter(d => d.inferredHalls && (!options.mining || d.domain === MINING_GUILD_DOMAIN)),
     halls: PlannedGuildHall[] =
-      options.culture && options.culture !== "japanese"
+      options.culture && !isJapanese(options.culture)
         ? guildHallPlan(options.culture, population, chapters)
         : chapters.map(d => ({ kind: "craft", domains: [d.domain] }));
   for (const hall of halls) {

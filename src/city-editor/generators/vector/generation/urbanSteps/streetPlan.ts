@@ -63,8 +63,8 @@ function planVillage(
   town.ground.villageCoreMeters = VILLAGE_CORE_SHARE * village.reach;
   // The town's land is the village's own: its workshops stand on its tofts, beyond the centre's small site.
   // Kept as separate pieces: their union may touch itself where two blocks meet at a corner.
-  // A village within a moat has none of the round site's but the works already laid on it, by the water.
-  if (villageMoatLand(doc))
+  // A village within a moat, or a post town along its road, has none of the round site's but the works already laid on it, by the water.
+  if (villageMoatLand(doc) || fabric === "jp-road-town")
     town.domain.splice(
       0,
       town.domain.length,

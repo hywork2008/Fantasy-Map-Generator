@@ -18,7 +18,7 @@ import {
   DEFAULT_VECTOR_FRAME_LIMIT,
   type VectorEditorGenerationInput
 } from "@/city-editor/generators/vector/generation/editorInput";
-import { STRIP_TOWN_MAX_POPULATION } from "@/city-editor/generators/vector/generation/gridTown";
+import { japaneseTownMaxPopulation } from "@/city-editor/generators/vector/generation/gridTown";
 import { vectorGroupPlotFabric } from "@/city-editor/generators/vector/generation/handoffSettings";
 import {
   siteDisk,
@@ -58,6 +58,7 @@ import { drawVectorMap } from "@/city-editor/services/vectorMapDrawing";
 import {
   isJapaneseTown,
   isVillageFabric,
+  type JapaneseTownFabric,
   PLOT_FABRICS,
   PLOT_REGIONS,
   type PlotFabric,
@@ -643,7 +644,7 @@ export function createVectorGenerationPanel(
         : isVillage
           ? villageMaxPopulation(plotFabric.value as VillageFabric)
           : isJapaneseTown(plotFabric.value as PlotFabric)
-            ? STRIP_TOWN_MAX_POPULATION
+            ? japaneseTownMaxPopulation(plotFabric.value as JapaneseTownFabric)
             : undefined,
       recommended = isFort
         ? FORT_DEFAULT_POPULATION

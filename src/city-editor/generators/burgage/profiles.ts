@@ -8,7 +8,7 @@ import {
 } from "@/city-editor/types/contracts/burgage";
 
 type Range = readonly [number, number];
-type EuropeanBurgageId = Exclude<BurgageProfileId, "jp-strip" | "jp-castle">;
+type EuropeanBurgageId = Exclude<BurgageProfileId, "jp-strip" | "jp-castle" | "jp-temple" | "jp-enclosed">;
 
 /**
  * Narrow-and-deep strip plots fronting a street (docs/plan/ce-burgage-plot-fabric.md §2.3). Values are the
@@ -57,6 +57,8 @@ export const BURGAGE_PROFILES: {
   binaire: BinairePlotProfile;
   "jp-strip": StripPlotProfile;
   "jp-castle": StripPlotProfile;
+  "jp-temple": StripPlotProfile;
+  "jp-enclosed": StripPlotProfile;
 } = {
   "english-burgage": {
     kind: "strip",
@@ -124,6 +126,32 @@ export const BURGAGE_PROFILES: {
     depthMeters: { intramural: [55, 66], extramural: [55, 66] },
     crossLane: CROSS_LANE,
     sources: ["Ichijodani, 29th excavation report: compounds 27.5-30 m along the street, 500-550 tsubo"]
+  },
+  // Two rows in a block some 45 m across; the frontage is a hypothesis, between Ichijodani's and Komaki's.
+  "jp-temple": {
+    kind: "strip",
+    id: "jp-temple",
+    frontageMeters: [5, 8],
+    undividedFrontageMeters: [10, 16],
+    undividedShare: 0,
+    depthMeters: { intramural: [21, 24], extramural: [21, 24] },
+    crossLane: CROSS_LANE,
+    sources: [
+      "Tondabayashi (city and Agency for Cultural Affairs): c. 400 m east-west by 350 m, six streets north-south and seven wards"
+    ]
+  },
+  // `planEnclosedTownCell` lays its rows on every side of the block.
+  "jp-enclosed": {
+    kind: "strip",
+    id: "jp-enclosed",
+    frontageMeters: [5, 11.5],
+    undividedFrontageMeters: [10, 20],
+    undividedShare: 0,
+    depthMeters: { intramural: [20, 29], extramural: [20, 29] },
+    crossLane: CROSS_LANE,
+    sources: [
+      "Kyoto City Archaeological Research Institute, Kenkyu kiyo 8 (Uemura): Hachijo-in-cho, frontages 5.0-11.5 m, depths 20-25 m and about 29 m, late Kamakura to early Muromachi"
+    ]
   }
 };
 
@@ -146,6 +174,28 @@ export const JP_CASTLE_TOWN_PROFILE = {
   compoundShare: { near: 0.6, far: 0.2, even: 0.4 }
 } as const;
 
+/**
+ * The strips of a post town (docs/plan/ce-meshless-japanese-plot-patterns.md §5.5): one row on either side of its road.
+ * Daigahara on the Koshu road averaged some 4 ken (7.3 m) of frontage in 1601 and Zenkojimachi 5.5 ken (10 m), their
+ * strips more than 30 ken (55 m) deep.
+ */
+export const jpRoadTownProfile = (): VillageToftProfile => ({
+  ...JP_HOMESTEAD_PROFILE,
+  id: "jp-road-strip",
+  frontageMeters: [5.5, 11],
+  backSkewMeters: 0,
+  laneSpacingMeters: undefined,
+  minFrontageMeters: 5.5,
+  tier2FrontageMeters: [5.5, 11],
+  depthMeters: { tier1: [48, 62], tier2: [48, 62] },
+  rowDepthStep: 0.1,
+  streetMeters: [6, 7],
+  crossLane: CROSS_LANE,
+  sources: [
+    "Ito Hirohisa, Bulletin of the National Museum of Japanese History 127 (2006): Daigahara and Zenkojimachi in the 1601 surveys"
+  ]
+});
+
 /** The 18 ft perch of the planned villages of northern England (Sheppard 1974). */
 export const VILLAGE_PERCH_METERS = 5.4864;
 
@@ -154,7 +204,7 @@ export const VILLAGE_PERCH_METERS = 5.4864;
  * laid out in perches, split nearest the centre when the roads cannot take the village (§5.6).
  */
 export interface VillageToftProfile {
-  id: "village-toft" | "jp-homestead";
+  id: "village-toft" | "jp-homestead" | "jp-road-strip";
   /** Frontages of an undivided toft, in perches; a profile with `frontageMeters` has none. */
   toftPerches: readonly number[];
   /** Uneven frontages in both rows: a block is divided so that each stays within these bounds. */
@@ -261,7 +311,9 @@ export const BURGAGE_LAND_FACTOR: Record<BurgageProfileId, number> = {
   hofstatt: 2.5,
   binaire: 1,
   "jp-strip": 3,
-  "jp-castle": 1
+  "jp-castle": 1,
+  "jp-temple": 1.3,
+  "jp-enclosed": 2.6
 };
 
 /** Land a facility's site takes on these plots: the whole plots under it, yards with them, and the plots beside it
@@ -272,7 +324,9 @@ export const BURGAGE_FACILITY_LAND_FACTOR: Record<BurgageProfileId, number> = {
   hofstatt: 4.5,
   binaire: 1,
   "jp-strip": 4.5,
-  "jp-castle": 1.6
+  "jp-castle": 1.6,
+  "jp-temple": 2,
+  "jp-enclosed": 3
 };
 
 /** The same for dense burgage (plan §8.7): yards built over inside the wall, so a dwelling takes about as much land as
@@ -289,9 +343,11 @@ export const DENSE_BURGAGE_FACILITY_LAND_FACTOR: Record<EuropeanBurgageId, numbe
 };
 
 /** The plot type of each Japanese town. */
-export const JAPANESE_TOWN_PROFILE: Readonly<Record<JapaneseTownFabric, "jp-strip" | "jp-castle">> = {
+export const JAPANESE_TOWN_PROFILE: Readonly<Record<JapaneseTownFabric, BurgageProfileId>> = {
   "jp-strip-town": "jp-strip",
-  "jp-castle-town": "jp-castle"
+  "jp-castle-town": "jp-castle",
+  "jp-temple-town": "jp-temple",
+  "jp-enclosed-town": "jp-enclosed"
 };
 
 /** The land factor of generation settings for houses or facilities: 1 for compact lots. */
