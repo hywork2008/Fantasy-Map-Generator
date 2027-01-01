@@ -2,7 +2,7 @@
 
 2026-12-28 作成。在庫が余った時に作る量・買い取る量を減らす仕組みが無い品と、仕組みはあるが基準が大きすぎる品を調べた。直した品は §2、残りは §3 のタスクとする。
 
-状態: §2 は実装・計測済み（[overstock-limits-20261228.md](../analytics/overstock-limits-20261228.md)）。§3 は T0 と T16 が終わった。T1〜T3（[wine-buyers.md](wine-buyers.md)）と T4（[field-crop-stock-20261228.md](../analytics/field-crop-stock-20261228.md)）も終わった。T5 も終わった（[indigo-stock-20261229.md](../analytics/indigo-stock-20261229.md)）。T6 も終わった（[ceramics-buyers-20261229.md](../analytics/ceramics-buyers-20261229.md)）。T7 も終わった（[wool-cloth-stock-20261229.md](../analytics/wool-cloth-stock-20261229.md)）。T24 も終わった（[town-blankets-20261229.md](../analytics/town-blankets-20261229.md)）。T25 も終わった（[weaver-craft-cap-20261229.md](../analytics/weaver-craft-cap-20261229.md)）。T23 も終わり、T21 も同じ直しで解けた（[town-linen-20261230.md](../analytics/town-linen-20261230.md)）。T27 も終わった（[living-shortfall-p4-20261230.md](../analytics/living-shortfall-p4-20261230.md)）。T17 も終わった（[woad-fields-20261231.md](../analytics/woad-fields-20261231.md)）。T28 も終わった（[indigo-price-20270101.md](../analytics/indigo-price-20270101.md)）。T11 も終わった（[art-stock-20270101.md](../analytics/art-stock-20270101.md)）。T30 も終わった（[ramie-dyeing-20270101.md](../analytics/ramie-dyeing-20270101.md)）。T29 も終わった（[madder-fields-20270101.md](../analytics/madder-fields-20270101.md)）。
+状態: §2 は実装・計測済み（[overstock-limits-20261228.md](../analytics/overstock-limits-20261228.md)）。§3 は T0 と T16 が終わった。T1〜T3（[wine-buyers.md](wine-buyers.md)）と T4（[field-crop-stock-20261228.md](../analytics/field-crop-stock-20261228.md)）も終わった。T5 も終わった（[indigo-stock-20261229.md](../analytics/indigo-stock-20261229.md)）。T6 も終わった（[ceramics-buyers-20261229.md](../analytics/ceramics-buyers-20261229.md)）。T7 も終わった（[wool-cloth-stock-20261229.md](../analytics/wool-cloth-stock-20261229.md)）。T24 も終わった（[town-blankets-20261229.md](../analytics/town-blankets-20261229.md)）。T25 も終わった（[weaver-craft-cap-20261229.md](../analytics/weaver-craft-cap-20261229.md)）。T23 も終わり、T21 も同じ直しで解けた（[town-linen-20261230.md](../analytics/town-linen-20261230.md)）。T27 も終わった（[living-shortfall-p4-20261230.md](../analytics/living-shortfall-p4-20261230.md)）。T17 も終わった（[woad-fields-20261231.md](../analytics/woad-fields-20261231.md)）。T28 も終わった（[indigo-price-20270101.md](../analytics/indigo-price-20270101.md)）。T11 も終わった（[art-stock-20270101.md](../analytics/art-stock-20270101.md)）。T30 も終わった（[ramie-dyeing-20270101.md](../analytics/ramie-dyeing-20270101.md)）。T29 も終わった（[madder-fields-20270101.md](../analytics/madder-fields-20270101.md)）。T18 も終わった（[waterworks-materials-20270101.md](../analytics/waterworks-materials-20270101.md)）。
 
 ## 1. 調べ方と前提
 
@@ -28,7 +28,7 @@
 | --- | --- | --- |
 | 単品の武具19品（`MEDIEVAL_ARMOUR_PIECES`） | 4枚とも3年間、使用0。在庫は値で約7,400〜15,100 | 注文がある時だけ作る（`isMadeToOrder()`） |
 | 亜麻布（`Linen`） | [linen-value-1300-20261228.md](../analytics/linen-value-1300-20261228.md) §7 | 使用の3か月分まで。計画と実際に作る所の両方で掛ける |
-| 木材（`Timber`） | 作る量が使用の約2〜3倍。在庫31〜55か月分 | 同上。堤と堰が1度に2〜3本を使うので、使用は少なくとも月4本とみなす |
+| 木材（`Timber`） | 作る量が使用の約2〜3倍。在庫31〜55か月分 | 同上。堤と堰が1度に2〜3本を使うので、使用は少なくとも月4本とみなす（2027-01-01、T18 で使用の12か月分・最低月1本に変えた） |
 | 大青（`Woad`） | 在庫が使用の137年分以上。値段は値の約1.2〜1.3倍のまま | 値段に関わらず、使用の3か月分までしか農家から買わない |
 | 火山灰（`Volcanic Ash`） | 産地のある2枚で約50年分 | 使用の12か月分までしか掘らない（初めは3か月分。T16） |
 
@@ -60,7 +60,11 @@
 - [x] **T29. 茜（`Madder`）の畑**: 収穫は年80〜869、使用は0〜9袋。広さは設定に無い（`DYE_CROP_PROFILES` の値）。畑を減らすか、赤い布の染めに使われるようにするかを決める。
   - 直し（2027-01-01、[madder-fields-20270101.md](../analytics/madder-fields-20270101.md)）: 両方を行った。工房が安い大青だけを選んでいたので、染料の0.15を茜にする割合（`madderDyeShare`、新しい地図での既定: ヨーロッパ0.15、日本0）を入れ、畑を0.1 → 0.02 haにした（`madderHectaresPerThousandPeople`、日本は0）。使用は年0〜2 → 8〜28袋、収穫は使用の2〜7倍になった。
   - 残り: 割合の根拠は一人の商人の荷だけ。茜の育たない市場は青だけになる。
-- [ ] **T18. 堤と堰の材料の不足**: `world-2101` で57か所のうち32〜33か所が不足のまま。在庫の上限の前からある。石と木材のどちらが足りないか、市場に無いのか払えないのかを分ける。
+- [x] **T18. 堤と堰の材料の不足**: `world-2101` で57か所のうち32〜33か所が不足のまま。在庫の上限の前からある。石と木材のどちらが足りないか、市場に無いのか払えないのかを分ける。
+  - 調べた結果（2027-01-01、[waterworks-materials-20270101.md](../analytics/waterworks-materials-20270101.md)）: 全て市場に無いためで、払えない例は無かった。ヨーロッパは石（石切場の無い市場）、日本は木材（在庫の上限が年1回の使用に足りない）。
+  - 直し: 石が足りない分は同じ体積の木材で造り、木材の備えを使用の3か月分 → 12か月分にした。36か月目の不足は `2101` で29 → 3、`2104` で42 → 11、`4103` で21 → 7、`4106` で20 → 5か所。
+  - 残り: T31。
+- [ ] **T31. 木材が値段で止まる市場**: 在庫が増えると値段が値の半分を下回り、治水の年1回の使用に足りる前に作るのをやめる（`4103` の市場3）。年1回の使用を値段の要る量に入れるか、在庫の上限のある品をこの決まりから外すかを決める。木材を全く作らない市場（`2101` の市場13）の理由も調べる。
 
 ### 優先度 高: 毎年大きく増える品
 

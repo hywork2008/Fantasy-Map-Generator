@@ -238,3 +238,11 @@ disaster-mode.md優先度0の「災害共通基盤」が気候異常と離散的
   高く保護されている場合、Levee側のqualityScoreを下げる等）。
 - reachが州境を跨ぐ場合の分割ロジック。
 - 専用Overviewダイアログ・Cell Info表示（Damと同じくフォローアップ）。
+
+## 7. 材料（2027-01-01）
+
+堰（`Dams`）は年に石3 tと木材（`Timber`、1本7.5 m³）2本、堤（`Levees`）は石1 tと木材3本を、国庫の払いで市場から取る。計測は [waterworks-materials-20270101.md](../analytics/waterworks-materials-20270101.md)。
+
+- **石が足りない分は、同じ体積の木材で造る**（[waterworksMaterials.ts](../../src/extensions/economy/generators/waterworksMaterials.ts)）。石1 tは木材 約0.083本（品の比重 `GOOD_MEASURES` から）。前は石と木材の少ない方で決まり、石切場の無い市場では、わずか1〜3 tの石のために堰も堤も働かなかった。石は重く、市場の間でほとんど運ばれない。
+- 木材の備えは、使用の3か月分から12か月分にした（`clothUse.ts` の `STOCK_LIMITED_GOODS`）。堰と堤は年1回まとめて使うので、3か月分では足りない。国に払うお金があって棚に無かった分も、要る量として数える（`recordUnfilledOrder()`）。
+- 史料【検索】: イングランドのダヴ川の製粉の堰は、杭の間に粗朶を詰めた造りで、1296〜1409年の木材が残る（[CFA Archaeology](https://www.cfa-archaeology.co.uk/post/dovecliffweir)）。サクソン期のロンドンの護岸は、杭で留めた粗朶に、わずかな瓦礫を載せていた（[Cowie](https://www.cambridge.org/core/services/aop-cambridge-core/content/view/3A39B1E4FDC498AC4D01ABC79539DD0E/S0003598X00076845a.pdf/lundenwic_the_archaeological_evidence_for_middle_saxon_london.pdf)）。石を全く使わなかったと明記した例は見つからず、体積で置き換える割合はモデルの決めである。

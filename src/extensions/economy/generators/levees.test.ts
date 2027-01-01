@@ -102,16 +102,33 @@ describe("LeveesModule", () => {
     expect(market?.goods[2]?.stock).toBe(100 - 3); // Timber consumed
   });
 
-  it("drops utilization and protectionRating to 0 when Stone/Timber are scarce", () => {
+  it("drops utilization and protectionRating to 0 when Timber is scarce, and counts the want of it as use", () => {
     setMarkets([
-      { i: 1, centerBurgId: 1, color: "#111", goods: { 1: { stock: 0.2, price: 4 }, 2: { stock: 100, price: 3 } } }
+      { i: 1, centerBurgId: 1, color: "#111", goods: { 1: { stock: 100, price: 4 }, 2: { stock: 0.2, price: 3 } } }
     ]);
     Markets.sync();
+    const market = getMarkets()[0];
+    market.clothUse = { 2: { month: 0, past: [] } };
 
     expect(Levees.settleAnnual()).toBe(true);
     const levee = getLevees()[0];
     expect(levee.utilization).toBeLessThan(0.5);
     expect(levee).toMatchObject({ protectionRating: 0, lastFailureReason: "materialShortage" });
+    // The beams got and the beams wanting make the year's need.
+    expect(market.clothUse[2].month).toBeGreaterThan(2.7);
+    expect(market.clothUse[2].month).toBeLessThanOrEqual(3);
+  });
+
+  it("builds in timber of the same volume where the market has no stone", () => {
+    setMarkets([
+      { i: 1, centerBurgId: 1, color: "#111", goods: { 1: { stock: 0, price: 4 }, 2: { stock: 100, price: 3 } } }
+    ]);
+    Markets.sync();
+
+    expect(Levees.settleAnnual()).toBe(true);
+    expect(getLevees()[0]).toMatchObject({ utilization: 1 });
+    // A tonne of stone at 1.6 kg a litre is 0.625 m3, a twelfth of a 7.5 m3 beam.
+    expect(getMarkets()[0].goods[2].stock).toBeCloseTo(100 - 3 - 1 / 12, 3);
   });
 
   it("marks the levee inactive with fundingCut when the State cannot afford the annual upkeep", () => {

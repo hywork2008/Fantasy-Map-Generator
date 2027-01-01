@@ -23,8 +23,9 @@ export const WORKS_OF_ART = ["Artworks", "Sculptures", "Tapestries"] as const;
  * - Wool Cloth, Undyed Wool Cloth: the same floor, the cloth of every wardrobe in wool, kept its three months on the
  *   shelves while the tailors used next to none (docs/analytics/wool-cloth-stock-20261229.md). Their least use is
  *   Linen's bale of 200 kg, in lots of 4 t.
- * - Timber, Volcanic Ash: nothing looked at the stock (docs/plan/overstock-investigation-tasks.md §2). A levee
- *   takes three beams at once and a dam two, hence Timber's larger least use.
+ * - Timber, Volcanic Ash: nothing looked at the stock (docs/plan/overstock-investigation-tasks.md §2). The dams and
+ *   levees take a year's beams at once, two or three each, so Timber keeps a year: on three months, with twelve beams
+ *   where the works asked up to 43, most of Japan's levees went without (docs/analytics/waterworks-materials-20270101.md).
  * - Honey: over its value the market bought every lot, and the towns pay for a fraction of what they would eat
  *   (docs/plan/wine-buyers.md §8).
  * - Volcanic Ash keeps a year: a few markets supply all the others, and on three months the ash they sent out, their own
@@ -41,7 +42,7 @@ const STOCK_LIMITED_GOODS: ReadonlyMap<string, { readonly leastUse: number; read
   ["Linen", { leastUse: 1, months: CALIBRATED_RESERVE_MONTHS }],
   ["Wool Cloth", { leastUse: 0.05, months: CALIBRATED_RESERVE_MONTHS }],
   ["Undyed Wool Cloth", { leastUse: 0.05, months: CALIBRATED_RESERVE_MONTHS }],
-  ["Timber", { leastUse: 4, months: CALIBRATED_RESERVE_MONTHS }],
+  ["Timber", { leastUse: 1, months: 12 }],
   ["Honey", { leastUse: 1, months: CALIBRATED_RESERVE_MONTHS }],
   ["Volcanic Ash", { leastUse: 1, months: 12 }],
   ...WORKS_OF_ART.map(name => [name, { leastUse: 0.1, months: CALIBRATED_RESERVE_MONTHS }] as const),
