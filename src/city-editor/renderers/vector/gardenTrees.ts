@@ -10,8 +10,8 @@ import { builtPlots } from "./plotSurfaces";
 import { type TownFlora, townTree } from "./townFlora";
 
 /** Shares of the gardens: beds without a tree, then a tree or a few; the rest are small orchards. Hypotheses. */
-const BARE_SHARE = 0.3;
-const SCATTERED_SHARE = 0.76;
+const BARE_SHARE = 0.42;
+const SCATTERED_SHARE = 0.88;
 /** Ground each tree of a scattered garden and of an orchard takes, and the most trees of one garden. */
 const SCATTERED_GROUND_M2 = 230;
 const ORCHARD_GROUND_M2 = 60;

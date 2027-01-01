@@ -62,9 +62,9 @@ describe("the privies of a Japanese town", () => {
     })),
     town = block(plots);
 
-  it("stand in the yards behind most houses, clear of house and edge, and the same each time", () => {
+  it("stand in the yards behind most houses on plots of their own, clear of house and edge, and the same each time", () => {
     const { models, rings } = laid(town, "jp-strip-town");
-    expect(models.length).toBeGreaterThan(18);
+    expect(models.length).toBeGreaterThan(14);
     expect(models.length).toBeLessThan(30);
     for (const ring of rings) {
       const { ring: plot, houses } = plots.find(p => pointInPolygon(ring[0], p.ring))!,
@@ -93,6 +93,19 @@ describe("the privies of a Japanese town", () => {
     const shared = laid(tenants, "jp-strip-town").models;
     expect(shared.map(m => m.part)).toEqual(["jp.shared-privy.s3"]);
     expect(laid(tenants, "jp-strip-town", [box(-1, 9, 8, 41)]).models).toEqual([]);
+  });
+
+  it("are shared by the neighbours of narrow houses, and each compound has its own", () => {
+    const row = (width: number) =>
+      block(
+        Array.from({ length: 20 }, (_, i) => ({
+          ring: box(i * width, 0, (i + 1) * width, 30),
+          houses: [[box(i * width + 0.3, 0.3, (i + 1) * width - 0.3, 9), 1]] as [Point[], number][]
+        }))
+      );
+    const parts = (width: number) => laid(row(width), "jp-castle-town").models.map(m => m.part);
+    expect(parts(4.5)).toEqual(Array(2).fill("jp.shared-privy.s2"));
+    expect(parts(16)).toEqual(Array(20).fill("jp.privy.earthen"));
   });
 
   it("give way to a road across the yard", () => {

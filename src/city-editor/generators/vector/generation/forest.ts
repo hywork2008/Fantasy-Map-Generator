@@ -257,7 +257,7 @@ export function raiseVectorForest(doc: VectorCityDocument): VectorCityDocument {
   if (!vectorTreesGrow(doc)) return doc;
   // No wood on a rock's cliffs and faces over 45° (docs/plan/ce-meshless-fort-steep-stronghold-relief.md §9).
   const countryside = vectorCountryside(doc),
-    bare = [...landUseRegions(doc, ["arable", "paddy", "meadow", "pasture"]), ...vectorSteepGround(doc)],
+    bare = [...landUseRegions(doc, ["arable", "paddy", "meadow", "pasture", "grove"]), ...vectorSteepGround(doc)],
     regions = (bare.length ? regionBoolean(countryside, bare, "difference") : countryside).filter(
       r => regionArea(r) >= MIN_REGION_M2 && simpleContour(r.outer, true) && r.holes.every(h => simpleContour(h, true))
     );

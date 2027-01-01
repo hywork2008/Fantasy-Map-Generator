@@ -33,6 +33,7 @@ import {
   vectorTreesGrow
 } from "./forest";
 import { vectorFurlongs, vectorJapaneseFields } from "./furlongs";
+import { vectorGroves } from "./groves";
 import { vectorReachableLand } from "./reachability";
 import { ARABLE_MAX_SLOPE, PASTURE_MAX_SLOPE, steepGround, vectorGroundSlope } from "./steepLand";
 import { isNaturalRiverPath } from "./townMoat";
@@ -328,7 +329,7 @@ function waterBanks(doc: VectorCityDocument): VectorPolygon[] {
  * The open land beyond the town split by use (pre-acceptance U5b): hay meadow on the river's flood plain, arable
  * round the town and out along its roads, pasture beyond, and wild ground past that, each as far as the town's biome
  * farms (`LAND_USE_REACH`), half as far with no pasture when the forest settings ask woodland round the town. Only land reached from the town centre through the gates and over the bridges (U5) is
- * farmed; ground cut off stays wild. A dry land farms only irrigated plots by its rivers and round the town.
+ * farmed; ground cut off stays wild. Groves stand among all of it near the town (`vectorGroves`). A dry land farms only irrigated plots by its rivers and round the town.
  */
 export function raiseVectorLandUse(
   doc: VectorCityDocument,
@@ -352,10 +353,13 @@ export function raiseVectorLandUse(
     countryside = vectorCountryside(doc, townLand);
   if (!countryside.length) return doc;
   const reachable = vectorReachableLand(doc, townCentre(doc)),
-    open = reachable ? regionBoolean(countryside, reachable, "intersection") : countryside,
+    farmable = reachable ? regionBoolean(countryside, reachable, "intersection") : countryside,
+    townAll = [...townSiteLand(doc), ...townLand],
+    // Left to the trees before the rest is shared out: the fields lie round them.
+    groves = isFort ? [] : clean(vectorGroves(doc, landClass, countryside, townAll), mendedPieces),
+    open = groves.length ? regionBoolean(farmable, groves, "difference") : farmable,
     // Every reach is kept only where it meets the open land (`claim`).
     box = boxOf(open),
-    townAll = [...townSiteLand(doc), ...townLand],
     town = townAll.map(d => ({ points: d.outer, closed: true })),
     roads = Object.values(doc.paths)
       .filter(p => p.role === "road")
@@ -372,7 +376,8 @@ export function raiseVectorLandUse(
       paddy: unploughed,
       pasture: ungrazed
     };
-  let taken: VectorPolygon[] = [];
+  let taken: VectorPolygon[] = groves;
+  if (groves.length) zones.set("grove", groves);
   const split = doc.context.townPlan?.vacant?.length ? mendedPieces : unpinched;
   const claim = (kind: VectorLandUseKind, ground: VectorPolygon[]) => {
     if (!ground.length) return;

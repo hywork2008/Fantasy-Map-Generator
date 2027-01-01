@@ -244,6 +244,7 @@
 | `BankKind`: `shore` | 河原 | 川辺、砂州、river shore | 川の縁の、小石や小岩の見える自然の岸（[ce-meshless-river-shores.md](plan/ce-meshless-river-shores.md)） |
 | `BankKind`: `revetted` | 護岸 | 補強した岸、revetment | 橋・道・家のそばで、町が編み枝・石・コンクリートで補強した岸 |
 | `vegetation` | 植生の地域 | 植生プリセット、地域の植生、vegetation region | メッシュなし CE の森・公園・墓地の木の組み合わせ。値なし（既定）は生物群系の木（[ce-japanese-seasonal-trees.md](plan/ce-japanese-seasonal-trees.md)） |
+| `grove`（`VectorLandUseKind`） | 林 | 町の近くの林、雑木林、手つかずの土地 | メッシュなし CE の土地利用の1つ。町の近くで耕さず建てず、木が密集した土地（[ce-meshless-town-trees.md](plan/ce-meshless-town-trees.md) §4.3） |
 | `townTrees`（`VectorRenderData`） | 町の木 | 空き地の木、庭木、town trees | メッシュなし CE の、区画の庭・店の敷地・空き地に生える木。描く時に決め、都市には保存しない（[ce-meshless-town-trees.md](plan/ce-meshless-town-trees.md)） |
 | `mapStyle` | 2D地図のスタイル | 地図のスタイル、色調のプリセット、map style | メッシュなし CE の2D地図の見た目。ブラウザーに保存し、都市の文書には入れない。既定は `standard`（`VITE_CE_MAP_STYLE` で変わる）（[ce-meshless-map-styles.md](plan/ce-meshless-map-styles.md)） |
 | `BankKind`: `levee` | 堤 | 堤防、levee、turcie | 水面より低い土地にある町を守る、川沿いの低い盛り土 |

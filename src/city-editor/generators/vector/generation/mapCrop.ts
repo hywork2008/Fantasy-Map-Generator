@@ -272,11 +272,14 @@ export function cropVectorCityToMap(input: VectorCityDocument): VectorCityDocume
       return points.length > 0 && !points.some(inside);
     },
     clip = (polygons: VectorPolygon[]) => regionBoolean(polygons, [square], "intersection"),
+    within = (p: Point): Point => [Math.max(-h, Math.min(h, p[0])), Math.max(-h, Math.min(h, p[1]))],
     // A field or wood running out across the map's edge and back is cut into an outline that meets itself on the edge:
     // it is split at the pinch, and any sliver left unsimple goes, as when the zones were laid (`raiseVectorLandUse`).
     clipSimple = (polygons: VectorPolygon[]) =>
       clip(polygons)
         .flatMap(unpinched)
+        // The kernel can leave a corner a few micrometres past the edge.
+        .map(r => ({ outer: r.outer.map(within), holes: r.holes.map(hole => hole.map(within)) }))
         .filter(r => regionArea(r) >= 1 && simpleContour(r.outer, true) && r.holes.every(h => simpleContour(h, true)));
   // The ground and the waters were laid on the generation range, and are read on it.
   doc.frame.rangeExtentMeters = doc.frame.extentMeters;

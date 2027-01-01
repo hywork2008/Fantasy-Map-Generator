@@ -3,6 +3,7 @@ import type { VectorCityDocument } from "@/city-editor/types/vector/document";
 import type { VectorLandscapeTree } from "@/city-editor/types/vector/landscape";
 import { BLOCK_GROUND_PALETTES, type BlockGroundBiome, resolveBlockGroundBiome } from "./blockTextures";
 import type { MapTone } from "./mapStyles";
+import { GROVE_OWNER } from "./openGroundTrees";
 
 /** A crown of radius one from above, and the light on it: absolute pairs of coordinates only. */
 interface Crown {
@@ -67,7 +68,9 @@ export function buildTownTreeLayer(
     ];
   // By a draw of the tree's own, so that neighbours differ.
   for (const tree of trees) shades[Math.floor(tree.angleRadians * 7) % 2][1].push(tree);
-  path(trees.map(t => placed(crownOf(t.species).outline, t, 0.25)).join(""), { fill: SHADOW, "fill-opacity": ".22" });
+  // The crowns of a grove hide the shade between them.
+  const single = trees.filter(t => t.ownerId !== GROVE_OWNER);
+  path(single.map(t => placed(crownOf(t.species).outline, t, 0.25)).join(""), { fill: SHADOW, "fill-opacity": ".22" });
   for (const [fill, own] of shades)
     path(own.map(t => placed(crownOf(t.species).outline, t)).join(""), {
       fill: paint("green", fill),

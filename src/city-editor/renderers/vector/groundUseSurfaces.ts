@@ -32,8 +32,16 @@ export const ARABLE_ROLE = "land-use-arable";
 export const PADDY_ROLE = "land-use-paddy";
 /** Land neither tilled, mown nor grazed. On relief the 3D view paints it on the ground. */
 export const WILD_ROLE = "land-use-wild";
+/** Unworked ground under dense trees. */
+export const GROVE_ROLE = "land-use-grove";
 /** Land painted on a relief rather than laid over it: its edges, unlike a field's, may run into one another. */
-export const PAINTED_ROLES: readonly string[] = [WILD_ROLE, "land-use-meadow", "land-use-pasture", "land-use-trodden"];
+export const PAINTED_ROLES: readonly string[] = [
+  WILD_ROLE,
+  GROVE_ROLE,
+  "land-use-meadow",
+  "land-use-pasture",
+  "land-use-trodden"
+];
 export const MEADOW_ROLE = "land-use-meadow";
 export const TRODDEN_ROLE = "land-use-trodden";
 
@@ -88,6 +96,7 @@ export function landUseSurfaces(doc: VectorCityDocument): VectorRenderSurface[] 
       meadow: "#b0ca86",
       pasture: "#c3d394",
       wild: WILD_GROUND_COLORS[landUse.landClass],
+      grove: "#93a670",
       trodden: "#cbc199"
     } as const;
     for (const [kind, polygons] of drawnZones(doc, landUse))

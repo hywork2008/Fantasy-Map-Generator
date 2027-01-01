@@ -17,7 +17,7 @@ import type { VectorRenderSurface } from "./renderDataTypes";
 
 /**
  * The privies in the yards of a Japanese town or village (docs/plan/ce-meshless-japanese-privies.md): one in a corner of
- * a house's plot, as at Ichijodani, and rows of stalls the tenants of long houses share. Derived from the plots and
+ * a homestead, as at Ichijodani, and rows of stalls that tenants and the neighbours of narrow houses share. Derived from the plots and
  * houses when drawn, never saved. A temple's stands in its precinct (`japaneseFacilityModels`).
  */
 export const PRIVY_ROLE = "privy";
@@ -25,9 +25,17 @@ export const PRIVY_COLOR = "#8a7460";
 
 /** Households to one stall of a long house's privy: Edo's ten to two. */
 const HOUSEHOLDS_PER_STALL = 5;
-/** Share of the plots of single houses with a privy of their own. Hypotheses: most of Ichijodani's had one, and the
- * townspeople of the capital went to one they shared behind their houses, as on the older of its screens. */
-const OWN_SHARE = { village: 0.9, town: 0.8, capital: 0.35 };
+/**
+ * A town house's plot with a front this wide is a homestead of its own, like the dyer's of some 6 m at Ichijodani, with a
+ * privy behind the house. Narrower houses in a row there had some without, and the capital's townspeople shared theirs
+ * behind their houses: both go to one that neighbours share, as tenants do.
+ */
+const OWN_FRONT_METERS = 5.5;
+/** Share of such plots, of those whose house stands wall to wall with the next, and of a village's homesteads, with a
+ * privy. Hypotheses. */
+const OWN_SHARE = { village: 0.9, town: 0.7, row: 0.4 };
+/** Houses no farther apart stand in a row. */
+const ROW_GAP_METERS = 0.2;
 
 /** How far a privy's walls keep from the edge of its plot, by what bounds it; from a house; and from a house's way in. */
 const EDGE_METERS = {
@@ -98,7 +106,7 @@ export function cellPrivies(
     sites = facilitySites.map(ring => ({ ring, box: boxOf(ring) })),
     village = isVillageFabric(fabric) && fabric !== "jp-road-town",
     sharing = fabric === "jp-capital-town" && !isMaritime(period);
-  // Stalls owed to tenants: the first long house of a block has a privy, and the next ones as more are owed.
+  // Stalls owed to those who share: the first long house of a block has a privy, and the next ones as more are owed.
   let owed = 1.4;
   packed.offsets.forEach((start, i) => {
     const ring = unpackPoints(packed.coords, cell.origin, start, packed.offsets[i + 1] ?? packed.coords.length / 2),
@@ -125,24 +133,35 @@ export function cellPrivies(
       owed -= stalls ?? 0;
       return;
     }
-    const compound =
-        (fabric === "jp-castle-town" || fabric === "jp-capital-town") &&
-        Math.hypot(front[1][0] - front[0][0], front[1][1] - front[0][1]) >= COMPOUND_LEAST_METERS,
-      share = compound ? 1 : village ? OWN_SHARE.village : sharing ? OWN_SHARE.capital : OWN_SHARE.town;
-    if (growthRandom(key) >= share) return;
+    const frontage = Math.hypot(front[1][0] - front[0][0], front[1][1] - front[0][1]),
+      compound = (fabric === "jp-castle-town" || fabric === "jp-capital-town") && frontage >= COMPOUND_LEAST_METERS;
     if (compound)
       take("compound", "jp.privy.earthen", homes, EDGE_METERS[fabric === "jp-capital-town" ? "mansion" : "compound"]);
-    else if (village)
-      take(
-        "village",
-        "jp.privy.thatched",
-        homes,
-        fabric === "jp-clustered-village" ? EDGE_METERS.ditch : EDGE_METERS.plain
-      );
-    else take("town", sharing ? "jp.shared-privy.s2" : "jp.privy.boards", homes, EDGE_METERS.plain);
+    else if (village) {
+      if (growthRandom(key) < OWN_SHARE.village)
+        take(
+          "village",
+          "jp.privy.thatched",
+          homes,
+          fabric === "jp-clustered-village" ? EDGE_METERS.ditch : EDGE_METERS.plain
+        );
+    } else if (sharing || frontage < OWN_FRONT_METERS) {
+      owed += homes.length / HOUSEHOLDS_PER_STALL;
+      if (owed >= 2 && take("town", "jp.shared-privy.s2", homes, EDGE_METERS.plain)) owed -= 2;
+    } else if (growthRandom(key) < OWN_SHARE[inRow(homes[0], houses) ? "row" : "town"])
+      take("town", "jp.privy.boards", homes, EDGE_METERS.plain);
   });
   return out;
 }
+
+/** Whether a house stands wall to wall with another. */
+const inRow = (house: House, houses: readonly House[]): boolean =>
+  houses.some(
+    o =>
+      o !== house &&
+      overlaps(o.box, house.box) &&
+      o.ring.some(p => nearestOnPolyline(p, [...house.ring, house.ring[0]]).dist < ROW_GAP_METERS)
+  );
 
 const isMaritime = (period: HistoricalPeriod | undefined) =>
   !!period && historicalPeriodIndex(period) >= historicalPeriodIndex("maritimeEra");

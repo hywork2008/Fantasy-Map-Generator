@@ -46,6 +46,25 @@ describe("open land by use beyond the town (pre-acceptance U5b)", () => {
     expect(regionBoolean(all, obstacles, "intersection").reduce((n, r) => n + regionArea(r), 0)).toBeLessThan(1);
   });
 
+  it("leaves groves among the fields by the town, apart from them, its roads and its water", () => {
+    const doc = town("temperateDeciduousForest"),
+      use = doc.environment!.landUse!,
+      groves = use.zones.find(z => z.kind === "grove")!,
+      total = (regions: typeof groves.regions) => regions.reduce((n, r) => n + regionArea(r), 0);
+    expect(groves.regions.length).toBeGreaterThan(5);
+    expect(groves.areaM2).toBeLessThan(area(doc, "arable"));
+    const taken = [
+      ...allVectorWater(doc),
+      ...Object.values(doc.paths)
+        .filter(p => p.role === "road")
+        .map(pathSurface),
+      ...use.furlongs!.flatMap(f => f.strips)
+    ];
+    expect(total(regionBoolean(groves.regions, taken, "intersection"))).toBeLessThan(1);
+    expect(town("temperateDeciduousForest").environment!.landUse).toEqual(use);
+    for (const bare of ["hotDesert", "tundra"]) expect(area(town(bare), "grove")).toBe(0);
+  });
+
   it("farms a desert only round the town and leaves the rest barren", () => {
     const desert = town("hotDesert");
     expect(desert.environment!.landUse!.landClass).toBe("desert");
