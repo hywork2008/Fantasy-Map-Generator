@@ -15,6 +15,7 @@ import { BurgsOverviewDialog } from "./BurgsOverviewDialog";
 import { BurgsRenamingDialog } from "./BurgsRenamingDialog";
 import { CellInfoDialog } from "./CellInfoDialog";
 import { ChartsOverviewDialog } from "./ChartsOverviewDialog";
+import { ChronicleImportDialog } from "./ChronicleImportDialog";
 import { ColorPickerDialog } from "./ColorPickerDialog";
 import { CommonEditorDialog } from "./CommonEditorDialog";
 import { CulturesEditorDialog } from "./CulturesEditorDialog";
@@ -129,6 +130,7 @@ export const DialogsContainer: React.FC = () => {
           <ColorPickerDialog />
           <CulturesEditorDialog />
           <DiplomacyHistoryDialog />
+          <ChronicleImportDialog />
           <WarDetailsDialog />
           <DiplomacyMatrixDialog />
           <DiplomacyRelationDialog />

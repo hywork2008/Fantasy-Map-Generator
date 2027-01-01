@@ -1,5 +1,6 @@
 import { initializeBurgMorphology, moveBurg, patchBurg, removeBurg } from "./burgs";
 import { assignCells } from "./cellAssignment";
+import { importChronicle } from "./chronicle";
 import type { CommandTarget } from "./commandTarget";
 import type { LegacyMutationOutcome } from "./commit";
 import { removeEntity } from "./entityRemoval";
@@ -60,6 +61,8 @@ export function applyEditCommand(target: CommandTarget, command: EditCommand): L
       return patchState(world, command.payload);
     case "religion.patch":
       return patchReligion(world, command.payload);
+    case "chronicle.import":
+      return importChronicle(world, command.payload);
     case "cells.assign":
       return assignCells(world, command.payload);
     case "state.remove":

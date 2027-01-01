@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { zoomTo } from "@/actions";
 import { simulationContext } from "@/context/simulationContext";
 import { worldContext } from "@/context/worldContext";
+import { openChronicleFile } from "@/controllers/chronicleImport";
 import { clearHistoryArrows, drawHistoryArrows, highlightHistoryArrow } from "@/controllers/diplomacy-history-renderer";
 import { dialogStore } from "@/store/dialogState";
 import { diplomacyHistoryDialogStore, useDiplomacyHistoryDialogState } from "@/store/diplomacyHistoryDialogState";
@@ -47,6 +48,7 @@ export const DiplomacyHistoryDialog: React.FC = () => {
       .join("") || "E";
   const containerRef = useRef<HTMLDivElement>(null);
   const parentRef = useRef<HTMLDivElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const close = () => diplomacyHistoryDialogStore.getState().close();
   const { onSave, onClear, onChange } = diplomacyHistoryDialogStore.getState();
@@ -180,6 +182,12 @@ export const DiplomacyHistoryDialog: React.FC = () => {
     close();
   };
 
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.currentTarget.files?.[0];
+    e.currentTarget.value = "";
+    if (file) void openChronicleFile(file);
+  };
+
   const clear = () => {
     onClear();
     close();
@@ -193,11 +201,20 @@ export const DiplomacyHistoryDialog: React.FC = () => {
       title={t("dialogs.titles.diplomacyHistory")}
       onClose={close}
       buttons={[
+        { label: t("dialogs.diplomacyHistory.import"), onClick: () => fileInputRef.current?.click() },
         { label: t("common.save"), onClick: save },
         { label: t("common.clear"), onClick: clear },
         { label: t("common.close"), onClick: close }
       ]}
     >
+      <input
+        ref={fileInputRef}
+        id="chronicleToImport"
+        type="file"
+        accept=".geojson,.json,application/json"
+        className="d-none"
+        onChange={handleFileChange}
+      />
       <div autoCorrect="off" spellCheck={false}>
         {chronicle.length === 0 ? (
           <div ref={containerRef}>

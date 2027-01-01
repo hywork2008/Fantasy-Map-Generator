@@ -4,7 +4,11 @@ import type { ChronicleEvent } from "@/types/models";
 const ACTION_WEIGHTS: Record<string, number> = {
   avoided_war: 0.3,
   severed_defense_pact: 0.5,
-  "suspended autonomous conflict plans": 0
+  "suspended autonomous conflict plans": 0,
+  // The peaceful events of an imported chronicle (CHRONICLE_ACTIONS in generators/chronicleImport.ts).
+  "agreed to a truce": 0,
+  "signed a treaty": 0,
+  "political event": 0
 };
 /** Years after which an event contributes 1/e of its weight. */
 const MEMORY_YEARS = 25;

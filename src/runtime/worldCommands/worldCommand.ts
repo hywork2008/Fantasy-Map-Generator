@@ -1,5 +1,6 @@
 import type { InitializeBurgMorphologyCommand, MoveBurgCommand, PatchBurgCommand, RemoveBurgCommand } from "./burgs";
 import type { AssignCellsCommand } from "./cellAssignment";
+import type { ImportChronicleCommand } from "./chronicle";
 import type { LegacyMutationCommand } from "./commit";
 import type { RemoveEntityCommand } from "./entityRemoval";
 import type { ExtensionCommand } from "./extensionCommands";
@@ -60,6 +61,7 @@ export type WorldCommand<T> =
   | RemoveStateCommand
   | MergeStatesCommand
   | RemoveEntityCommand
+  | ImportChronicleCommand
   | PatchRouteCommand
   | CreateRouteCommand
   | RemoveRouteCommand

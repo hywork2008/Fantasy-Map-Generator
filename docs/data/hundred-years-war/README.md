@@ -1,9 +1,17 @@
 # 百年戦争の出来事
 
-百年戦争（1337〜1453 年）の会戦・包囲・休戦・条約などを、1 件 1 行で並べた編集カタログである。[european-wars.csv](../european-wars-medieval-early-modern/european-wars.csv) の `EW-025` の中身にあたる。FMG の Relations history ダイアログに入れる年表の元にする（[geojson-importer.md](../../plan/geojson-importer.md) §4.4、§4.5）。今はどのプログラムも読み込まない。
+百年戦争（1337〜1453 年）の会戦・包囲・休戦・条約などを、1 件 1 行で並べた編集カタログである。[european-wars.csv](../european-wars-medieval-early-modern/european-wars.csv) の `EW-025` の中身にあたる。FMG の Relations history ダイアログに入れる年表の元にする（[geojson-importer.md](../../plan/geojson-importer.md) §4.4、§4.5）。
 
 - 出来事：[`events.csv`](./events.csv)（48 件）
+- 国・町・局面の名前と座標：[`states.csv`](./states.csv)、[`towns.csv`](./towns.csv)（座標は Wikidata）、[`phases.csv`](./phases.csv)
 - 出典：[`sources.csv`](./sources.csv)
+- FMG が読むファイル：[`hundred-years-war.geojson`](./hundred-years-war.geojson)。手で直さず、CSV を直して `node scripts/buildHundredYearsWarChronicle.mjs` で作り直す。
+
+## 使い方
+
+1. 標高地図 `europe`、時代「中世後期」、年 1454 で地図を作る。1454 より前の年にすると、その日より後の出来事は除かれる。
+2. Tools の Relations history（関係史）を開き、「読み込む」で `hundred-years-war.geojson` を選ぶ。
+3. フランス、イングランドなどに、地図のどの国を当てるかを選んで取り込む。
 
 ## 列
 

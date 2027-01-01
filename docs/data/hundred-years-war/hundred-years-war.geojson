@@ -1,0 +1,1136 @@
+{
+  "type": "FeatureCollection",
+  "features": [],
+  "fmgScenario": {
+    "targetRegionId": "europe",
+    "historicalPeriod": "lateMedieval",
+    "states": {
+      "burgundy": {
+        "name": {
+          "ja": "ブルゴーニュ",
+          "en": "Burgundy"
+        },
+        "lon": 5.042,
+        "lat": 47.323
+      },
+      "castile": {
+        "name": {
+          "ja": "カスティーリャ",
+          "en": "Castile"
+        },
+        "lon": -3.7,
+        "lat": 42.341
+      },
+      "england": {
+        "name": {
+          "ja": "イングランド",
+          "en": "England"
+        },
+        "lon": -0.128,
+        "lat": 51.507
+      },
+      "france": {
+        "name": {
+          "ja": "フランス",
+          "en": "France"
+        },
+        "lon": 2.352,
+        "lat": 48.857
+      },
+      "navarre": {
+        "name": {
+          "ja": "ナバラ",
+          "en": "Navarre"
+        },
+        "lon": -1.65,
+        "lat": 42.817
+      },
+      "portugal": {
+        "name": {
+          "ja": "ポルトガル",
+          "en": "Portugal"
+        },
+        "lon": -9.139,
+        "lat": 38.708
+      },
+      "scotland": {
+        "name": {
+          "ja": "スコットランド",
+          "en": "Scotland"
+        },
+        "lon": -3.189,
+        "lat": 55.953
+      }
+    },
+    "burgs": {
+      "abbeville": {
+        "name": {
+          "ja": "アブヴィル",
+          "en": "Abbeville"
+        },
+        "lon": 1.835,
+        "lat": 50.105
+      },
+      "angers": {
+        "name": {
+          "ja": "アンジェ",
+          "en": "Angers"
+        },
+        "lon": -0.552,
+        "lat": 47.471
+      },
+      "arras": {
+        "name": {
+          "ja": "アラス",
+          "en": "Arras"
+        },
+        "lon": 2.78,
+        "lat": 50.289
+      },
+      "auxerre": {
+        "name": {
+          "ja": "オセール",
+          "en": "Auxerre"
+        },
+        "lon": 3.567,
+        "lat": 47.797
+      },
+      "bayeux": {
+        "name": {
+          "ja": "バイユー",
+          "en": "Bayeux"
+        },
+        "lon": -0.704,
+        "lat": 49.279
+      },
+      "beauvais": {
+        "name": {
+          "ja": "ボーヴェ",
+          "en": "Beauvais"
+        },
+        "lon": 2.087,
+        "lat": 49.434
+      },
+      "bordeaux": {
+        "name": {
+          "ja": "ボルドー",
+          "en": "Bordeaux"
+        },
+        "lon": -0.579,
+        "lat": 44.838
+      },
+      "burgos": {
+        "name": {
+          "ja": "ブルゴス",
+          "en": "Burgos"
+        },
+        "lon": -3.7,
+        "lat": 42.341
+      },
+      "calais": {
+        "name": {
+          "ja": "カレー",
+          "en": "Calais"
+        },
+        "lon": 1.856,
+        "lat": 50.947
+      },
+      "castillon": {
+        "name": {
+          "ja": "カスティヨン・ラ・バタイユ",
+          "en": "Castillon-la-Bataille"
+        },
+        "lon": -0.044,
+        "lat": 44.853
+      },
+      "chartres": {
+        "name": {
+          "ja": "シャルトル",
+          "en": "Chartres"
+        },
+        "lon": 1.488,
+        "lat": 48.447
+      },
+      "cherbourg": {
+        "name": {
+          "ja": "シェルブール＝アン＝コタンタン",
+          "en": "Cherbourg-en-Cotentin"
+        },
+        "lon": -1.625,
+        "lat": 49.639
+      },
+      "compiegne": {
+        "name": {
+          "ja": "コンピエーニュ",
+          "en": "Compiègne"
+        },
+        "lon": 2.822,
+        "lat": 49.414
+      },
+      "dijon": {
+        "name": {
+          "ja": "ディジョン",
+          "en": "Dijon"
+        },
+        "lon": 5.042,
+        "lat": 47.323
+      },
+      "durham": {
+        "name": {
+          "ja": "ダラム",
+          "en": "Durham"
+        },
+        "lon": -1.567,
+        "lat": 54.783
+      },
+      "edinburgh": {
+        "name": {
+          "ja": "エディンバラ",
+          "en": "Edinburgh"
+        },
+        "lon": -3.189,
+        "lat": 55.953
+      },
+      "evreux": {
+        "name": {
+          "ja": "エヴルー",
+          "en": "Évreux"
+        },
+        "lon": 1.153,
+        "lat": 49.023
+      },
+      "ghent": {
+        "name": {
+          "ja": "ヘント",
+          "en": "Ghent"
+        },
+        "lon": 3.725,
+        "lat": 51.054
+      },
+      "harfleur": {
+        "name": {
+          "ja": "アルフルール",
+          "en": "Harfleur"
+        },
+        "lon": 0.198,
+        "lat": 49.507
+      },
+      "la-rochelle": {
+        "name": {
+          "ja": "ラ・ロシェル",
+          "en": "La Rochelle"
+        },
+        "lon": -1.151,
+        "lat": 46.159
+      },
+      "le-mans": {
+        "name": {
+          "ja": "ル・マン",
+          "en": "Le Mans"
+        },
+        "lon": 0.197,
+        "lat": 48.004
+      },
+      "leiria": {
+        "name": {
+          "ja": "レイリア",
+          "en": "Leiria"
+        },
+        "lon": -8.807,
+        "lat": 39.743
+      },
+      "limoges": {
+        "name": {
+          "ja": "リモージュ",
+          "en": "Limoges"
+        },
+        "lon": 1.262,
+        "lat": 45.834
+      },
+      "lisbon": {
+        "name": {
+          "ja": "リスボン",
+          "en": "Lisbon"
+        },
+        "lon": -9.139,
+        "lat": 38.708
+      },
+      "london": {
+        "name": {
+          "ja": "ロンドン",
+          "en": "London"
+        },
+        "lon": -0.128,
+        "lat": 51.507
+      },
+      "montereau": {
+        "name": {
+          "ja": "モントロー",
+          "en": "Montereau-Fault-Yonne"
+        },
+        "lon": 2.948,
+        "lat": 48.383
+      },
+      "morlaix": {
+        "name": {
+          "ja": "モルレー",
+          "en": "Morlaix"
+        },
+        "lon": -3.828,
+        "lat": 48.578
+      },
+      "najera": {
+        "name": {
+          "ja": "ナヘラ",
+          "en": "Nájera"
+        },
+        "lon": -2.734,
+        "lat": 42.416
+      },
+      "orleans": {
+        "name": {
+          "ja": "オルレアン",
+          "en": "Orléans"
+        },
+        "lon": 1.904,
+        "lat": 47.902
+      },
+      "pamplona": {
+        "name": {
+          "ja": "パンプローナ",
+          "en": "Pamplona"
+        },
+        "lon": -1.65,
+        "lat": 42.817
+      },
+      "paris": {
+        "name": {
+          "ja": "パリ",
+          "en": "Paris"
+        },
+        "lon": 2.352,
+        "lat": 48.857
+      },
+      "perigueux": {
+        "name": {
+          "ja": "ペリグー",
+          "en": "Périgueux"
+        },
+        "lon": 0.718,
+        "lat": 45.184
+      },
+      "poitiers": {
+        "name": {
+          "ja": "ポワチエ",
+          "en": "Poitiers"
+        },
+        "lon": 0.335,
+        "lat": 46.581
+      },
+      "reims": {
+        "name": {
+          "ja": "ランス",
+          "en": "Reims"
+        },
+        "lon": 4.029,
+        "lat": 49.265
+      },
+      "rouen": {
+        "name": {
+          "ja": "ルーアン",
+          "en": "Rouen"
+        },
+        "lon": 1.103,
+        "lat": 49.443
+      },
+      "sluys": {
+        "name": {
+          "ja": "スロイス",
+          "en": "Sluis"
+        },
+        "lon": 3.5,
+        "lat": 51.35
+      },
+      "toulouse": {
+        "name": {
+          "ja": "トゥールーズ",
+          "en": "Toulouse"
+        },
+        "lon": 1.443,
+        "lat": 43.604
+      },
+      "tournai": {
+        "name": {
+          "ja": "トゥルネー",
+          "en": "Tournai"
+        },
+        "lon": 3.388,
+        "lat": 50.606
+      },
+      "tours": {
+        "name": {
+          "ja": "トゥール",
+          "en": "Tours"
+        },
+        "lon": 0.688,
+        "lat": 47.393
+      },
+      "troyes": {
+        "name": {
+          "ja": "トロワ",
+          "en": "Troyes"
+        },
+        "lon": 4.078,
+        "lat": 48.299
+      },
+      "vannes": {
+        "name": {
+          "ja": "ヴァンヌ",
+          "en": "Vannes"
+        },
+        "lon": -2.762,
+        "lat": 47.655
+      },
+      "winchelsea": {
+        "name": {
+          "ja": "ウィンチェルシー",
+          "en": "Winchelsea"
+        },
+        "lon": 0.708,
+        "lat": 50.925
+      }
+    },
+    "chronicle": [
+      {
+        "key": "hyw-edwardian",
+        "name": {
+          "ja": "百年戦争（エドワード期）",
+          "en": "Hundred Years' War: Edwardian phase"
+        },
+        "startYear": 1337,
+        "endYear": 1360,
+        "attackerKey": "france",
+        "defenderKey": "england",
+        "events": [
+          {
+            "key": "hyw-001",
+            "year": 1337,
+            "month": 5,
+            "day": 24,
+            "kind": "war_start",
+            "fromKey": "france",
+            "toKey": "england",
+            "toBurgKey": "bordeaux",
+            "relationAfter": "Enemy",
+            "text": {
+              "ja": "フィリップ6世がエドワード3世のアキテーヌ公領の没収を宣言し、百年戦争が始まった",
+              "en": "Philip VI declared Edward III's duchy of Aquitaine forfeit, and the Hundred Years' War began"
+            }
+          },
+          {
+            "key": "hyw-002",
+            "year": 1340,
+            "month": 1,
+            "day": 26,
+            "kind": "political",
+            "fromKey": "england",
+            "toKey": "france",
+            "toBurgKey": "ghent",
+            "text": {
+              "ja": "エドワード3世がヘントでフランス王を名乗った",
+              "en": "Edward III proclaimed himself king of France at Ghent"
+            }
+          },
+          {
+            "key": "hyw-003",
+            "year": 1340,
+            "month": 6,
+            "day": 24,
+            "kind": "battle",
+            "fromKey": "england",
+            "toKey": "france",
+            "toBurgKey": "sluys",
+            "relationAfter": "Enemy",
+            "text": {
+              "ja": "スロイスの海戦でイングランド艦隊がフランス艦隊を破った",
+              "en": "The English fleet defeated the French at the Battle of Sluys"
+            }
+          },
+          {
+            "key": "hyw-004",
+            "year": 1340,
+            "month": 9,
+            "day": 25,
+            "kind": "siege",
+            "fromKey": "england",
+            "toKey": "france",
+            "toBurgKey": "tournai",
+            "text": {
+              "ja": "トゥルネーの包囲は決着せず、休戦で終わった",
+              "en": "The siege of Tournai ended without a decision in a truce"
+            }
+          },
+          {
+            "key": "hyw-005",
+            "year": 1340,
+            "month": 9,
+            "day": 25,
+            "kind": "truce",
+            "fromKey": "england",
+            "toKey": "france",
+            "toBurgKey": "tournai",
+            "relationAfter": "Neutral",
+            "text": {
+              "ja": "エスプレシャンの休戦が結ばれた",
+              "en": "The Truce of Espléchin was agreed"
+            }
+          },
+          {
+            "key": "hyw-006",
+            "year": 1342,
+            "month": 9,
+            "day": 30,
+            "kind": "battle",
+            "fromKey": "england",
+            "toKey": "france",
+            "toBurgKey": "morlaix",
+            "relationAfter": "Enemy",
+            "text": {
+              "ja": "ブルターニュ継承戦争のモルレーの戦いでイングランド軍が勝った",
+              "en": "The English won the Battle of Morlaix in the War of the Breton Succession"
+            }
+          },
+          {
+            "key": "hyw-007",
+            "year": 1343,
+            "month": 1,
+            "day": 19,
+            "kind": "truce",
+            "fromKey": "england",
+            "toKey": "france",
+            "toBurgKey": "vannes",
+            "relationAfter": "Neutral",
+            "text": {
+              "ja": "マレストロワの休戦が結ばれた",
+              "en": "The Truce of Malestroit was sealed"
+            }
+          },
+          {
+            "key": "hyw-008",
+            "year": 1345,
+            "month": 10,
+            "day": 21,
+            "kind": "battle",
+            "fromKey": "england",
+            "toKey": "france",
+            "toBurgKey": "perigueux",
+            "relationAfter": "Enemy",
+            "text": {
+              "ja": "オーベロッシュの戦いでイングランド軍が勝った",
+              "en": "The English won the Battle of Auberoche"
+            }
+          },
+          {
+            "key": "hyw-009",
+            "year": 1346,
+            "month": 8,
+            "day": 26,
+            "kind": "battle",
+            "fromKey": "england",
+            "toKey": "france",
+            "toBurgKey": "abbeville",
+            "text": {
+              "ja": "クレシーの戦いでエドワード3世がフィリップ6世を破った",
+              "en": "Edward III defeated Philip VI at the Battle of Crécy"
+            }
+          },
+          {
+            "key": "hyw-010",
+            "year": 1346,
+            "month": 10,
+            "day": 17,
+            "kind": "battle",
+            "fromKey": "scotland",
+            "toKey": "england",
+            "toBurgKey": "durham",
+            "relationAfter": "Enemy",
+            "text": {
+              "ja": "ネヴィルズ・クロスの戦いでスコットランド軍が敗れ、デイヴィッド2世が捕らえられた",
+              "en": "The Scots were defeated at Neville's Cross and David II was captured"
+            }
+          },
+          {
+            "key": "hyw-011",
+            "year": 1347,
+            "month": 8,
+            "day": 3,
+            "kind": "siege",
+            "fromKey": "england",
+            "toKey": "france",
+            "toBurgKey": "calais",
+            "text": {
+              "ja": "カレーが包囲の末にイングランドへ降伏した",
+              "en": "Calais surrendered to the English after a siege"
+            }
+          },
+          {
+            "key": "hyw-012",
+            "year": 1347,
+            "month": 9,
+            "day": 28,
+            "kind": "truce",
+            "fromKey": "england",
+            "toKey": "france",
+            "toBurgKey": "calais",
+            "relationAfter": "Neutral",
+            "text": {
+              "ja": "カレーの休戦が結ばれた",
+              "en": "The Truce of Calais was agreed"
+            }
+          },
+          {
+            "key": "hyw-013",
+            "year": 1350,
+            "month": 8,
+            "day": 29,
+            "kind": "battle",
+            "fromKey": "england",
+            "toKey": "castile",
+            "toBurgKey": "winchelsea",
+            "text": {
+              "ja": "ウィンチェルシー沖の海戦でイングランド艦隊がカスティーリャ艦隊を破った",
+              "en": "The English fleet defeated a Castilian fleet off Winchelsea"
+            }
+          },
+          {
+            "key": "hyw-014",
+            "year": 1355,
+            "month": 12,
+            "day": 2,
+            "kind": "campaign",
+            "fromKey": "england",
+            "toKey": "france",
+            "toBurgKey": "toulouse",
+            "relationAfter": "Enemy",
+            "text": {
+              "ja": "黒太子がボルドーから南フランスを荒らす騎行を終えた",
+              "en": "The Black Prince completed a chevauchée from Bordeaux across southern France"
+            }
+          },
+          {
+            "key": "hyw-015",
+            "year": 1356,
+            "month": 9,
+            "day": 19,
+            "kind": "battle",
+            "fromKey": "england",
+            "toKey": "france",
+            "toBurgKey": "poitiers",
+            "text": {
+              "ja": "ポワティエの戦いで黒太子が勝ち、ジャン2世を捕らえた",
+              "en": "The Black Prince won the Battle of Poitiers and captured John II"
+            }
+          },
+          {
+            "key": "hyw-016",
+            "year": 1360,
+            "month": 5,
+            "day": 8,
+            "kind": "treaty",
+            "fromKey": "england",
+            "toKey": "france",
+            "toBurgKey": "chartres",
+            "relationAfter": "Neutral",
+            "text": {
+              "ja": "ブレティニー条約の案がまとまった",
+              "en": "The Treaty of Brétigny was drafted"
+            }
+          },
+          {
+            "key": "hyw-017",
+            "year": 1360,
+            "month": 10,
+            "day": 24,
+            "kind": "treaty",
+            "fromKey": "england",
+            "toKey": "france",
+            "toBurgKey": "calais",
+            "relationAfter": "Neutral",
+            "text": {
+              "ja": "ブレティニー条約がカレーで批准された",
+              "en": "The Treaty of Brétigny was ratified at Calais"
+            }
+          }
+        ]
+      },
+      {
+        "key": "hyw-caroline",
+        "name": {
+          "ja": "百年戦争（シャルル期）",
+          "en": "Hundred Years' War: Caroline phase"
+        },
+        "startYear": 1364,
+        "endYear": 1389,
+        "attackerKey": "france",
+        "defenderKey": "england",
+        "events": [
+          {
+            "key": "hyw-018",
+            "year": 1364,
+            "month": 5,
+            "day": 16,
+            "kind": "battle",
+            "fromKey": "france",
+            "toKey": "navarre",
+            "toBurgKey": "evreux",
+            "relationAfter": "Enemy",
+            "text": {
+              "ja": "コシュレルの戦いでフランス軍がナバラ側の軍を破った",
+              "en": "The French defeated the Navarrese side at Cocherel"
+            }
+          },
+          {
+            "key": "hyw-019",
+            "year": 1364,
+            "month": 9,
+            "day": 29,
+            "kind": "battle",
+            "fromKey": "england",
+            "toKey": "france",
+            "toBurgKey": "vannes",
+            "text": {
+              "ja": "オーレの戦いでイングランドとモンフォール派が勝った",
+              "en": "The English and the Montfort party won the Battle of Auray"
+            }
+          },
+          {
+            "key": "hyw-020",
+            "year": 1367,
+            "month": 4,
+            "day": 3,
+            "kind": "battle",
+            "fromKey": "england",
+            "toKey": "castile",
+            "toBurgKey": "najera",
+            "text": {
+              "ja": "ナヘラの戦いで黒太子がペドロ1世を助けて勝った",
+              "en": "The Black Prince won at Nájera on behalf of Peter I"
+            }
+          },
+          {
+            "key": "hyw-021",
+            "year": 1369,
+            "month": 5,
+            "kind": "war_start",
+            "fromKey": "france",
+            "toKey": "england",
+            "toBurgKey": "paris",
+            "relationAfter": "Enemy",
+            "text": {
+              "ja": "シャルル5世が宣戦し、英仏の戦争が再開した",
+              "en": "Charles V declared war and the Anglo-French war resumed"
+            }
+          },
+          {
+            "key": "hyw-022",
+            "year": 1370,
+            "month": 9,
+            "kind": "siege",
+            "fromKey": "england",
+            "toKey": "france",
+            "toBurgKey": "limoges",
+            "text": {
+              "ja": "リモージュが黒太子の軍に攻め落とされた",
+              "en": "Limoges was taken by the Black Prince's army"
+            }
+          },
+          {
+            "key": "hyw-023",
+            "year": 1370,
+            "month": 12,
+            "day": 4,
+            "kind": "battle",
+            "fromKey": "france",
+            "toKey": "england",
+            "toBurgKey": "le-mans",
+            "text": {
+              "ja": "ポンヴァランの戦いでデュ・ゲクランが勝った",
+              "en": "Du Guesclin won the Battle of Pontvallain"
+            }
+          },
+          {
+            "key": "hyw-024",
+            "year": 1372,
+            "month": 6,
+            "day": 23,
+            "kind": "battle",
+            "fromKey": "castile",
+            "toKey": "england",
+            "toBurgKey": "la-rochelle",
+            "relationAfter": "Enemy",
+            "text": {
+              "ja": "ラ・ロシェルの海戦でカスティーリャ艦隊がイングランド艦隊を破った",
+              "en": "The Castilian fleet defeated the English off La Rochelle"
+            }
+          },
+          {
+            "key": "hyw-025",
+            "year": 1385,
+            "month": 8,
+            "day": 14,
+            "kind": "battle",
+            "fromKey": "castile",
+            "toKey": "portugal",
+            "toBurgKey": "leiria",
+            "relationAfter": "Enemy",
+            "text": {
+              "ja": "アルジュバロータの戦いでポルトガルがカスティーリャを破った",
+              "en": "Portugal defeated Castile at Aljubarrota"
+            }
+          },
+          {
+            "key": "hyw-026",
+            "year": 1389,
+            "month": 7,
+            "day": 18,
+            "kind": "truce",
+            "fromKey": "england",
+            "toKey": "france",
+            "toBurgKey": "calais",
+            "relationAfter": "Neutral",
+            "text": {
+              "ja": "ルーランジャンの休戦が発効した",
+              "en": "The Truce of Leulinghem took effect"
+            }
+          }
+        ]
+      },
+      {
+        "key": "hyw-lancastrian",
+        "name": {
+          "ja": "百年戦争（ランカスター期）",
+          "en": "Hundred Years' War: Lancastrian phase"
+        },
+        "startYear": 1415,
+        "endYear": 1453,
+        "attackerKey": "england",
+        "defenderKey": "france",
+        "events": [
+          {
+            "key": "hyw-027",
+            "year": 1415,
+            "month": 9,
+            "day": 22,
+            "kind": "siege",
+            "fromKey": "england",
+            "toKey": "france",
+            "toBurgKey": "harfleur",
+            "relationAfter": "Enemy",
+            "text": {
+              "ja": "アルフルールがヘンリー5世に降伏した",
+              "en": "Harfleur surrendered to Henry V"
+            }
+          },
+          {
+            "key": "hyw-028",
+            "year": 1415,
+            "month": 10,
+            "day": 25,
+            "kind": "battle",
+            "fromKey": "england",
+            "toKey": "france",
+            "toBurgKey": "arras",
+            "text": {
+              "ja": "アジャンクールの戦いでヘンリー5世が勝った",
+              "en": "Henry V won the Battle of Agincourt"
+            }
+          },
+          {
+            "key": "hyw-029",
+            "year": 1419,
+            "month": 1,
+            "day": 19,
+            "kind": "siege",
+            "fromKey": "england",
+            "toKey": "france",
+            "toBurgKey": "rouen",
+            "text": {
+              "ja": "ルーアンがヘンリー5世に降伏した",
+              "en": "Rouen surrendered to Henry V"
+            }
+          },
+          {
+            "key": "hyw-030",
+            "year": 1419,
+            "month": 9,
+            "day": 10,
+            "kind": "political",
+            "fromKey": "france",
+            "toKey": "burgundy",
+            "toBurgKey": "montereau",
+            "relationAfter": "Enemy",
+            "text": {
+              "ja": "ブルゴーニュ公ジャンがモントローで王太子側に殺された",
+              "en": "John the Fearless of Burgundy was killed at Montereau by the Dauphin's men"
+            }
+          },
+          {
+            "key": "hyw-031",
+            "year": 1420,
+            "month": 5,
+            "day": 21,
+            "kind": "treaty",
+            "fromKey": "england",
+            "toKey": "france",
+            "toBurgKey": "troyes",
+            "text": {
+              "ja": "トロワ条約がヘンリー5世をシャルル6世の後継と定めた",
+              "en": "The Treaty of Troyes made Henry V heir to Charles VI"
+            }
+          },
+          {
+            "key": "hyw-032",
+            "year": 1421,
+            "month": 3,
+            "day": 22,
+            "kind": "battle",
+            "fromKey": "france",
+            "toKey": "england",
+            "toBurgKey": "angers",
+            "text": {
+              "ja": "ボージェの戦いでフランスとスコットランドの軍が勝った",
+              "en": "A Franco-Scottish army won the Battle of Baugé"
+            }
+          },
+          {
+            "key": "hyw-033",
+            "year": 1423,
+            "month": 7,
+            "day": 31,
+            "kind": "battle",
+            "fromKey": "england",
+            "toKey": "france",
+            "toBurgKey": "auxerre",
+            "text": {
+              "ja": "クラヴァンの戦いでイングランドとブルゴーニュの軍が勝った",
+              "en": "An Anglo-Burgundian army won the Battle of Cravant"
+            }
+          },
+          {
+            "key": "hyw-034",
+            "year": 1424,
+            "month": 8,
+            "day": 17,
+            "kind": "battle",
+            "fromKey": "england",
+            "toKey": "france",
+            "toBurgKey": "evreux",
+            "text": {
+              "ja": "ヴェルヌイユの戦いでイングランド軍が勝った",
+              "en": "The English won the Battle of Verneuil"
+            }
+          },
+          {
+            "key": "hyw-035",
+            "year": 1429,
+            "month": 2,
+            "day": 12,
+            "kind": "battle",
+            "fromKey": "france",
+            "toKey": "england",
+            "toBurgKey": "orleans",
+            "text": {
+              "ja": "ニシンの戦いでイングランドの補給隊がフランス軍を退けた",
+              "en": "An English supply convoy beat off the French at the Battle of the Herrings"
+            }
+          },
+          {
+            "key": "hyw-036",
+            "year": 1429,
+            "month": 5,
+            "day": 8,
+            "kind": "siege",
+            "fromKey": "england",
+            "toKey": "france",
+            "toBurgKey": "orleans",
+            "text": {
+              "ja": "ジャンヌ・ダルクの来援の後、オルレアンの包囲が解かれた",
+              "en": "The siege of Orléans was lifted after Joan of Arc's arrival"
+            }
+          },
+          {
+            "key": "hyw-037",
+            "year": 1429,
+            "month": 6,
+            "day": 18,
+            "kind": "battle",
+            "fromKey": "france",
+            "toKey": "england",
+            "toBurgKey": "orleans",
+            "text": {
+              "ja": "パテーの戦いでフランス軍が勝った",
+              "en": "The French won the Battle of Patay"
+            }
+          },
+          {
+            "key": "hyw-038",
+            "year": 1429,
+            "month": 7,
+            "day": 17,
+            "kind": "political",
+            "fromKey": "france",
+            "toKey": "england",
+            "toBurgKey": "reims",
+            "text": {
+              "ja": "シャルル7世がランスで戴冠した",
+              "en": "Charles VII was crowned at Reims"
+            }
+          },
+          {
+            "key": "hyw-039",
+            "year": 1430,
+            "month": 5,
+            "day": 23,
+            "kind": "political",
+            "fromKey": "burgundy",
+            "toKey": "france",
+            "toBurgKey": "compiegne",
+            "text": {
+              "ja": "ジャンヌ・ダルクがコンピエーニュでブルゴーニュ軍に捕らえられた",
+              "en": "Joan of Arc was captured by the Burgundians at Compiègne"
+            }
+          },
+          {
+            "key": "hyw-040",
+            "year": 1435,
+            "month": 5,
+            "day": 9,
+            "kind": "battle",
+            "fromKey": "france",
+            "toKey": "england",
+            "toBurgKey": "beauvais",
+            "text": {
+              "ja": "ジェルブロワの戦いでフランス軍が勝った",
+              "en": "The French won the Battle of Gerberoy"
+            }
+          },
+          {
+            "key": "hyw-041",
+            "year": 1435,
+            "month": 9,
+            "day": 21,
+            "kind": "treaty",
+            "fromKey": "burgundy",
+            "toKey": "france",
+            "toBurgKey": "arras",
+            "relationAfter": "Neutral",
+            "text": {
+              "ja": "アラスの和約でブルゴーニュ公がフランス王と和解した",
+              "en": "Burgundy made peace with France in the Treaty of Arras"
+            }
+          },
+          {
+            "key": "hyw-042",
+            "year": 1436,
+            "month": 4,
+            "day": 13,
+            "kind": "political",
+            "fromKey": "france",
+            "toKey": "england",
+            "toBurgKey": "paris",
+            "text": {
+              "ja": "シャルル7世の軍がパリを取り戻した",
+              "en": "The forces of Charles VII recovered Paris"
+            }
+          },
+          {
+            "key": "hyw-043",
+            "year": 1444,
+            "month": 5,
+            "day": 28,
+            "kind": "truce",
+            "fromKey": "england",
+            "toKey": "france",
+            "toBurgKey": "tours",
+            "relationAfter": "Neutral",
+            "text": {
+              "ja": "トゥールの休戦が結ばれた",
+              "en": "The Truce of Tours was concluded"
+            }
+          },
+          {
+            "key": "hyw-044",
+            "year": 1449,
+            "month": 7,
+            "day": 17,
+            "kind": "war_start",
+            "fromKey": "france",
+            "toKey": "england",
+            "toBurgKey": "rouen",
+            "relationAfter": "Enemy",
+            "text": {
+              "ja": "シャルル7世が休戦の違反を理由に戦争を再開した",
+              "en": "Charles VII declared the truce broken and resumed the war"
+            }
+          },
+          {
+            "key": "hyw-045",
+            "year": 1450,
+            "month": 4,
+            "day": 15,
+            "kind": "battle",
+            "fromKey": "france",
+            "toKey": "england",
+            "toBurgKey": "bayeux",
+            "text": {
+              "ja": "フォルミニーの戦いでフランス軍が勝った",
+              "en": "The French won the Battle of Formigny"
+            }
+          },
+          {
+            "key": "hyw-046",
+            "year": 1450,
+            "month": 8,
+            "day": 12,
+            "kind": "siege",
+            "fromKey": "france",
+            "toKey": "england",
+            "toBurgKey": "cherbourg",
+            "text": {
+              "ja": "シェルブールが降伏し、イングランドはノルマンディーを失った",
+              "en": "Cherbourg surrendered and England lost Normandy"
+            }
+          },
+          {
+            "key": "hyw-047",
+            "year": 1453,
+            "month": 7,
+            "day": 17,
+            "kind": "battle",
+            "fromKey": "france",
+            "toKey": "england",
+            "toBurgKey": "castillon",
+            "text": {
+              "ja": "カスティヨンの戦いでフランス軍が勝った",
+              "en": "The French won the Battle of Castillon"
+            }
+          },
+          {
+            "key": "hyw-048",
+            "year": 1453,
+            "month": 10,
+            "day": 19,
+            "kind": "siege",
+            "fromKey": "france",
+            "toKey": "england",
+            "toBurgKey": "bordeaux",
+            "text": {
+              "ja": "ボルドーが降伏し、百年戦争が終わった",
+              "en": "Bordeaux surrendered and the Hundred Years' War ended"
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

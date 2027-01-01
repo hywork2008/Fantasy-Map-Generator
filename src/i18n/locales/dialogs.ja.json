@@ -56,6 +56,7 @@
       "dataCharts": "データチャート",
       "diplomacyMatrix": "外交マトリクス",
       "diplomacyHistory": "関係史",
+      "chronicleImport": "年表を読み込む",
       "warDetails": "戦争詳細",
       "changeRelations": "関係を変更",
       "mergeStates": "国家を統合",
@@ -2465,7 +2466,23 @@
       "enterApiKeyNote": "API キーを入力。この生成器はキーも作ったデータも保存しない",
       "clickSeeUsageInstructions": "クリックで使い方を見る"
     },
+    "chronicleImport": {
+      "matchStates": "ファイルに出てくる国に、地図のどの国を当てるかを選ぶ。",
+      "noState": "（なし）",
+      "apply": "取り込む",
+      "imported": "取り込む出来事: {{count}} 件",
+      "future": "この地図（{{year}} 年）ではまだ起きていないので除く: {{count}} 件",
+      "withoutStates": "国を選んでいないか、両方が同じ国なので除く: {{count}} 件",
+      "withoutTown": "地図に当てる町が無いまま取り込む: {{count}} 件",
+      "applied": "関係史に {{count}} 件の出来事を取り込んだ",
+      "errors": {
+        "invalidJson": "ファイルが正しい JSON ではない",
+        "noChronicle": "ファイルに年表（fmgScenario.chronicle）が無い",
+        "invalidChronicle": "年表の項目が正しくない: {{path}}"
+      }
+    },
     "diplomacyHistory": {
+      "import": "読み込む",
       "noHistoricalRecords": "歴史の記録は無い",
       "eraYear": "時代と年",
       "from": "から",

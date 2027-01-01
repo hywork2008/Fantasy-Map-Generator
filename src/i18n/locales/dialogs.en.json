@@ -56,6 +56,7 @@
       "dataCharts": "Data Charts",
       "diplomacyMatrix": "Diplomacy Matrix",
       "diplomacyHistory": "Relations history",
+      "chronicleImport": "Import a chronicle",
       "warDetails": "War Details",
       "changeRelations": "Change relations",
       "mergeStates": "Merge states",
@@ -2465,7 +2466,23 @@
       "enterApiKeyNote": "Enter API key. Note: the Generator doesn't store the key or any generated data",
       "clickSeeUsageInstructions": "Click to see the usage instructions"
     },
+    "chronicleImport": {
+      "matchStates": "Choose the map's state for each state in the file.",
+      "noState": "(none)",
+      "apply": "Import",
+      "imported": "Events to import: {{count}}",
+      "future": "Left out, still to come on this map (year {{year}}): {{count}}",
+      "withoutStates": "Left out, no state chosen or both sides are the same state: {{count}}",
+      "withoutTown": "Imported without a town on the map: {{count}}",
+      "applied": "Imported {{count}} events into the Relations history",
+      "errors": {
+        "invalidJson": "The file is not valid JSON",
+        "noChronicle": "The file has no chronicle (fmgScenario.chronicle)",
+        "invalidChronicle": "The chronicle has an invalid field: {{path}}"
+      }
+    },
     "diplomacyHistory": {
+      "import": "Import",
       "noHistoricalRecords": "No historical records",
       "eraYear": "Era & Year",
       "from": "From",

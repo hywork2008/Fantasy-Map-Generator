@@ -17,7 +17,7 @@
 2. **汎用 GeoJSON インポーターとして実装**：1337 年専用のハードコードではなく、標準スキーマおよび外部歴史 GeoJSON（属性マッピング＋年フィルタ）を読み込める汎用インポーターを設計し、第一の適用対象として百年戦争（1337 年開戦）を扱う。
 3. **ライセンス方針**：パブリックドメイン／CC0 を第一優先としつつ、事典（Encyclopedia、[`src/encyclopedia/content/features/data-sources.ja.md`](../../src/encyclopedia/content/features/data-sources.ja.md) / [`data-sources.en.md`](../../src/encyclopedia/content/features/data-sources.en.md)）への出典・ライセンス・加工内容の明記で条件を満たせる **CC BY 4.0**（Cliopatria 等）までを許容範囲とする。GPL-3.0 や CC BY-SA 等の継承条件付きデータは同梱しない。
 4. **百年戦争の年表**：Relations history ダイアログに出る年代記（`pack.states[0].diplomacy`）を、シナリオの `chronicle`（§4.4）から取り込む。戦史カタログの百年戦争は 1 行の要約だけなので、会戦・条約の一覧を別に作る（§3.5）。
-5. **地図は `europe` を使う**：座標を持つ既存の地図のうち、戦域を全て含む最小のもの（§3.6）。使い方は 2 つある。1453 年の地図では全期間を過去の年表として出す（§4.4）。1337 年の地図では、時間を進めると史実と同じ月日に出来事が起こる（§4.5）。
+5. **地図は `europe` を使う**：座標を持つ既存の地図のうち、戦域を全て含む最小のもの（§3.6）。使い方は 2 つある。1454 年の地図では全期間を過去の年表として出す（§4.4）。1337 年の地図では、時間を進めると史実と同じ月日に出来事が起こる（§4.5）。
 
 ---
 
@@ -126,7 +126,7 @@ Encyclopedia 記載先：[`src/encyclopedia/content/features/data-sources.ja.md`
 | 列の形 | 日付、場所、攻めた側・守った側を別々に持つ列が無いので、`ChronicleEvent` へ機械的に変換できない |
 | カタログの方針 | README が「一度きりの襲撃や包囲の一覧」を範囲外とする。会戦をこの CSV へ足さず、別のファイルにする |
 
-会戦と条約の一覧は [`docs/data/hundred-years-war/`](../data/hundred-years-war/README.md) に作った（2027-01-02）。1337-05-24 のアキテーヌ没収から 1453-10-19 のボルドー開城までの 48 件で、月日、国、場所、町、日本語と英語の文、出典を持つ。Wikipedia と Wikidata の日付が一致したのは 32 件、記事だけで確かめたのは 11 件、食い違いを記録したのは 5 件である。インポーターが読む `chronicle` の JSON は、この CSV からスクリプトで作る。
+会戦と条約の一覧は [`docs/data/hundred-years-war/`](../data/hundred-years-war/README.md) に作った（2027-01-02）。1337-05-24 のアキテーヌ没収から 1453-10-19 のボルドー開城までの 48 件で、月日、国、場所、町、日本語と英語の文、出典を持つ。Wikipedia と Wikidata の日付が一致したのは 32 件、記事だけで確かめたのは 11 件、食い違いを記録したのは 5 件である。インポーターが読む `hundred-years-war.geojson` は、`scripts/buildHundredYearsWarChronicle.mjs` がこれらの CSV から作る。
 
 ### 3.6 使う地図（2027-01-02 確認）
 
@@ -257,6 +257,8 @@ Cliopatria（`Name`, `FromYear`, `ToYear`, `Wikipedia`, `Type` 等）や Wikidat
 詳細ボタン（`WarDetails`）は初回では出さない。`WarParticipant.forces` が兵数を必須とし、カタログの方針は史料に無い数を作らないためである。
 
 **年表だけの取り込み**：ポリゴンが無いファイルでも `chronicle` を適用できるようにする。その時は `fromKey`・`toKey`・都市のキーを、今の地図の国名・都市名と照合する。国名を手で付けた地図でも年表を試せる。
+
+名前が合わない時は、`options.earthRegion` を持つ地図に限り、座標で探す。国は首都の場所を領土に持つ国、町は緯度で 1 度（約 110 km）以内の最も近い町とする。1 つの国を 2 つのキーには当てない（英仏が同じ国になると、その間の出来事が全て失われるため）。国の対応はダイアログで選び直せる。過去の出来事の取り込みでは、`relationAfter` による関係の変更はしない。
 
 **既存の年代記**：`replace` モードでは国の番号が変わり、古い出来事が別の国を指すので、`pack.states[0].diplomacy` を空にしてから入れる。`merge` モードと年表だけの取り込みでは既存の年代記を残し、同じ `key` の戦争だけを置き換える。
 
@@ -423,7 +425,7 @@ $$\text{実人口（人）} = \text{Burg.population} \times \text{worldContext.p
 | `foundation` | `src/types/geoJsonImport.ts` | GeoJSON 入力型、マッピング設定型、ドライラン検証レポート型、結果サマリー型 | 外部・他層依存なし |
 | `model`（純粋計算・`sim-boundary` 内） | `src/generators/geoJsonProjection.ts` | `EPSG:4326` ↔ `[x, y]` 変換（`earth-region` / `map-coordinates` / `fit-bounds`）、AABB・穴あき対応 Point-in-Polygon | DOM / `i18n` / `viewContext` / `src/io/` / 指数演算子 `**`（`pow()` を使用） / ブラウザグローバル検査（`window` 等）禁止 |
 | `model`（純粋計算・`sim-boundary` 内） | `src/generators/geoJsonAssign.ts` | ポリゴン優先順位解決、同一陸塊 BFS 沿岸補間、小島救済、海セルからの都市スナップ、1 セル 1 都市退避、首都・`Province`・対称外交配列の純粋構築 | 既存生成器（`States` / `Routes` 等、`viewContext` 連鎖を持ちうるモジュール）を直接 import せず、`PackedGraph` を返す純粋データ構築に徹する |
-| `model`（純粋計算） | `src/generators/geoJsonChronicle.ts` | `chronicle` を `ChronicleEvent` の配列と `Campaign` へ変換（年の換算、キーの解決、未来の出来事の除外） | 国・都市の番号の対応表を引数で受け取る |
+| `model`（純粋計算、実装済み） | `src/generators/chronicleImport.ts` | `chronicle` を `ChronicleEvent` の配列と `Campaign` へ変換（年の換算、キーの解決、未来の出来事の除外） | 国・都市の番号の対応表を引数で受け取る |
 | `model`（`generators`） | `src/generators/scheduledChronicle.ts` | 予定の出来事を日付で取り出し、年代記・関係・戦争の記録に反映（§4.5） | 世界とシミュレーションの文脈を引数で受け取る。登録は `timeEngine.ts` の他のシステムと同じ場所で行う |
 | `foundation` | `src/utils/diplomacyHeat.ts` | 条約・休戦・戴冠の `action` を重み 0 で追加 | 既存ファイルの拡張 |
 | `model`（`generators`） | `src/generators/burgs/specifyImportedBurgs.ts`、`src/generators/burgs-generator.ts` | 明示値の保護と未指定項目の補完、`BurgModule.specifyImported()` の入口 | 役割ごとの分割に合わせ、処理は `burgs/` に置く |
@@ -450,10 +452,10 @@ $$\text{実人口（人）} = \text{Burg.population} \times \text{worldContext.p
   - 単体テスト：正常系・異常系（不正 JSON、不正ジオメトリ、範囲外座標、重複首都、0 セル国家、不正 `form` 正規化）。
 - **Phase H：百年戦争の年表（最初に作る。G1 のうち年表に要る読み込みだけを含む）**
   - H0（済、2027-01-02）：出来事の一覧 `docs/data/hundred-years-war/`（§3.5）を出典付きで作る。
-  - H1：過去の年表の取り込み（以下の項目）。
-  - `src/generators/geoJsonChronicle.ts` と、年表だけの取り込み（§4.4）を実装する。国の番号を変えないので、`runSettlementsRebuild()` も経済の作り直しも要らない。コマンドと最小の読み込みボタンを先に作り、G2・G3 で広げる。
+  - H1（済、2027-01-02）：過去の年表の取り込み。関係史のダイアログの「読み込む」から使う。読み込みは `src/io/chronicleImport.ts`、変換は `src/generators/chronicleImport.ts`、コマンド `chronicle.import` は `src/runtime/worldCommands/chronicle.ts`、画面は `src/controllers/chronicleImport.ts` と `src/ui/dialogs/ChronicleImportDialog.tsx`。出来事の `id` は `chronicle-<戦争の key>-<出来事の key>`、戦争の記録は `Campaign.chronicleKey` で見分け、取り込み直すと置き換える。
+  - `src/generators/chronicleImport.ts` と、年表だけの取り込み（§4.4）を実装する。国の番号を変えないので、`runSettlementsRebuild()` も経済の作り直しも要らない。コマンドと最小の読み込みボタンを先に作り、G2・G3 で広げる。
   - 単体テスト：年の換算、未来の出来事の除外、解決できないキーの警告、`campaigns` が局面ごとに 1 件であること。
-  - 画面の確認：`europe`、時代 `lateMedieval`、開始年 1453 年の地図で、行の年、矢印、町への移動を確かめる。国名と都市名は手で付ける。
+  - 画面の確認：`europe`、時代 `lateMedieval`、開始年 1454 年の地図で、48 件の行、矢印、保存の検証を確かめた。
   - H2：予定の出来事（§4.5）。単体テストは、史実の日に 1 回だけ起こること、1 か月単位で進めても飛ばさないこと、保存して読み直しても続くこと、滅びた国の出来事を除くこと。画面では 1337-05-23 から 1 日進め、没収の行と `Enemy` への変化を確かめる。
 - **Phase G2：`WorldRuntime` コマンドと適用パイプライン**
   - `world.importGeoJson` コマンド、`BurgModule.specifyImported()`、`States` / `Provinces` / `Burgs` / `Diplomacy` / 参照整合（`languageWorld`, `notes`, `harbours`）統合を実装。
@@ -490,7 +492,7 @@ $$\text{実人口（人）} = \text{Burg.population} \times \text{worldContext.p
 7. **座標投影モードの既定値**
    - 案 A（推奨）：`options.earthRegion` が存在する場合は窓の移動に関わらず `earth-region`、それが無い経緯度付き地図は `map-coordinates`、経緯度無しの架空地図は `fit-bounds` を自動選択する。
 8. **年表を見せる地図の年**（2027-01-02 決定）
-   - 両方を作る。1453 年の地図で全期間を過去の年表として出す使い方（H1）を先に作り、1337 年の地図で時間を進めると同じ年月日に起こる使い方（H2）を続ける。
+   - 両方を作る。1454 年の地図で全期間を過去の年表として出す使い方（H1）を先に作り、1337 年の地図で時間を進めると同じ年月日に起こる使い方（H2）を続ける。当初は 1453 年としたが、地図は 1 月 1 日に始まるので、同年 7 月のカスティヨンと 10 月のボルドーが未来になる。全件を出すには 1454 年にする。
 9. **地図の範囲**（2027-01-02 決定：案 A）
    - 案 A：既存の `europe` で始める。年表には足り、追加の作業が無い。
    - 案 B：`europe.bin` を共用する狭い領域（面積が約 4 分の 1）を足す。会戦地を別々のセルに置きやすいが、神聖ローマ帝国の東、イタリアの大半、東欧が外れる。

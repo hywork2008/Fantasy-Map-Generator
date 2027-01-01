@@ -1077,6 +1077,8 @@ export interface Campaign {
   attacker: number;
   defender: number;
   details?: WarDetails;
+  /** The war's key in an imported chronicle, so importing it again replaces this record. */
+  chronicleKey?: string;
 }
 
 export interface ChronicleEvent {

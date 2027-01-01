@@ -12,6 +12,7 @@ import {
 } from "./presentationData";
 import type { MoveBurgRequest, PatchBurgRequest, RemoveBurgRequest, RemoveBurgResult } from "./worldCommands/burgs";
 import type { AssignCellsRequest } from "./worldCommands/cellAssignment";
+import type { ImportChronicleRequest } from "./worldCommands/chronicle";
 import type { LegacyMutationOutcome, WorldCommit } from "./worldCommands/commit";
 import type { RemoveEntityRequest, RemoveEntityResult } from "./worldCommands/entityRemoval";
 import type { ExtensionCommandRequest } from "./worldCommands/extensionCommands";
@@ -78,6 +79,7 @@ export type {
   CellAssignment,
   CellAssignmentField
 } from "./worldCommands/cellAssignment";
+export type { ImportChronicleCommand, ImportChronicleRequest } from "./worldCommands/chronicle";
 export type { CoreRemoval, CoreRemovalHandler } from "./worldCommands/commandTarget";
 export type {
   LegacyMutationCommand,
@@ -340,6 +342,11 @@ export function patchState(request: PatchStateRequest): WorldCommit<void> | null
 /** Commits religion metadata through the political map topic. */
 export function patchReligion(request: PatchReligionRequest): WorldCommit<void> | null {
   return (worldRuntime as LegacyWorldRuntime).execute({ type: "religion.patch", payload: request });
+}
+
+/** Puts an imported chronicle in the Relations history and the war records. */
+export function importChronicle(request: ImportChronicleRequest): WorldCommit<void> | null {
+  return (worldRuntime as LegacyWorldRuntime).execute({ type: "chronicle.import", payload: request });
 }
 
 export function moveRegiment(request: MoveRegimentRequest): WorldCommit<void> | null {
