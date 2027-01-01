@@ -170,10 +170,18 @@ def _canopy(part, z, eave, style, material, color, half, out):
                                      [(-half, y + 0.05, z + out - 0.04), (half, y + 0.05, z + out - 0.04), (0, y + 1.05, z + out - 0.04)], (0.9, 0.9, 0.9))
 
 
-def shrine(lod, width=4.8, depth=4.8, seed=5):
+# A shrine's cell (half its width, its back and front), its floor, its walls' head, its ridge and the ridge's place, how
+# far its front and back slopes reach and how low they end, and the steps up to it.
+ONE_BAY = {"cell": (1.55, -1.75, 0.35), "floor": 1.15, "head": 3.25, "ridge": 5.25, "middle": -0.7, "slopes": ((3.2, 2.7), (-1.85, 3.2)), "steps": 5}
+THREE_BAYS = {"cell": (2.75, -2.55, 0.35), "floor": 1.45, "head": 4.0, "ridge": 6.75, "middle": -1.05, "slopes": ((4.35, 3.35), (-2.6, 3.95)), "steps": 7}
+
+
+def shrine(lod, width=4.8, depth=4.8, seed=5, plan=ONE_BAY):
     """A nagare-zukuri sanctuary: a raised cell, the front slope of its bark roof sweeping on over the steps."""
     part = Build(lod, seed)
-    wood, hx, z0, z1, floor, head = part.loose(TIMBER), 1.55, -1.75, 0.35, 1.15, 3.25
+    wood, (hx, z0, z1), floor, head = part.loose(TIMBER), plan["cell"], plan["floor"], plan["head"]
+    rise, ridge, middle = plan["steps"], plan["ridge"], plan["middle"]
+    porch = z1 + 0.75 + 0.22 * rise
     part.loose(ISHIGAKI).box(-width / 2, width / 2, -0.8, 0.3, -depth / 2, depth / 2, STONE)
     solid = part.solid(WALL_BOARDS)
     solid.box(-hx, hx, floor, head, z0, z1, (1.1, 1.05, 1.0))
@@ -194,17 +202,16 @@ def shrine(lod, width=4.8, depth=4.8, seed=5):
                 part.slats(face, a + 0.1, b - 0.1, floor + 0.1, floor + 1.55, pitch=0.12, width=0.04)
     if lod < 2:
         wood.box(-hx - 0.62, hx + 0.62, floor - 0.1, floor, z0 - 0.1, z1 + 0.75, part.tone(PLANK))
-        for k in range(5):
-            y = floor * (1 - (k + 1) / 6) + 0.1
+        for k in range(rise):
+            y = floor * (1 - (k + 1) / (rise + 1)) + 0.1
             wood.box(-0.75, 0.75, y - 0.1, y, z1 + 0.75 + 0.22 * k, z1 + 1.0 + 0.22 * k, part.tone(PLANK))
         for s in (-1, 1):
-            wood.box(s * hx - 0.1, s * hx + 0.1, 0.28, 2.65, z1 + 1.72, z1 + 1.92, part.tone(red, 0.08), upright=True)
+            wood.box(s * hx - 0.1, s * hx + 0.1, 0.28, head - 0.6, porch - 0.13, porch + 0.07, part.tone(red, 0.08), upright=True)
             # The railing either side.
             for y in (floor + 0.3, floor + 0.6):
                 wood.beam((s * (hx + 0.56), y, z0), (s * (hx + 0.56), y, z1 + 0.7), 0.06, color=part.tone(red, 0.08))
-        wood.box(-hx - 0.3, hx + 0.3, 2.4, 2.62, z1 + 1.74, z1 + 1.9, part.tone(red, 0.08))
-    ridge, middle = 5.25, -0.7
-    for reach, low in ((3.2, 2.7), (-1.85, 3.2)):
+        wood.box(-hx - 0.3, hx + 0.3, head - 0.85, head - 0.63, porch - 0.11, porch + 0.05, part.tone(red, 0.08))
+    for reach, low in plan["slopes"]:
         steps = (6, 3, 2)[lod]
         rows, uvs = [], []
         for k in range(steps + 1):

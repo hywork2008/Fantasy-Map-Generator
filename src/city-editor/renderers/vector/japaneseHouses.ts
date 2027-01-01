@@ -22,7 +22,15 @@ import type { VectorRenderSurface } from "./renderDataTypes";
 /** A workshop of one storey is this tall at its eaves. */
 const WORKSHOP_STOREY_METERS = 3;
 const TEMPLE_STOREY_METERS = 4;
-const SACRED: ReadonlySet<string> = new Set(["temple", "village-temple", "town-temple", "shrine", "head-temple"]);
+const SACRED: ReadonlySet<string> = new Set([
+  "temple",
+  "village-temple",
+  "town-temple",
+  "shrine",
+  "main-shrine",
+  "town-shrine",
+  "head-temple"
+]);
 
 /** The walls and roof of the houses of a town drawn in the Japanese style: thatched in a village, boarded in a town
  * (docs/plan/ce-meshless-japanese-plot-patterns.md §6.1). Undefined in any other style. */

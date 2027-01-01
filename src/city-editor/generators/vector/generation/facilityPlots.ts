@@ -35,6 +35,7 @@ import {
   rearWorksAsset,
   shopHouseAsset
 } from "./rearWorksAssets";
+import { shrineGround } from "./shrineGround";
 import { connectTanneryRow } from "./tanneryRowSteps/doors";
 import { isWetTannery } from "./tanneryRowSteps/wetTannery";
 import { waterDistance } from "./urbanPacking";
@@ -228,6 +229,7 @@ export function placeFacilitiesOnPlots(
       continue;
     }
     const outskirts = request.zone === "outskirts",
+      sacred = request.sacredGround ? shrineGround(doc, plots) : undefined,
       commerce = facilityUseOf(request) === "commerce",
       // Fishmongers and butchers keep their shops in the rows facing the market place (Fish Row, Butcher Row;
       // docs/plan/ce-town-trade-rear-works.md §5.4, R3): the plots nearest the square first.
@@ -245,7 +247,7 @@ export function placeFacilitiesOnPlots(
         p =>
           !used.has(p.i) &&
           granted(p) &&
-          (spilt ? !p.core && !!options?.spill?.(p.centroid) : p.core !== outskirts) &&
+          (request.sacredGround || (spilt ? !p.core && !!options?.spill?.(p.centroid) : p.core !== outskirts)) &&
           p.kind !== "row"
       )
       // Rows and street blocks already holding their share of facilities give no seed.
@@ -254,7 +256,15 @@ export function placeFacilitiesOnPlots(
       // Beyond the wall the plots clear of the other smiths and chandlers come first, then the rest.
       .map(p => ({
         p,
-        near: outskirts ? crowded(p.centroid) : wantsWater || commerce || market ? 0 : facilityRows.has(p.row) ? 0 : 1
+        near: sacred
+          ? sacred(p)
+          : outskirts
+            ? crowded(p.centroid)
+            : wantsWater || commerce || market
+              ? 0
+              : facilityRows.has(p.row)
+                ? 0
+                : 1
       }))
       .sort(
         ({ p: a, near: na }, { p: b, near: nb }) =>

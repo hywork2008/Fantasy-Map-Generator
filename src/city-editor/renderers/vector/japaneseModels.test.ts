@@ -4,6 +4,7 @@ import { pointInPolygon } from "@/city-editor/generators/geom";
 import type { Point } from "@/city-editor/types/primitives";
 import type { VectorPlacement } from "@/city-editor/types/vector/document";
 import { type JapaneseModel, japaneseFacilityModels, japaneseHouseModel } from "./japaneseModels";
+import { shrinePrecincts } from "./shrinePrecincts";
 
 /** A rectangle round `center`, its width along `angle`, and the middle of the side it faces. */
 function lot([x, y]: Point, width: number, depth: number, angle: number) {
@@ -100,5 +101,55 @@ describe("the Japanese models' places (docs/plan/ce-japanese-town-models.md)", (
     // The hall fills a site of its own size: no precinct to lay.
     const bare = { ...placement, site: { outer: hall.ring, holes: [] } } as VectorPlacement;
     expect(japaneseFacilityModels(bare, hall.ring)!.precinct).toEqual([]);
+  });
+
+  it("gives a guardian shrine its torii, worship hall and a grove clear of them (ce-meshless-japanese-shrines.md)", () => {
+    const shrineOn = (ring: Point[]) => {
+      const site = lot([0, 0], 26, 40, 0.5),
+        hall = lot(site.at(0, -8), 7.2, 6.6, 0.5),
+        placement = {
+          id: "urban:population-facility:hall:shrine:main",
+          modelId: "jp-facility:main-shrine",
+          position: [0, 0],
+          facingDegrees: (0.5 * 180) / Math.PI,
+          site: { outer: ring, holes: [] },
+          building: { entrances: [{ point: hall.door, connector: [hall.door, site.at(0, 21)] }] }
+        } as unknown as VectorPlacement,
+        models = japaneseFacilityModels(placement, hall.ring)!;
+      return shrinePrecincts(
+        { placements: { [placement.id]: placement } },
+        new Map([
+          [
+            placement.id,
+            {
+              massing: {} as never,
+              model: models.building,
+              precinct: models.precinct.map(model => ({ model, elevationMeters: 0 }))
+            }
+          ]
+        ])
+      )[0];
+    };
+    const site = lot([0, 0], 26, 40, 0.5),
+      whole = shrineOn(site.ring),
+      // A bite out of a front corner leaves no rectangle to fence.
+      bitten = shrineOn([site.ring[0], site.ring[1], site.at(13, -10), site.at(9, 20), site.ring[3]]);
+    const count = (shrine: typeof whole, part: string) => shrine.pieces.filter(piece => piece.part === part).length;
+    expect(whole.sanctuary.part).toBe("jp.main-shrine");
+    expect(count(whole, "jp.shrine-fence")).toBeGreaterThan(40);
+    expect(count(bitten, "jp.shrine-fence")).toBe(0);
+    for (const shrine of [whole, bitten]) {
+      expect(count(shrine, "jp.torii")).toBe(1);
+      expect(count(shrine, "jp.worship-hall")).toBe(1);
+      expect(shrine.trees.length).toBeGreaterThan(8);
+      const halls = [shrine.sanctuary, ...shrine.pieces.filter(p => p.part === "jp.worship-hall")].map(
+        ({ part, center }) => ({ center, half: Math.min(...[0, 2].map(i => japaneseTownPart(part)!.size[i])) / 2 })
+      );
+      for (const { point } of shrine.trees) {
+        expect(pointInPolygon(point, [...shrine.ground])).toBe(true);
+        for (const { center, half } of halls)
+          expect(Math.hypot(point[0] - center[0], point[1] - center[1])).toBeGreaterThan(half + 2);
+      }
+    }
   });
 });

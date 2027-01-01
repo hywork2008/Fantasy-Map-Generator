@@ -21,6 +21,8 @@ type Building =
   | "temple"
   | "village-temple"
   | "shrine"
+  | "main-shrine"
+  | "town-shrine"
   | "meeting-hall"
   | "inn"
   | "town-temple"
@@ -35,6 +37,10 @@ const BUILDINGS: Readonly<Record<Building, { name: string; size: Point; site: Po
   temple: { name: "Temple", size: [11.4, 11.4], site: [26, 34] },
   "village-temple": { name: "Village temple", size: [7.6, 7.6], site: [18, 22] },
   shrine: { name: "Shrine", size: [4.8, 4.8], site: [13, 15] },
+  // The guardian shrine of a whole town (docs/plan/ce-meshless-japanese-shrines.md): its worship hall and grove lie in
+  // its site. The second stands in a row some 20 m deep, without the hall.
+  "main-shrine": { name: "Guardian shrine", size: [7.2, 6.6], site: [24, 34] },
+  "town-shrine": { name: "Guardian shrine", size: [7.2, 6.6], site: [26, 19] },
   // In a row some 20 m deep: its precinct lies along the street.
   "town-temple": { name: "Temple", size: [11.4, 9.5], site: [28, 19] },
   inn: { name: "Inn", size: [7.6, 13], site: [8.2, 16] },
@@ -109,6 +115,8 @@ export const japaneseHeadTemple = () => ({
   site: BUILDINGS["head-temple"].site
 });
 
+/** A post town of at most this many people has a village's small shrine. */
+const SMALL_SHRINE_PEOPLE = 300;
 /** Inns of a post town, per 1,000 people (a hypothesis). */
 const POST_TOWN_INNS = 8;
 
@@ -136,13 +144,20 @@ export function japaneseFacilityRequests(
     if (population >= 400) add("workshop:brewing", 1, "brewery", "commerce", "core");
     return requests;
   }
+  // The guardian shrine chooses its ground first; the shrines of the quarters stand at the edge.
+  requests.push({
+    id: `${PREFIX}hall:shrine:main`,
+    asset: asset(population <= SMALL_SHRINE_PEOPLE ? "shrine" : shallow ? "town-shrine" : "main-shrine"),
+    use: "hazard",
+    sacredGround: true
+  });
   // Ichijodani lined its western foot with temples: they stand towards the edge, one or two in the middle.
   const temples = Math.min(16, Math.max(1, Math.round(population / 900))),
     central = Math.ceil(temples / 5),
     temple = shallow ? "town-temple" : "temple";
   add("hall:temple", central, temple, "commerce", "core");
   add("hall:temple:edge", temples - central, temple, "hazard", "outskirts");
-  add("hall:shrine", Math.max(1, Math.round(population / 3000)), "shrine", "hazard", "outskirts");
+  add("hall:shrine", Math.max(0, Math.round(population / 3000) - 1), "shrine", "hazard", "outskirts");
   add("hall:meeting", Math.min(6, Math.floor(population / 1500)), "meeting-hall", "commerce", "core");
   if (road) add("hall:inn", Math.max(1, Math.round((population / 1000) * POST_TOWN_INNS)), "inn", "commerce", "core");
   for (const [trade, { label, per1000, building, outskirts }] of Object.entries(TOWN_TRADES)) {

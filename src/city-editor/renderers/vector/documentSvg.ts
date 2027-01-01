@@ -10,6 +10,7 @@ import { appendBlockGroundPatterns, type BlockGroundStyle, buildUrbanTreeLayer }
 import { paperLayer, restyleDrawing, shoreLayer } from "./mapStyleSvg";
 import { type MapTone, mapStyleLook, styledColor, styledSurface, type VectorMapStyle } from "./mapStyles";
 import { vectorRenderData } from "./renderData";
+import { buildShrineLayer } from "./shrineSvg";
 
 let vectorSceneId = 0;
 
@@ -173,6 +174,8 @@ export function renderVectorDocument(
   if (data.contours?.length || data.cliffHachures?.length) drawContours();
   const urbanTrees = buildUrbanTreeLayer(document, data, sceneId);
   if (urbanTrees) svg.append(urbanTrees);
+  const shrines = buildShrineLayer(data.shrines ?? [], paint);
+  if (shrines) svg.append(shrines);
   // A placed landmark's schematic art over its footprint, as the mesh editor draws it (P9k-3).
   const placed = document.environment?.placedLandmarks;
   for (const instance of Object.values(placed?.instances ?? {})) {

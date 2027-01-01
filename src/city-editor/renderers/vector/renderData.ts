@@ -59,6 +59,7 @@ import { withRiverBanks } from "./riverBanks";
 import { vectorRiverShores } from "./riverShores";
 import { vectorRoadRibbons } from "./roadRibbons";
 import { placedShowCastles } from "./showCastles";
+import { shrinePrecincts } from "./shrinePrecincts";
 import { vectorStructures } from "./structureMassing";
 import { createSurfacePlacer } from "./surfacePlacer";
 import { vectorTerrainMesh } from "./terrainMesh";
@@ -379,7 +380,8 @@ export function vectorRenderData(
   const shores = vectorRiverShores({ doc, terrain, groundAt, roads: drawnRoads.ribbons, surfaces, frame });
   const baseGround = vectorBaseGround(doc);
   const villageProfile = vectorVillageProfile(doc),
-    workshops = japaneseWorkshops(doc, surfaces, groundAt);
+    workshops = japaneseWorkshops(doc, surfaces, groundAt),
+    shrines = shrinePrecincts(doc, workshops);
   return {
     water,
     ...(baseGround ? { baseGround } : {}),
@@ -394,6 +396,7 @@ export function vectorRenderData(
     wallPeriod: doc.context.historicalPeriod,
     ...(villageProfile ? { villageProfile } : {}),
     ...(workshops ? { japaneseWorkshops: workshops } : {}),
+    ...(shrines.length ? { shrines } : {}),
     ...(japaneseModelFabric(doc) ? { japaneseModels: true as const } : {}),
     ...(streetWalls.length && japaneseModelFabric(doc)
       ? { streetWalls: streetWalls.map(model => ({ model, elevationMeters: groundAt(model.center) })) }
@@ -465,10 +468,12 @@ export function vectorRenderData(
       ...Object.values(doc.environment?.defenses ?? {}).flatMap(p => p.ditches.flatMap(d => d.region)),
       ...(doc.environment?.harbor?.navigation.water ?? [])
     ],
-    landscapeTrees: [...(doc.environment?.landscape?.trees ?? []), ...yardTrees].map(tree => ({
-      ...tree,
-      elevationMeters: groundAt(tree.point)
-    })),
+    landscapeTrees: [...(doc.environment?.landscape?.trees ?? []), ...yardTrees, ...shrines.flatMap(s => s.trees)].map(
+      tree => ({
+        ...tree,
+        elevationMeters: groundAt(tree.point)
+      })
+    ),
     // Wells and the plaza basin as the mesh editor's BV waterworks (P2d-1); cisterns (a curbed ring) and ponds stay
     // surfaces.
     wells: (doc.urban?.wells ?? []).flatMap(w =>

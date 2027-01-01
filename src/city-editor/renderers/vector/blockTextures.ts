@@ -597,6 +597,9 @@ export function buildUrbanTreeLayer(
     s => s.kind === "road" || s.kind === "junction" || s.kind === "bridge" || s.kind === "access"
   );
   const walls = buildPolyIndex(data.surfaces, s => s.kind === "wall");
+  // A shrine has a grove of its own.
+  const shrines = new RBush<IndexedPoly>();
+  shrines.load((data.shrines ?? []).flatMap(s => indexPolygon({ outer: [...s.ground], holes: [] }) ?? []));
 
   const placed: { point: Point; radius: number; variant: "a" | "b"; angle: number }[] = [];
   const treePoints = new RBush<IndexedPoint>();
@@ -710,7 +713,7 @@ export function buildUrbanTreeLayer(
             y + (growthRandom(`${key}:jy`) - 0.5) * step * 0.72
           ];
           if (!inFrame(cand)) continue;
-          if (!inIndexedPoly(cand, idx)) continue;
+          if (!inIndexedPoly(cand, idx) || inPolyIndex(cand, shrines)) continue;
           if (
             inPolyIndex(cand, water, radius * 0.9) ||
             inPolyIndex(cand, walls, radius * 0.9) ||

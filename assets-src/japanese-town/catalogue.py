@@ -86,6 +86,7 @@ add("village-temple", "village-temple", (7.6, 7.3, 7.6),
 add("head-temple", "head-temple", (19, 14, 19),
     partial(halls.temple, width=19, depth=19, seed=54, roof="tiles", bays=7, side_bays=6, floor=1.3, head=5.3))
 add("shrine", "shrine", (4.8, 6.2, 4.8), halls.shrine)
+add("main-shrine", "main-shrine", (7.2, 7.8, 6.6), partial(halls.shrine, width=7.2, depth=6.6, seed=55, plan=halls.THREE_BAYS))
 add("meeting-hall", "meeting-hall", (7.6, 6.8, 11.4), halls.meeting_hall)
 add("inn", "inn", (7.6, 6, 13), halls.inn)
 add("brewery", "brewery", (8, 6, 11), halls.brewery)
@@ -93,6 +94,7 @@ add("forge", "forge", (5.4, 4.8, 8), halls.forge)
 add("tannery", "tannery", (6, 4.5, 9), halls.tannery)
 
 # What stands in a precinct or a street.
+add("worship-hall", "worship-hall", (9, 6.6, 5.4), partial(halls.temple, width=9, depth=5.4, seed=56, roof="bark", bays=3, side_bays=2, floor=0.6, head=3.2, plain=True))
 add("torii", "torii", (5.2, 4.5, 0.4), halls.torii)
 add("lantern", "lantern", (0.9, 1.9, 0.9), halls.lantern)
 add("gate", "gate", (5.2, 4.8, 4.2), halls.gate)

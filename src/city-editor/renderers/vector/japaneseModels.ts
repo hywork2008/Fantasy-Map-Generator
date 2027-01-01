@@ -156,6 +156,8 @@ const SHARED_SHOPS: Readonly<Record<string, string>> = { cooperage: "bentwood", 
 /** Temples with a wall and a gate round their precinct. */
 const WALLED: ReadonlySet<string> = new Set(["temple", "town-temple", "head-temple"]);
 
+export const isShrine = (facility: string | undefined): boolean => !!facility?.endsWith("shrine");
+
 /** The model of a Japanese facility on its footprint, and the pieces that stand in its precinct. */
 export function japaneseFacilityModels(
   placement: VectorPlacement,
@@ -164,6 +166,7 @@ export function japaneseFacilityModels(
   ground: readonly Point[] = placement.site.outer
 ): { building: JapaneseModel; precinct: JapaneseModel[] } | undefined {
   const facility = japaneseFacilityKind(placement.modelId),
+    shrine = isShrine(facility),
     entrance = placement.building?.entrances[0],
     facing = (placement.facingDegrees * Math.PI) / 180,
     // With no entrance of its own, its front is the plan's: +Y at 0 degrees.
@@ -174,10 +177,10 @@ export function japaneseFacilityModels(
     lot = lotOf(footprint, door);
   if (!lot) return;
   const trade = /workshop:(\w+)/.exec(placement.id)?.[1] ?? "",
-    kind: JapaneseTownKind = facility ?? "town-house",
+    kind: JapaneseTownKind = facility === "town-shrine" ? "main-shrine" : (facility ?? "town-house"),
     part = fittedJapanesePart(kind, lot.width, lot.depth, placement.id, SHARED_SHOPS[trade] ?? trade),
     building = standOn(part, lot, placement.id),
-    sacred = facility && (WALLED.has(facility) || facility === "village-temple" || facility === "shrine");
+    sacred = facility && (WALLED.has(facility) || facility === "village-temple" || shrine);
   return {
     building,
     precinct: sacred ? precinct(placement.id, ground, facility, lot, entrance?.connector.at(-1)) : []
@@ -189,10 +192,14 @@ const ENCLOSURE_INSET_METERS = 0.75;
 const PIECE_METERS = 2;
 const GATE_METERS = 5;
 const TORII_METERS = 4.6;
+const FARTHEST_TORII_METERS = 22;
 /** The belfry's ground, and what it keeps clear of the wall and of the hall's eaves. */
 const BELFRY_METERS = 4.6;
 const BELFRY_CLEAR_METERS = 1.2;
 const EAVES_METERS = 2.2;
+/** A guardian shrine's worship hall with its eaves and steps, how far before the sanctuary it stands, and the court
+ * before it. */
+const WORSHIP_HALL = { width: 11.2, depth: 5.4, gap: 2.8, court: 4.6 };
 
 /** The gate, wall, belfry, lanterns and torii of a temple or shrine, laid in the site round its building. */
 function precinct(
@@ -211,26 +218,33 @@ function precinct(
     left = Math.max(...local.filter(p => p[0] < 0).map(p => p[0])) + ENCLOSURE_INSET_METERS,
     right = Math.min(...local.filter(p => p[0] >= 0).map(p => p[0])) - ENCLOSURE_INSET_METERS,
     back = Math.max(...local.filter(p => p[1] < 0).map(p => p[1])) + ENCLOSURE_INSET_METERS,
-    near = Math.min(...local.filter(p => p[1] >= 0).map(p => p[1])) - ENCLOSURE_INSET_METERS,
+    edge = Math.min(...local.filter(p => p[1] >= 0).map(p => p[1])) - ENCLOSURE_INSET_METERS,
     at = (s: number, t: number): Point => [center[0] - fy * s + fx * t, center[1] + fx * s + fy * t],
     pieces: JapaneseModel[] = [],
     walled = WALLED.has(facility),
-    shrine = facility === "shrine",
+    shrine = isShrine(facility),
     opening = walled ? GATE_METERS : TORII_METERS;
   // The way in is where the site's path leaves it, or straight ahead of the door.
   const exit = wayOut ? -(wayOut[0] - center[0]) * fy + (wayOut[1] - center[1]) * fx : 0,
-    way = Math.max(left + opening / 2, Math.min(right - opening / 2, Math.abs(exit) < width / 2 ? exit : 0));
-  if (
-    !(
+    within = (s: number, t: number) => pointInPolygon(at(s, t), [...ring]),
+    enclosed =
       right - left > opening + 2 &&
-      near > depth / 2 + 2 &&
+      edge > depth / 2 + 2 &&
       left < -width / 2 &&
       right > width / 2 &&
-      back < -depth / 2
-    ) ||
-    ![at(left, back), at(right, back), at(right, near), at(left, near)].every(p => pointInPolygon(p, [...ring]))
-  )
-    return [];
+      back < -depth / 2 &&
+      [within(left, back), within(right, back), within(right, edge), within(left, edge)].every(Boolean);
+  let near = edge,
+    way = Math.max(left + opening / 2, Math.min(right - opening / 2, Math.abs(exit) < width / 2 ? exit : 0));
+  if (!enclosed) {
+    if (!shrine) return [];
+    // On ground too uneven for a fence, a shrine still has its torii, as far before it as the ground goes.
+    way = 0;
+    near = depth / 2;
+    while (near < FARTHEST_TORII_METERS && within(-opening / 2, near + 1.5) && within(opening / 2, near + 1.5))
+      near += 0.5;
+    if (near < depth / 2 + 2) return [];
+  }
   /** A piece with its front along (ds, dt) of the frame. */
   const lay = (part: string, s: number, t: number, [ds, dt]: Point = [0, 1], along = 1) => {
     pieces.push({
@@ -250,7 +264,7 @@ function precinct(
       lay(part, s0 + (s1 - s0) * share, t0 + (t1 - t0) * share, out, length / count / PIECE_METERS);
     }
   };
-  if (walled || shrine) {
+  if (enclosed && (walled || shrine)) {
     const piece = walled ? "jp.precinct-wall" : "jp.shrine-fence";
     run(piece, [left, back], [right, back], [0, -1]);
     run(piece, [left, back], [left, near], [-1, 0]);
@@ -268,7 +282,15 @@ function precinct(
     if ((court && Math.abs(s - way) > opening) || beside) lay("jp.belfry", s, court ? near - reach : 0);
   }
   if (shrine) lay("jp.torii", way, near);
-  const step = Math.min(depth / 2 + 3.4, (depth / 2 + near) / 2 + 0.5);
-  for (const side of [-1, 1]) lay("jp.lantern", side * Math.min(2.6, right - 1), step);
+  // The hall the townspeople worship in stands before their guardian shrine, where its court has room.
+  const hall = depth / 2 + WORSHIP_HALL.gap,
+    worship =
+      facility === "main-shrine" &&
+      near - hall - WORSHIP_HALL.depth >= WORSHIP_HALL.court &&
+      [-1, 1].every(side => [hall, hall + WORSHIP_HALL.depth].every(t => within((side * WORSHIP_HALL.width) / 2, t)));
+  if (worship) lay("jp.worship-hall", 0, hall + WORSHIP_HALL.depth / 2);
+  const front = worship ? hall + WORSHIP_HALL.depth : depth / 2,
+    step = Math.min(front + 3.4, (front + near) / 2 + 0.5);
+  for (const side of [-1, 1]) lay("jp.lantern", side * (enclosed ? Math.min(2.6, right - 1) : 2.6), step);
   return pieces;
 }

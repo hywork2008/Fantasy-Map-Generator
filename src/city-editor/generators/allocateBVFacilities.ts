@@ -37,6 +37,8 @@ export interface BVFacilityRequest {
   riverbankMaxDistanceMeters?: number;
   /** Use district. Omitted requests are classified from zone, river distance and id. */
   use?: FacilityUse;
+  /** Takes the ground a shrine was set on, in the town or at its edge: high ground, a hill's foot or a waterside. */
+  sacredGround?: true;
 }
 
 const dot = (p: Point, v: Point) => p[0] * v[0] + p[1] * v[1];

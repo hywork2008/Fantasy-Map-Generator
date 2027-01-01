@@ -148,8 +148,15 @@ describe("Japanese facilities (docs/plan/ce-meshless-japanese-plot-patterns.md Â
       japaneseFacilityRequests(population, { port }).map(r => japaneseFacilityKind(r.asset.id));
     expect(kinds(60)).toEqual([]);
     expect(kinds(400).sort()).toEqual(["brewery", "forge", "shrine", "village-temple"]);
-    expect(kinds(3000)).toEqual(expect.arrayContaining(["temple", "shrine", "meeting-hall", "shop", "forge"]));
+    expect(kinds(3000)).toEqual(expect.arrayContaining(["temple", "main-shrine", "meeting-hall", "shop", "forge"]));
     expect(kinds(3000, true).length).toBeGreaterThan(kinds(3000).length);
+    // One guardian shrine to a town, its quarters' smaller ones besides; a village keeps its small one.
+    for (const shallow of [false, true])
+      expect(
+        japaneseFacilityRequests(7000, { port: false, shallow })
+          .map(r => japaneseFacilityKind(r.asset.id)!)
+          .filter(kind => kind.endsWith("shrine"))
+      ).toEqual([shallow ? "town-shrine" : "main-shrine", "shrine"]);
     const ids = japaneseFacilityRequests(15000, { port: true }).map(r => r.id);
     expect(new Set(ids).size).toBe(ids.length);
   });

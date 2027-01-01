@@ -27,6 +27,7 @@ import type { JapaneseModel } from "./japaneseModels";
 import type { VectorStreetSurface } from "./reliefStreets";
 import type { ReliefPrism } from "./reliefYards";
 import type { vectorRoadRibbons } from "./roadRibbons";
+import type { ShrinePrecinct } from "./shrinePrecincts";
 import type { vectorStructures } from "./structureMassing";
 
 export type VectorSurfaceKind =
@@ -146,6 +147,8 @@ export interface VectorRenderData {
   villageProfile?: VillageHouseProfile;
   /** Workshops drawn as plain single-storey houses in place of the European street houses, by placement. */
   japaneseWorkshops?: ReadonlyMap<string, JapaneseWorkshop>;
+  /** The shrines among them, with their groves. */
+  shrines?: readonly ShrinePrecinct[];
   /** Facility plans and religious houses drawn as the mesh editor's BV facilities in 3D (P2d-4). */
   facilities?: FacilityPlans;
   monasteries?: Monastery[];
