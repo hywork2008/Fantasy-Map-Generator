@@ -1,0 +1,49 @@
+event_id,war_id,phase,start_date,date,date_precision,kind,from_key,to_key,place,lon,lat,to_burg_key,relation_after,text_ja,text_en,source_ids,date_check,notes
+HYW-001,EW-025,edwardian,,1337-05-24,day,war_start,france,england,,,,bordeaux,Enemy,フィリップ6世がエドワード3世のアキテーヌ公領の没収を宣言し、百年戦争が始まった,"Philip VI declared Edward III's duchy of Aquitaine forfeit, and the Hundred Years' War began",WIKI-HYW,both,
+HYW-002,EW-025,edwardian,,1340-01-26,day,political,england,france,Ghent,,,ghent,,エドワード3世がヘントでフランス王を名乗った,Edward III proclaimed himself king of France at Ghent,WIKI-CLAIM,wikipedia_only,
+HYW-003,EW-025,edwardian,,1340-06-24,day,battle,england,france,Sluys,3.375,51.350,sluys,Enemy,スロイスの海戦でイングランド艦隊がフランス艦隊を破った,The English fleet defeated the French at the Battle of Sluys,WIKI-SLUYS,both,海戦
+HYW-004,EW-025,edwardian,1340-07-23,1340-09-25,day,siege,england,france,Tournai,3.383,50.600,tournai,,トゥルネーの包囲は決着せず、休戦で終わった,The siege of Tournai ended without a decision in a truce,WIKI-TOURNAI,both,
+HYW-005,EW-025,edwardian,,1340-09-25,day,truce,england,france,Espléchin,,,tournai,Neutral,エスプレシャンの休戦が結ばれた,The Truce of Espléchin was agreed,WIKI-ESPLECHIN,both,
+HYW-006,EW-025,edwardian,,1342-09-30,day,battle,england,france,Morlaix,-3.740,48.630,morlaix,Enemy,ブルターニュ継承戦争のモルレーの戦いでイングランド軍が勝った,The English won the Battle of Morlaix in the War of the Breton Succession,WIKI-MORLAIX,both,
+HYW-007,EW-025,edwardian,,1343-01-19,day,truce,england,france,Malestroit,,,vannes,Neutral,マレストロワの休戦が結ばれた,The Truce of Malestroit was sealed,WIKI-MALESTROIT,wikipedia_only,1346-09-29までの約束だったが、1345年に戦いが再開した
+HYW-008,EW-025,edwardian,,1345-10-21,day,battle,england,france,Auberoche,0.896,45.209,perigueux,Enemy,オーベロッシュの戦いでイングランド軍が勝った,The English won the Battle of Auberoche,WIKI-AUBEROCHE,both,
+HYW-009,EW-025,edwardian,,1346-08-26,day,battle,england,france,Crécy,1.888,50.256,abbeville,,クレシーの戦いでエドワード3世がフィリップ6世を破った,Edward III defeated Philip VI at the Battle of Crécy,WIKI-CRECY,both,
+HYW-010,EW-025,edwardian,,1346-10-17,day,battle,scotland,england,Neville's Cross,-1.593,54.773,durham,Enemy,ネヴィルズ・クロスの戦いでスコットランド軍が敗れ、デイヴィッド2世が捕らえられた,The Scots were defeated at Neville's Cross and David II was captured,WIKI-NEVILLE,both,攻めたのはスコットランド。カタログの EW-024 と重なる
+HYW-011,EW-025,edwardian,1346-09-04,1347-08-03,day,siege,england,france,Calais,1.853,50.958,calais,,カレーが包囲の末にイングランドへ降伏した,Calais surrendered to the English after a siege,WIKI-CALAIS,both,
+HYW-012,EW-025,edwardian,,1347-09-28,day,truce,england,france,Calais,,,calais,Neutral,カレーの休戦が結ばれた,The Truce of Calais was agreed,WIKI-TRUCE-CALAIS,both,
+HYW-013,EW-025,edwardian,,1350-08-29,day,battle,england,castile,Winchelsea,0.810,50.880,winchelsea,,ウィンチェルシー沖の海戦でイングランド艦隊がカスティーリャ艦隊を破った,The English fleet defeated a Castilian fleet off Winchelsea,WIKI-WINCHELSEA,both,海戦
+HYW-014,EW-025,edwardian,1355-10-05,1355-12-02,day,campaign,england,france,,,,toulouse,Enemy,黒太子がボルドーから南フランスを荒らす騎行を終えた,The Black Prince completed a chevauchée from Bordeaux across southern France,WIKI-CHEV-1355,both,終わりの日だけWikidataと照合
+HYW-015,EW-025,edwardian,,1356-09-19,day,battle,england,france,Poitiers,0.403,46.522,poitiers,,ポワティエの戦いで黒太子が勝ち、ジャン2世を捕らえた,The Black Prince won the Battle of Poitiers and captured John II,WIKI-POITIERS,both,
+HYW-016,EW-025,edwardian,,1360-05-08,day,treaty,england,france,Brétigny,1.571,48.421,chartres,Neutral,ブレティニー条約の案がまとまった,The Treaty of Brétigny was drafted,WIKI-BRETIGNY,both,
+HYW-017,EW-025,edwardian,,1360-10-24,day,treaty,england,france,Calais,,,calais,Neutral,ブレティニー条約がカレーで批准された,The Treaty of Brétigny was ratified at Calais,WIKI-BRETIGNY,wikipedia_only,
+HYW-018,EW-025,caroline,,1364-05-16,day,battle,france,navarre,Cocherel,1.342,49.059,evreux,Enemy,コシュレルの戦いでフランス軍がナバラ側の軍を破った,The French defeated the Navarrese side at Cocherel,WIKI-COCHEREL,both,
+HYW-019,EW-025,caroline,,1364-09-29,day,battle,england,france,Auray,-2.981,47.669,vannes,,オーレの戦いでイングランドとモンフォール派が勝った,The English and the Montfort party won the Battle of Auray,WIKI-AURAY,both,英仏本体は講和中。ブルターニュ継承戦争の戦い
+HYW-020,EW-025,caroline,,1367-04-03,day,battle,england,castile,Nájera,-2.700,42.428,najera,,ナヘラの戦いで黒太子がペドロ1世を助けて勝った,The Black Prince won at Nájera on behalf of Peter I,WIKI-NAJERA,both,相手はエンリケ側で、フランス人の部隊も加わった。カタログの EW-026 と重なる
+HYW-021,EW-025,caroline,,1369-05,month,war_start,france,england,,,,paris,Enemy,シャルル5世が宣戦し、英仏の戦争が再開した,Charles V declared war and the Anglo-French war resumed,WIKI-CHARLES-V,wikipedia_only,日は出典に無い
+HYW-022,EW-025,caroline,,1370-09,month,siege,england,france,Limoges,1.262,45.835,limoges,,リモージュが黒太子の軍に攻め落とされた,Limoges was taken by the Black Prince's army,WIKI-LIMOGES,conflict,Wikipediaは1370年9月とだけ書く。19日はWikidataの値
+HYW-023,EW-025,caroline,,1370-12-04,day,battle,france,england,Pontvallain,0.207,47.769,le-mans,,ポンヴァランの戦いでデュ・ゲクランが勝った,Du Guesclin won the Battle of Pontvallain,WIKI-PONTVALLAIN,both,
+HYW-024,EW-025,caroline,1372-06-22,1372-06-23,day,battle,castile,england,La Rochelle,-1.150,46.167,la-rochelle,Enemy,ラ・ロシェルの海戦でカスティーリャ艦隊がイングランド艦隊を破った,The Castilian fleet defeated the English off La Rochelle,WIKI-ROCHELLE,both,海戦
+HYW-025,EW-025,caroline,,1385-08-14,day,battle,castile,portugal,Aljubarrota,-8.844,39.639,leiria,Enemy,アルジュバロータの戦いでポルトガルがカスティーリャを破った,Portugal defeated Castile at Aljubarrota,WIKI-ALJUBARROTA,both,ポルトガルの1383〜1385年の危機の戦い
+HYW-026,EW-025,caroline,,1389-07-18,day,truce,england,france,Leulinghem,,,calais,Neutral,ルーランジャンの休戦が発効した,The Truce of Leulinghem took effect,WIKI-LEULINGHEM,conflict,記事の情報欄は1389年6月、本文は7月18日に発効とする。発効日を採った
+HYW-027,EW-025,lancastrian,1415-08-18,1415-09-22,day,siege,england,france,Harfleur,0.139,49.494,harfleur,Enemy,アルフルールがヘンリー5世に降伏した,Harfleur surrendered to Henry V,WIKI-HARFLEUR,both,
+HYW-028,EW-025,lancastrian,,1415-10-25,day,battle,england,france,Agincourt,2.141,50.463,arras,,アジャンクールの戦いでヘンリー5世が勝った,Henry V won the Battle of Agincourt,WIKI-AGINCOURT,both,
+HYW-029,EW-025,lancastrian,1418-07-29,1419-01-19,day,siege,england,france,Rouen,1.103,49.443,rouen,,ルーアンがヘンリー5世に降伏した,Rouen surrendered to Henry V,WIKI-ROUEN,both,始まりはWikipediaが7月29日、Wikidataが7月31日
+HYW-030,EW-025,lancastrian,,1419-09-10,day,political,france,burgundy,Montereau,2.959,48.387,montereau,Enemy,ブルゴーニュ公ジャンがモントローで王太子側に殺された,John the Fearless of Burgundy was killed at Montereau by the Dauphin's men,WIKI-MONTEREAU,both,
+HYW-031,EW-025,lancastrian,,1420-05-21,day,treaty,england,france,Troyes,,,troyes,,トロワ条約がヘンリー5世をシャルル6世の後継と定めた,The Treaty of Troyes made Henry V heir to Charles VI,WIKI-TROYES,both,王太子側との戦いは続いたので、国の関係は変えない
+HYW-032,EW-025,lancastrian,,1421-03-22,day,battle,france,england,Baugé,-0.105,47.541,angers,,ボージェの戦いでフランスとスコットランドの軍が勝った,A Franco-Scottish army won the Battle of Baugé,WIKI-BAUGE,conflict,Wikidataは3月21日。記事の本文と情報欄の3月22日を採った
+HYW-033,EW-025,lancastrian,,1423-07-31,day,battle,england,france,Cravant,3.692,47.684,auxerre,,クラヴァンの戦いでイングランドとブルゴーニュの軍が勝った,An Anglo-Burgundian army won the Battle of Cravant,WIKI-CRAVANT,both,
+HYW-034,EW-025,lancastrian,,1424-08-17,day,battle,england,france,Verneuil,0.940,48.755,evreux,,ヴェルヌイユの戦いでイングランド軍が勝った,The English won the Battle of Verneuil,WIKI-VERNEUIL,both,
+HYW-035,EW-025,lancastrian,,1429-02-12,day,battle,france,england,Rouvray,1.733,48.067,orleans,,ニシンの戦いでイングランドの補給隊がフランス軍を退けた,An English supply convoy beat off the French at the Battle of the Herrings,WIKI-HERRINGS,both,Wikidataの2月21日は、暦を9日ずらした同じ日とみた
+HYW-036,EW-025,lancastrian,1428-10-12,1429-05-08,day,siege,england,france,Orléans,1.909,47.903,orleans,,ジャンヌ・ダルクの来援の後、オルレアンの包囲が解かれた,The siege of Orléans was lifted after Joan of Arc's arrival,WIKI-ORLEANS,wikipedia_only,
+HYW-037,EW-025,lancastrian,,1429-06-18,day,battle,france,england,Patay,1.696,48.048,orleans,,パテーの戦いでフランス軍が勝った,The French won the Battle of Patay,WIKI-PATAY,both,Wikidataには暦を9日ずらした6月27日もある
+HYW-038,EW-025,lancastrian,,1429-07-17,day,political,france,england,Reims,,,reims,,シャルル7世がランスで戴冠した,Charles VII was crowned at Reims,WIKI-CHARLES-VII,wikipedia_only,
+HYW-039,EW-025,lancastrian,,1430-05-23,day,political,burgundy,france,Compiègne,2.822,49.414,compiegne,,ジャンヌ・ダルクがコンピエーニュでブルゴーニュ軍に捕らえられた,Joan of Arc was captured by the Burgundians at Compiègne,WIKI-COMPIEGNE,wikipedia_only,
+HYW-040,EW-025,lancastrian,,1435-05-09,day,battle,france,england,Gerberoy,1.851,49.535,beauvais,,ジェルブロワの戦いでフランス軍が勝った,The French won the Battle of Gerberoy,WIKI-GERBEROY,both,
+HYW-041,EW-025,lancastrian,,1435-09-21,day,treaty,burgundy,france,Arras,,,arras,Neutral,アラスの和約でブルゴーニュ公がフランス王と和解した,Burgundy made peace with France in the Treaty of Arras,WIKI-ARRAS,conflict,Wikidataは会議を9月20日とする。記事の署名日を採った
+HYW-042,EW-025,lancastrian,,1436-04-13,day,political,france,england,Paris,,,paris,,シャルル7世の軍がパリを取り戻した,The forces of Charles VII recovered Paris,WIKI-CHARLES-VII,wikipedia_only,記事は王が入城したと書くが、入ったのは王の軍とみて文を改めた
+HYW-043,EW-025,lancastrian,,1444-05-28,day,truce,england,france,Tours,,,tours,Neutral,トゥールの休戦が結ばれた,The Truce of Tours was concluded,WIKI-TOURS,wikipedia_only,
+HYW-044,EW-025,lancastrian,,1449-07-17,day,war_start,france,england,,,,rouen,Enemy,シャルル7世が休戦の違反を理由に戦争を再開した,Charles VII declared the truce broken and resumed the war,WIKI-CHARLES-VII,wikipedia_only,
+HYW-045,EW-025,lancastrian,,1450-04-15,day,battle,france,england,Formigny,-0.898,49.337,bayeux,,フォルミニーの戦いでフランス軍が勝った,The French won the Battle of Formigny,WIKI-FORMIGNY,both,
+HYW-046,EW-025,lancastrian,1450-07-06,1450-08-12,day,siege,france,england,Cherbourg,,,cherbourg,,シェルブールが降伏し、イングランドはノルマンディーを失った,Cherbourg surrendered and England lost Normandy,WIKI-CHERBOURG,wikipedia_only,
+HYW-047,EW-025,lancastrian,,1453-07-17,day,battle,france,england,Castillon,-0.019,44.852,castillon,,カスティヨンの戦いでフランス軍が勝った,The French won the Battle of Castillon,WIKI-CASTILLON,both,
+HYW-048,EW-025,lancastrian,,1453-10-19,day,siege,france,england,Bordeaux,,,bordeaux,,ボルドーが降伏し、百年戦争が終わった,Bordeaux surrendered and the Hundred Years' War ended,WIKI-HYW,conflict,Wikidataは10月9日。記事の10月19日を採った。講和条約は無いので国の関係は変えない
