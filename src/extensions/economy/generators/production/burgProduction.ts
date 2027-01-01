@@ -29,7 +29,6 @@ import { expectedWorkerPoints, OCCUPATIONAL_CALIBRATION, type OccupationalPool }
 import type { SlaughterResult } from "../slaughter";
 import { isSmithingWorkshopProductGood } from "../smithingProductProgram";
 import { SmithingWorkshopAccounting } from "../smithingWorkshopLedger";
-import { hasPhysicalTextileRecipe } from "../textileRecipeContracts";
 import {
   getDrinkSellingWorkPoints,
   getShoeShopWorkPoints,
@@ -38,7 +37,7 @@ import {
 } from "../tradeServiceWork";
 import { recordUrbanCraftCapacity } from "../urbanCraftCapacity";
 import { advanceViticultureAllocationShares } from "../viticultureAllocation";
-import { hasPhysicalWoodRecipe } from "../woodRecipeContracts";
+import { isMadeInExactUnits } from "./exactUnits";
 import { recordBurgShelf } from "./householdPurchases";
 import { burgProductionEndObserver } from "./productionObservers";
 import { isMfgRecord } from "./productionRecords";
@@ -260,7 +259,7 @@ export function sellInventoryToMarket(
       recordBurgShelf("burgShelfUnsold", goodId, units, state.market.i, state.burg.i);
       continue;
     }
-    const exactUnits = hasPhysicalWoodRecipe(good.name) || hasPhysicalTextileRecipe(good.name);
+    const exactUnits = isMadeInExactUnits(good.name);
     const deal = Markets.sell({
       burg: state.burg,
       good,

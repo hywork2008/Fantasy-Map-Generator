@@ -46,11 +46,11 @@ import { setStock } from "../stockMoves";
 import { getManufactureWageRate } from "../strategicLaborMarkets";
 import { getSubsistenceWage } from "../subsistenceWage";
 import { getBlanketProductionHeadroom, getGarmentProductionHeadroom } from "../textileDemand";
-import { HOUSEHOLD_GARMENT_NAMES, hasPhysicalTextileRecipe } from "../textileRecipeContracts";
+import { HOUSEHOLD_GARMENT_NAMES } from "../textileRecipeContracts";
 import { getFeltTownToolStock, getTownToolOutputMultiplier } from "../townToolStock";
-import { hasPhysicalWoodRecipe } from "../woodRecipeContracts";
 import { addDemandCoverage } from "./demandCoverage";
 import { getDrinkContainerUse, withNewContainers } from "./drinkContainers";
+import { isMadeInExactUnits } from "./exactUnits";
 import { recordBurgShelf } from "./householdPurchases";
 import { manufactureCapObserver } from "./productionObservers";
 import type { BurgProductionState, ProductionDecision, ProductionIndex } from "./productionTypes";
@@ -108,7 +108,7 @@ export function executeManufacture(
     decision.laborProductivity *
     discontentMultiplier *
     (smithingProgram?.outputMultiplier ?? 1);
-  const physicalRecipe = hasPhysicalWoodRecipe(good.name) || hasPhysicalTextileRecipe(good.name);
+  const physicalRecipe = isMadeInExactUnits(good.name);
   // Observation only: the lots each cap left (setManufactureCapObserver).
   const caps = {
     labour: Number.NaN,

@@ -29,9 +29,9 @@ import {
 } from "../textileDemand";
 import { HOUSEHOLD_GARMENT_NAMES, hasPhysicalTextileRecipe } from "../textileRecipeContracts";
 import { getViticultureAllocationMultiplier } from "../viticultureAllocation";
-import { hasPhysicalWoodRecipe } from "../woodRecipeContracts";
 import { getDemandEffect, getDemandFocus } from "./demandCoverage";
 import { getDrinkContainerUse } from "./drinkContainers";
+import { isMadeInExactUnits } from "./exactUnits";
 import { isGoodManufacturableInState } from "./manufacture";
 import { type RankedGoal, rankingObserver, rankingPhase, rankingPhaseStartStep } from "./productionObservers";
 import type { ProductionStages } from "./productionStages";
@@ -124,9 +124,7 @@ export function buildImmediateManufactureCandidate(
   const outQuote = Markets.quoteMarket(state.market, recipe.good.i);
   const sellValue =
     (outQuote.sellPrice || recipe.good.value) *
-    (hasPhysicalWoodRecipe(recipe.good.name) || hasPhysicalTextileRecipe(recipe.good.name)
-      ? 1
-      : modifier * (smithingProgram?.outputMultiplier ?? 1));
+    (isMadeInExactUnits(recipe.good.name) ? 1 : modifier * (smithingProgram?.outputMultiplier ?? 1));
   const ingredientCost = marketCostTotal / actualUnits;
   const salesTaxRate = getCraftSaleToll(state.burg);
   const postTaxSellValue = sellValue * (1 - salesTaxRate);
@@ -202,9 +200,7 @@ export function planGoodAction(
   const sellQuote = Markets.quoteMarket(state.market, good.i);
   const sellValuePerUnit =
     (sellQuote.sellPrice || good.value) *
-    (hasPhysicalWoodRecipe(good.name) || hasPhysicalTextileRecipe(good.name)
-      ? 1
-      : modifier * (smithingProgram?.outputMultiplier ?? 1));
+    (isMadeInExactUnits(good.name) ? 1 : modifier * (smithingProgram?.outputMultiplier ?? 1));
   const totalProjectedGain = sellValuePerUnit * targetUnits * demandEffect.multiplier;
 
   const recipeList = index.recipesByOutput[good.i];

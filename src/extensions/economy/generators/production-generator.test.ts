@@ -304,6 +304,65 @@ describe("ProductionModule byproducts", () => {
     expect(1_000 - burg.treasury).toBeGreaterThanOrEqual(2.5 * 1.4 - 0.01);
   });
 
+  it("keeps the thousandths of a barrel of ink a town boils, and writes its book with no more", () => {
+    // Rounded to 0.01 of a lot, all of Europe's ink vanished (docs/analytics/paper-ink-20270101.md).
+    setEconomyCalibrationState({ applyCalibration: false });
+    const inkPerBook = 0.5 / 120;
+    setGoods([
+      { i: 1, name: "Test Pigment", tags: [], value: 1, unit: "bag", icon: "", color: "" },
+      { i: 2, name: "Ink", tags: [], value: 3.4, unit: "barrel", icon: "", color: "" },
+      { i: 3, name: "Books", tags: [], value: 18, unit: "volume", icon: "", color: "" }
+    ]);
+    Goods.sync();
+    const market = {
+      i: 1,
+      centerBurgId: 1,
+      goods: { 1: { stock: 10, price: 1 }, 2: { stock: 0, price: 3.4 } }
+    } as unknown as Market;
+    setMarkets([market]);
+    (Markets as unknown as { indexMarkets(markets: Market[]): void }).indexMarkets([market]);
+    const state = {
+      burg: { i: 1, cell: 0, treasury: 1_000, market: 1 },
+      market,
+      inventory: [] as number[],
+      demandCoverage: [],
+      records: [] as ProductionRecord[],
+      ingredientCosts: 0,
+      productionDiagnostics: { rows: [], steps: 0, maxSteps: 0 } as ProductionCycleDiagnostic,
+      smithingProgramByGood: new Map<string, never>(),
+      strategicLaborMarket: undefined,
+      strategicDemandByGood: new Map<number, never>()
+    };
+    const make = (goodId: number, ingredient: { goodId: number; amount: number }, lots: number) =>
+      (new ProductionModule() as unknown as ManufactureHarness).executeManufacture(
+        state,
+        { demandCoverageByGood: [] },
+        {
+          action: {
+            good: Goods.get(goodId)!,
+            ingredients: [ingredient],
+            byproducts: [],
+            maxYield: lots,
+            ingredientCostPerUnit: 0.1,
+            smithingProgram: null
+          },
+          candidates: [],
+          goalGoodId: goodId,
+          laborProductivity: 1
+        },
+        lots
+      );
+    make(2, { goodId: 1, amount: 0.1 }, 0.003);
+    expect(state.inventory[2]).toBeCloseTo(0.003, 9);
+    // On the market's shelf, as another town finds it.
+    state.inventory[2] = 0;
+    market.goods[2].stock = 0.003;
+    const lots = 0.003 / inkPerBook;
+    make(3, { goodId: 2, amount: inkPerBook }, lots);
+    expect(state.inventory[3]).toBeCloseTo(lots, 9);
+    expect(market.goods[2].stock).toBeCloseTo(0, 9);
+  });
+
   it.each(["Cloth", "Wool Cloth", "Fine Wool Cloth", "Fine Wool Garments"])(
     "does not multiply %s material when productivity doubles",
     name => {
