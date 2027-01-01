@@ -302,7 +302,7 @@ export function vectorWallSettings(
         (s.castle.relationship === undefined || ["integrated", "detached"].includes(s.castle.relationship)) &&
         (s.castle.form === undefined || ["keep-bailey", "courtyard"].includes(s.castle.form)) &&
         (s.castle.ground === undefined || ["cliff", "slope"].includes(s.castle.ground)) &&
-        (s.castle.footing === undefined || s.castle.footing === "ground") &&
+        (s.castle.footing === undefined || ["ground", "ridge"].includes(s.castle.footing)) &&
         (s.castle.groundRiseMeters === undefined ||
           (Number.isFinite(s.castle.groundRiseMeters) &&
             s.castle.groundRiseMeters >= 0 &&

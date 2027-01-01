@@ -7,6 +7,7 @@ import {
   CASTLE_OUTPOST_WALL_SHARE,
   vectorCastleOutposts
 } from "@/city-editor/generators/vector/generation/castleOutpostWorks";
+import { isHillDitchId } from "@/city-editor/generators/vector/generation/hillCastlePlan";
 import type { Point } from "@/city-editor/types/primitives";
 import type { VectorCityDocument } from "@/city-editor/types/vector/document";
 import {
@@ -14,6 +15,7 @@ import {
   castleGateWorkSurfaces,
   castleInnerCurtainSurfaces,
   castleOutpostSurfaces,
+  hillCastleSurfaces,
   isLegacyOutworkPiece
 } from "./castleGateWorks";
 import type { DrawnTerrain, FinishedGround } from "./finishedGround";
@@ -22,6 +24,8 @@ import type { SurfacePlacer } from "./surfacePlacer";
 
 /** The courts of a castle on a slope, on their terraces. */
 export const CASTLE_COURT_COLORS = { outer: "#cfc3a8", inner: "#dfd5bc" } as const;
+
+const HILL_CLEARING_COLOR = "#b4b77f";
 
 /**
  * The castle and the stockade as the kits build them, with the castle's gate works, outposts and terraces. Its court
@@ -69,6 +73,23 @@ export function placeCastleWorks({
         add(item);
       // Under the towers and buildings, which the document holds as the castle's pieces.
       const first = surfaces.findIndex(s => s.featureKind === "castle" && s.pieceRole === "structure");
+      if (first >= 0 && first < before) surfaces.splice(first, 0, ...surfaces.splice(before));
+    }
+    if (castle.hill) {
+      // The document's curtain is the line round all the wards: each ward's own fences stand in its place.
+      for (let i = surfaces.length - 1; i >= 0; i--) if (surfaces[i].id === castleCurtain) surfaces.splice(i, 1);
+      const before = surfaces.length,
+        first = surfaces.findIndex(s => s.featureKind === "castle" && s.pieceRole === "structure"),
+        { under, over } = hillCastleSurfaces(
+          castle.hill,
+          (doc.environment?.relief?.earthworks ?? []).flatMap(w =>
+            w.kind === "ditch" && isHillDitchId(w.id) ? [w] : []
+          )
+        );
+      for (const item of [...under, ...over]) add(item);
+      // The ground about the wards is the mountain's own, felled for the view.
+      const site = surfaces.find(s => s.id === CASTLE_FEATURE_ID);
+      if (site) site.color = HILL_CLEARING_COLOR;
       if (first >= 0 && first < before) surfaces.splice(first, 0, ...surfaces.splice(before));
     }
     if (castle.gateCourt)

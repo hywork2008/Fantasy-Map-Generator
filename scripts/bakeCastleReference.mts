@@ -22,7 +22,6 @@ import fs from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
-import { fromArrayBuffer, fromFile, fromUrl } from "geotiff";
 import { createVectorDocument } from "../src/city-editor/generators/vector/document";
 import { assertVectorDocument } from "../src/city-editor/generators/vector/validation/document";
 import { detectWallWaterViolations } from "../src/city-simulator/core/ceImportVerify";
@@ -336,7 +335,8 @@ async function fetchAhn(coverage: "dtm" | "dsm", win: Window, cache: string, ref
     `&subset=x(${win.minX},${win.minX + span})&subset=y(${win.maxY - span},${win.maxY})` +
     `&scalesize=x(${win.size}),y(${win.size})`;
   const bytes = await cached(path.join(cache, `${coverage}.tif`), url, refresh);
-  const tiff = await fromArrayBuffer(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength));
+  const { fromArrayBuffer } = await import("geotiff"),
+    tiff = await fromArrayBuffer(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength));
   const image = await tiff.getImage();
   const [minX, , maxX, maxY] = image.getBoundingBox();
   const width = image.getWidth(),
@@ -515,6 +515,7 @@ async function cogMosaic(
   return raster;
 
   async function readTile(url: string): Promise<void> {
+    const { fromFile, fromUrl } = await import("geotiff");
     const tiff = /^https?:/.test(url) ? await fromUrl(url, { headers: { "User-Agent": USER_AGENT } }) : await fromFile(url);
     const image = await tiff.getImage();
     const [tMinX, , , tMaxY] = image.getBoundingBox(),
@@ -843,7 +844,104 @@ async function fetchIgnSpain(win: Window, cache: string, refresh: boolean): Prom
   return { minX, maxY, pixel, width, height, values };
 }
 
+/** UTM zone of a longitude; Japan's castles lie in 52 to 54 (JGD2011 is WGS84 within a metre). */
+const utmZone = (lon: number) => Math.floor((lon + 180) / 6) + 1;
+const GSI_ZOOM = 17;
+
+/**
+ * GSI elevation tiles DEM1A (z 17, about 1 m, ground only), resampled from Web Mercator to the castle's UTM zone. The
+ * decoding is the one GSI gives (maps.gsi.go.jp/development/demtile.html): 0.01 m steps, 2^23 is no data.
+ */
+async function fetchGsi(castle: CastleEntry, win: Window, cache: string, refresh: boolean): Promise<Raster> {
+  const zone = utmZone(castle.center[1]),
+    span = win.size * SOURCE_METERS,
+    side = 256 * 2 ** GSI_ZOOM;
+  /** The projected point's latitude and longitude, by Newton steps from the castle. */
+  const inverse = (x: number, y: number): [number, number] => {
+    let [lat, lon] = castle.center;
+    for (let i = 0; i < 6; i++) {
+      const [e, n] = utm(lat, lon, zone),
+        d = 1e-4,
+        [eLat, nLat] = utm(lat + d, lon, zone),
+        [eLon, nLon] = utm(lat, lon + d, zone),
+        a = (eLat - e) / d,
+        b = (eLon - e) / d,
+        c = (nLat - n) / d,
+        f = (nLon - n) / d,
+        det = a * f - b * c;
+      lat += ((x - e) * f - b * (y - n)) / det;
+      lon += (a * (y - n) - (x - e) * c) / det;
+    }
+    return [lat, lon];
+  };
+  const pixelOf = (x: number, y: number): [number, number] => {
+    const [lat, lon] = inverse(x, y),
+      phi = (lat * Math.PI) / 180;
+    return [((lon + 180) / 360) * side, ((1 - Math.asinh(Math.tan(phi)) / Math.PI) / 2) * side];
+  };
+  // The mapping bends by centimetres over a frame: it is worked out every 50 m and is straight between.
+  const step = 50,
+    nodes = Math.ceil(span / step) + 1,
+    grid = Array.from({ length: nodes * nodes }, (_, i) =>
+      pixelOf(win.minX + (i % nodes) * step, win.maxY - Math.floor(i / nodes) * step)
+    );
+  const tiles = new Map<string, Buffer>(),
+    xs = grid.map(p => p[0]),
+    ys = grid.map(p => p[1]);
+  const wanted: [number, number][] = [];
+  for (let tx = Math.floor((Math.min(...xs) - 1) / 256); tx <= Math.floor((Math.max(...xs) + 1) / 256); tx++)
+    for (let ty = Math.floor((Math.min(...ys) - 1) / 256); ty <= Math.floor((Math.max(...ys) + 1) / 256); ty++)
+      wanted.push([tx, ty]);
+  // A few small tiles at a time.
+  for (let i = 0; i < wanted.length; i += 6)
+    await Promise.all(
+      wanted.slice(i, i + 6).map(async ([tx, ty]) => {
+        const bytes = await cached(
+          path.join(cache, `${GSI_ZOOM}-${tx}-${ty}.png`),
+          `https://cyberjapandata.gsi.go.jp/xyz/dem1a_png/${GSI_ZOOM}/${tx}/${ty}.png`,
+          refresh
+        );
+        tiles.set(`${tx}:${ty}`, PNG.sync.read(bytes).data);
+      })
+    );
+  const heightAt = (px: number, py: number): number => {
+    const data = tiles.get(`${Math.floor(px / 256)}:${Math.floor(py / 256)}`)!,
+      i = ((py % 256) * 256 + (px % 256)) * 4,
+      v = data[i] * 65536 + data[i + 1] * 256 + data[i + 2];
+    return v === 8388608 ? Number.NaN : (v < 8388608 ? v : v - 16777216) * 0.01;
+  };
+  const values = new Float32Array(win.size * win.size);
+  for (let row = 0; row < win.size; row++)
+    for (let col = 0; col < win.size; col++) {
+      const gx = ((col + 0.5) * SOURCE_METERS) / step,
+        gy = ((row + 0.5) * SOURCE_METERS) / step,
+        q = Math.min(nodes - 2, Math.floor(gx)),
+        r = Math.min(nodes - 2, Math.floor(gy)),
+        t = gx - q,
+        u = gy - r,
+        at = (k: 0 | 1) =>
+          (grid[r * nodes + q][k] * (1 - t) + grid[r * nodes + q + 1][k] * t) * (1 - u) +
+          (grid[(r + 1) * nodes + q][k] * (1 - t) + grid[(r + 1) * nodes + q + 1][k] * t) * u,
+        fx = at(0) - 0.5,
+        fy = at(1) - 0.5,
+        x0 = Math.floor(fx),
+        y0 = Math.floor(fy),
+        tx = fx - x0,
+        ty = fy - y0;
+      values[row * win.size + col] =
+        (heightAt(x0, y0) * (1 - tx) + heightAt(x0 + 1, y0) * tx) * (1 - ty) +
+        (heightAt(x0, y0 + 1) * (1 - tx) + heightAt(x0 + 1, y0 + 1) * tx) * ty;
+    }
+  return { minX: win.minX, maxY: win.maxY, pixel: SOURCE_METERS, width: win.size, height: win.size, values };
+}
+
 const ADAPTERS: Record<string, SourceAdapter> = {
+  "gsi-dem1a": {
+    project: (lat, lon) => utm(lat, lon, utmZone(lon)),
+    crs: "JGD2011 / UTM zone of the castle's longitude (52 to 54)",
+    groundOnly: true,
+    fetch: (_kind, win, cache, refresh, castle) => fetchGsi(castle, win, cache, refresh)
+  },
   "ign-es-mdt05": {
     project: (lat, lon) => utm(lat, lon, 30),
     crs: "EPSG:25830",

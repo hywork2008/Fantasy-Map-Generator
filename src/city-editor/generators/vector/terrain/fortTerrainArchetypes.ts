@@ -1,6 +1,11 @@
 import { makeRng } from "@/city-editor/generators/prng";
 import type { CastleSiteTerrain, FortApproachMode } from "@/city-editor/types/castle";
-import type { ElevationPreset, FortTerrainArchetype, FortTerrainSetting } from "@/city-editor/types/generationSettings";
+import type {
+  ElevationPreset,
+  FortReliefClass,
+  FortTerrainArchetype,
+  FortTerrainSetting
+} from "@/city-editor/types/generationSettings";
 import type { TerrainTemplateId } from "@/city-editor/types/terrain";
 
 export interface FortArchetypeResolveInput {
@@ -9,6 +14,9 @@ export interface FortArchetypeResolveInput {
   hasRivers?: boolean;
   hasCoast?: boolean;
   castleStyle?: string;
+  /** A Japanese castle, on the relief asked for: a hill castle wants ridges. */
+  japanese?: boolean;
+  reliefClass?: FortReliefClass | "auto";
   siteTerrain?: CastleSiteTerrain;
   approachMode?: FortApproachMode;
   elevationPreset?: ElevationPreset;
@@ -73,6 +81,18 @@ const ARCHETYPE_WEIGHTS_RIVER_COAST: Partial<Record<FortTerrainArchetype, number
   "lowland-moated": 10
 };
 
+/** Japanese hill castles lay along ridges and spurs (docs/plan/ce-meshless-japanese-hill-castles.md §4.1); a castle of
+ * the plain stood in its moat. */
+const ARCHETYPE_WEIGHTS_HILL_CASTLE: Partial<Record<FortTerrainArchetype, number>> = {
+  "ridge-crest": 26,
+  "spur-fort": 24,
+  "summit-crag": 14,
+  "cuesta-crest": 12,
+  "crag-and-tail": 7,
+  "escarpment-edge": 7,
+  "lowland-moated": 10
+};
+
 function drawWeightedArchetype(
   rng: () => number,
   weights: Partial<Record<FortTerrainArchetype, number>>
@@ -127,6 +147,9 @@ export function resolveFortTerrainArchetype(input: FortArchetypeResolveInput): F
       "spur-fort": 25,
       ...(hasCoast ? { "coastal-headland": 15 } : { "river-bend": 15 })
     };
+  } else if (input.japanese && !hasCoast) {
+    weights = { ...ARCHETYPE_WEIGHTS_HILL_CASTLE, ...(hasRivers ? { "river-bend": 8 } : {}) };
+    if (input.reliefClass === "upland" || input.reliefClass === "mountain") delete weights["lowland-moated"];
   } else if (hasRivers && hasCoast) {
     weights = { ...ARCHETYPE_WEIGHTS_RIVER_COAST };
   } else if (hasCoast) {

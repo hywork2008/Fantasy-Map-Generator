@@ -37,7 +37,7 @@ import {
 import { approachHolds, highwayHolds, unfoldedApproach } from "./fortRoads";
 
 /** The castle's middle stands this near the frame's (§11, decision 5). */
-const SEARCH_RADIUS_METERS = 250;
+export const SEARCH_RADIUS_METERS = 250;
 const CANDIDATE_STEP_METERS = 25;
 /** A castle larger than this is looked for as much more coarsely as it is wider. */
 const CANDIDATE_AREA_M2 = 10000;
@@ -59,6 +59,9 @@ const SUITABLE_SCORE = 0.6;
 const SUITABLE_RANK = 0.55;
 /** The way's straight run out of the gate, the longest first: a ditch, its bridge and a barbican want room. */
 const GATE_RUNS_METERS = [36, 30, 24, 18];
+/** A hill castle's gate has no works before it, and its path's own bed takes up a steep scarp's foot. */
+const WARD_GATE_RUNS_METERS = [24, 18, 12];
+const WARD_GATE_GRADE = 0.5;
 /** Gates whose approach is worked out, the easiest first. */
 const DOORS_TRIED = 4;
 /** A side of the curtain a gatehouse stands on. */
@@ -167,7 +170,7 @@ interface Scratch {
 const ramp = (v: number, from: number, to: number) => Math.max(0, Math.min(1, (v - from) / (to - from)));
 
 /** How a ward's ground suits a castle (§5.1), its shape as `inside` tells it. */
-function rateWard(land: FortLand, cells: readonly number[], inside: (p: Point) => boolean, lowland: boolean) {
+export function rateWard(land: FortLand, cells: readonly number[], inside: (p: Point) => boolean, lowland: boolean) {
   const { z, n, half } = land,
     heights = cells.map(i => z[i]).sort((a, b) => a - b),
     middle = heights[heights.length >> 1],
@@ -389,11 +392,11 @@ const ringDistance = (p: Point, ring: readonly Point[]) => {
 const roadGradeOf = (grade: number) => (grade > FORT_WAY_GRADE ? grade : FORT_ROAD_GRADE - 0.01);
 
 /** How the ways reach the land: from the map's whole edge, or from near where an FMG burg's roads leave it. */
-function waysIn(land: FortLand, input: NaturalFortSiteInput, grade: number) {
+function waysIn(land: FortLand, input: NaturalFortSiteInput, grade: number, roadGrade = roadGradeOf(grade)) {
   const exits = input.exits ?? [];
   return {
     approachGrade: grade,
-    roadGrade: roadGradeOf(grade),
+    roadGrade,
     ...(input.crossings?.length ? { crossings: input.crossings } : {}),
     ...(exits.length ? { sources: exitSources(land, exits) } : {})
   };
@@ -409,11 +412,13 @@ export const exitSources = (land: FortLand, exits: readonly Point[]) =>
     });
 
 /** The gate and the way to it (§3, step 3; §5.2, 4): on the side the way comes up to, straight out of the curtain. */
-function findGate(
+export function findGate(
   land: FortLand,
   input: NaturalFortSiteInput,
   ring: Point[],
-  grade: number
+  grade: number,
+  /** A hill castle's wards: where its gate may open, and the floor inside it. */
+  wards?: { opens: (gate: Point) => boolean; levelAt: (gate: Point) => number }
 ): Pick<NaturalFortSite, "ring" | "gate" | "approach" | "road" | "crossings"> | undefined {
   const { n, step } = land,
     blocked = new Uint8Array(n * n),
@@ -427,7 +432,9 @@ function findGate(
       const p = pointOf(land, r * n + q);
       if (pointInPolygon(p, ring) || ringDistance(p, ring) < keep) blocked[r * n + q] = 1;
     }
-  const flood = floodWays(land, { ...waysIn(land, input, grade), blocked });
+  // A hill castle's steeper path climbs from a highway as easy as any.
+  const roadGrade = roadGradeOf(wards ? 0 : grade),
+    flood = floodWays(land, { ...waysIn(land, input, grade, roadGrade), blocked });
   const doors: { cost: number; gate: Point; foot: Point; cell: number }[] = [];
   for (let i = 0; i < ring.length; i++) {
     const a = ring[i],
@@ -440,12 +447,13 @@ function findGate(
       shifts = length > 44 ? [0, -length / 4, length / 4] : [0];
     for (const shift of shifts) {
       const gate: Point = [(a[0] + b[0]) / 2 + u[0] * shift, (a[1] + b[1]) / 2 + u[1] * shift],
-        level = input.heightAt(gate),
+        level = (wards?.levelAt ?? input.heightAt)(gate),
         across = Math.abs(
           input.heightAt([gate[0] + u[0] * 5, gate[1] + u[1] * 5]) -
             input.heightAt([gate[0] - u[0] * 5, gate[1] - u[1] * 5])
         );
-      for (const run of GATE_RUNS_METERS) {
+      if (wards && !wards.opens(gate)) continue;
+      for (const run of wards ? WARD_GATE_RUNS_METERS : GATE_RUNS_METERS) {
         const foot: Point = [gate[0] + out[0] * run, gate[1] + out[1] * run];
         if (Math.max(Math.abs(foot[0]), Math.abs(foot[1])) > land.half - 20) continue;
         // The run crosses the castle's own ground alone, not another arm of it.
@@ -455,7 +463,7 @@ function findGate(
             return k !== i && segmentsIntersect(gate, foot, p, q);
           }) ||
           ringDistance(foot, ring) < Math.min(run - 1, keep + 1) ||
-          !easyLine(land, input.heightAt, gate, foot, grade, { down: true })
+          !easyLine(land, input.heightAt, gate, foot, wards ? WARD_GATE_GRADE : grade, { down: true })
         )
           continue;
         let near: { cell: number; cost: number } | undefined;
@@ -488,12 +496,14 @@ function findGate(
     const { cells, foot } = traceWay(flood, door.cell + flood.cells),
       up = [door.foot, ...cells.slice(0, foot + 1).map(i => pointOf(land, i))],
       approach = unfoldedApproach([door.gate, ...easeWay(land, input.heightAt, up, grade, { blocked, down: true })]),
-      court = castleCourtEarthwork(ring, door.gate, Math.abs(polygonArea(ring)), input.heightAt).levelMeters;
+      court =
+        wards?.levelAt(door.gate) ??
+        castleCourtEarthwork(ring, door.gate, Math.abs(polygonArea(ring)), input.heightAt).levelMeters;
     if (!approach) continue;
     const { line, crossings } = highwayLine(land, input.heightAt, approach.at(-1)!, cells.slice(foot + 1), {
       crossings: input.crossings,
       blocked,
-      grade: roadGradeOf(grade)
+      grade: roadGrade
     });
     // An approach that ends where the map does leaves no highway to join.
     if (line.length < 2) continue;
@@ -515,8 +525,8 @@ function findGate(
     }
     // A road is drawn only where its height can be settled within the limits (§6.1).
     if (
-      grade <= FORT_WAY_GRADE &&
-      !(approachHolds(input.heightAt, approach, court) && highwayHolds(input.heightAt, line, crossings))
+      (wards || grade <= FORT_WAY_GRADE) &&
+      !(approachHolds(input.heightAt, approach, court, !!wards) && highwayHolds(input.heightAt, line, crossings))
     )
       continue;
     return { ring, gate: door.gate, approach, road: line, crossings };
@@ -579,7 +589,7 @@ function gateFronts(land: FortLand, heightAt: (p: Point) => number, ring: Point[
 }
 
 /** The land's cells inside a ring. */
-function cellsWithin(land: FortLand, ring: Point[]): number[] {
+export function cellsWithin(land: FortLand, ring: Point[]): number[] {
   const xs = ring.map(p => p[0]),
     ys = ring.map(p => p[1]),
     from = cellAt(land, [Math.min(...xs), Math.min(...ys)]),

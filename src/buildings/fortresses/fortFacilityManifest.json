@@ -5027,6 +5027,401 @@
       "seed": 1,
       "bytes": 2438644,
       "sha256": "3a6fed3d6a96f939788f5ebf883134d8f52e2bc4f248630ee0877ce2d5928518"
+    },
+    {
+      "id": "yama.gate",
+      "file": "yama.gate.glb",
+      "lods": [
+        {
+          "name": "lod0",
+          "triangles": 2064,
+          "meshes": {
+            "ishigaki": {
+              "node": "yama.gate.lod0.ishigaki",
+              "triangles": 800
+            },
+            "lime-plaster": {
+              "node": "yama.gate.lod0.lime-plaster",
+              "triangles": 16
+            },
+            "timber": {
+              "node": "yama.gate.lod0.timber",
+              "triangles": 1248
+            }
+          }
+        },
+        {
+          "name": "lod1",
+          "triangles": 508,
+          "meshes": {
+            "ishigaki": {
+              "node": "yama.gate.lod1.ishigaki",
+              "triangles": 12
+            },
+            "lime-plaster": {
+              "node": "yama.gate.lod1.lime-plaster",
+              "triangles": 16
+            },
+            "timber": {
+              "node": "yama.gate.lod1.timber",
+              "triangles": 480
+            }
+          }
+        },
+        {
+          "name": "lod2",
+          "triangles": 124,
+          "meshes": {
+            "ishigaki": {
+              "node": "yama.gate.lod2.ishigaki",
+              "triangles": 12
+            },
+            "lime-plaster": {
+              "node": "yama.gate.lod2.lime-plaster",
+              "triangles": 16
+            },
+            "timber": {
+              "node": "yama.gate.lod2.timber",
+              "triangles": 96
+            }
+          }
+        }
+      ],
+      "bounds": {
+        "min": [
+          -2.95,
+          -3,
+          -2.1
+        ],
+        "max": [
+          2.95,
+          4.19,
+          1.175
+        ]
+      },
+      "blender": "5.3.1",
+      "seed": 1,
+      "bytes": 124388,
+      "sha256": "964b68fe5f42dae3ae503c1b44177df81ffc3baff3608d58e9040a0b16655490"
+    },
+    {
+      "id": "yama.kura",
+      "file": "yama.kura.glb",
+      "size": [
+        7,
+        4.8,
+        4.5
+      ],
+      "lods": [
+        {
+          "name": "lod0",
+          "triangles": 3788,
+          "meshes": {
+            "ishigaki": {
+              "node": "yama.kura.lod0.ishigaki",
+              "triangles": 1524
+            },
+            "lime-plaster": {
+              "node": "yama.kura.lod0.lime-plaster",
+              "triangles": 44
+            },
+            "timber": {
+              "node": "yama.kura.lod0.timber",
+              "triangles": 2220
+            }
+          }
+        },
+        {
+          "name": "lod1",
+          "triangles": 824,
+          "meshes": {
+            "ishigaki": {
+              "node": "yama.kura.lod1.ishigaki",
+              "triangles": 20
+            },
+            "lime-plaster": {
+              "node": "yama.kura.lod1.lime-plaster",
+              "triangles": 28
+            },
+            "timber": {
+              "node": "yama.kura.lod1.timber",
+              "triangles": 776
+            }
+          }
+        },
+        {
+          "name": "lod2",
+          "triangles": 208,
+          "meshes": {
+            "ishigaki": {
+              "node": "yama.kura.lod2.ishigaki",
+              "triangles": 12
+            },
+            "lime-plaster": {
+              "node": "yama.kura.lod2.lime-plaster",
+              "triangles": 28
+            },
+            "timber": {
+              "node": "yama.kura.lod2.timber",
+              "triangles": 168
+            }
+          }
+        }
+      ],
+      "bounds": {
+        "min": [
+          -3.3,
+          -2,
+          -2.271
+        ],
+        "max": [
+          3.3,
+          4.69,
+          2.584
+        ]
+      },
+      "blender": "5.3.1",
+      "seed": 1,
+      "bytes": 216092,
+      "sha256": "78076eb569ed82e27de7a518b610ab35f31e64adde0f4b1515cd78bd32a47c4e"
+    },
+    {
+      "id": "yama.nagaya",
+      "file": "yama.nagaya.glb",
+      "size": [
+        14,
+        5,
+        7
+      ],
+      "lods": [
+        {
+          "name": "lod0",
+          "triangles": 6764,
+          "meshes": {
+            "ishigaki": {
+              "node": "yama.nagaya.lod0.ishigaki",
+              "triangles": 2924
+            },
+            "lime-plaster": {
+              "node": "yama.nagaya.lod0.lime-plaster",
+              "triangles": 96
+            },
+            "timber": {
+              "node": "yama.nagaya.lod0.timber",
+              "triangles": 3744
+            }
+          }
+        },
+        {
+          "name": "lod1",
+          "triangles": 1036,
+          "meshes": {
+            "ishigaki": {
+              "node": "yama.nagaya.lod1.ishigaki",
+              "triangles": 44
+            },
+            "lime-plaster": {
+              "node": "yama.nagaya.lod1.lime-plaster",
+              "triangles": 44
+            },
+            "timber": {
+              "node": "yama.nagaya.lod1.timber",
+              "triangles": 948
+            }
+          }
+        },
+        {
+          "name": "lod2",
+          "triangles": 292,
+          "meshes": {
+            "ishigaki": {
+              "node": "yama.nagaya.lod2.ishigaki",
+              "triangles": 12
+            },
+            "lime-plaster": {
+              "node": "yama.nagaya.lod2.lime-plaster",
+              "triangles": 28
+            },
+            "timber": {
+              "node": "yama.nagaya.lod2.timber",
+              "triangles": 252
+            }
+          }
+        }
+      ],
+      "bounds": {
+        "min": [
+          -6.953,
+          -2,
+          -3.493
+        ],
+        "max": [
+          6.953,
+          4.89,
+          3.493
+        ]
+      },
+      "blender": "5.3.1",
+      "seed": 1,
+      "bytes": 353464,
+      "sha256": "bfba41352c23e831e6740cfec74c1c7cae2949a6369f9c26c1286f391f7045a9"
+    },
+    {
+      "id": "yama.seiro-yagura",
+      "file": "yama.seiro-yagura.glb",
+      "lods": [
+        {
+          "name": "lod0",
+          "triangles": 2804,
+          "meshes": {
+            "ishigaki": {
+              "node": "yama.seiro-yagura.lod0.ishigaki",
+              "triangles": 728
+            },
+            "lime-plaster": {
+              "node": "yama.seiro-yagura.lod0.lime-plaster",
+              "triangles": 16
+            },
+            "timber": {
+              "node": "yama.seiro-yagura.lod0.timber",
+              "triangles": 2060
+            }
+          }
+        },
+        {
+          "name": "lod1",
+          "triangles": 888,
+          "meshes": {
+            "ishigaki": {
+              "node": "yama.seiro-yagura.lod1.ishigaki",
+              "triangles": 104
+            },
+            "lime-plaster": {
+              "node": "yama.seiro-yagura.lod1.lime-plaster",
+              "triangles": 16
+            },
+            "timber": {
+              "node": "yama.seiro-yagura.lod1.timber",
+              "triangles": 768
+            }
+          }
+        },
+        {
+          "name": "lod2",
+          "triangles": 360,
+          "meshes": {
+            "ishigaki": {
+              "node": "yama.seiro-yagura.lod2.ishigaki",
+              "triangles": 104
+            },
+            "lime-plaster": {
+              "node": "yama.seiro-yagura.lod2.lime-plaster",
+              "triangles": 16
+            },
+            "timber": {
+              "node": "yama.seiro-yagura.lod2.timber",
+              "triangles": 240
+            }
+          }
+        }
+      ],
+      "bounds": {
+        "min": [
+          -2.355,
+          -1.514,
+          -2.389
+        ],
+        "max": [
+          2.4,
+          9.84,
+          2.389
+        ]
+      },
+      "blender": "5.3.1",
+      "seed": 1,
+      "bytes": 179352,
+      "sha256": "b323487921959adb15bd0c271bfd17dd222c2d353872436260a34c9efa070a2e"
+    },
+    {
+      "id": "yama.shuden",
+      "file": "yama.shuden.glb",
+      "size": [
+        18,
+        7.4,
+        10
+      ],
+      "lods": [
+        {
+          "name": "lod0",
+          "triangles": 8532,
+          "meshes": {
+            "ishigaki": {
+              "node": "yama.shuden.lod0.ishigaki",
+              "triangles": 3604
+            },
+            "lime-plaster": {
+              "node": "yama.shuden.lod0.lime-plaster",
+              "triangles": 232
+            },
+            "timber": {
+              "node": "yama.shuden.lod0.timber",
+              "triangles": 4696
+            }
+          }
+        },
+        {
+          "name": "lod1",
+          "triangles": 1384,
+          "meshes": {
+            "ishigaki": {
+              "node": "yama.shuden.lod1.ishigaki",
+              "triangles": 56
+            },
+            "lime-plaster": {
+              "node": "yama.shuden.lod1.lime-plaster",
+              "triangles": 120
+            },
+            "timber": {
+              "node": "yama.shuden.lod1.timber",
+              "triangles": 1208
+            }
+          }
+        },
+        {
+          "name": "lod2",
+          "triangles": 364,
+          "meshes": {
+            "ishigaki": {
+              "node": "yama.shuden.lod2.ishigaki",
+              "triangles": 12
+            },
+            "lime-plaster": {
+              "node": "yama.shuden.lod2.lime-plaster",
+              "triangles": 88
+            },
+            "timber": {
+              "node": "yama.shuden.lod2.timber",
+              "triangles": 264
+            }
+          }
+        }
+      ],
+      "bounds": {
+        "min": [
+          -8.69,
+          -2,
+          -4.713
+        ],
+        "max": [
+          8.69,
+          7.14,
+          5.043
+        ]
+      },
+      "blender": "5.3.1",
+      "seed": 1,
+      "bytes": 439788,
+      "sha256": "04917384cbb551ce2ed6a5e7d907ad1b4f6bb54104950d6897500765c8084085"
     }
   ]
 }

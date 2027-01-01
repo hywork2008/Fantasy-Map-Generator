@@ -3,6 +3,7 @@ import type { FortGateWorks } from "@/city-editor/generators/vector/generation/c
 import { CASTLE_FEATURE_ID } from "@/city-editor/generators/vector/generation/castleIds";
 import type { CastleGateCourt } from "@/city-editor/generators/vector/generation/castleMasugata";
 import type { CastleOutpostWorks } from "@/city-editor/generators/vector/generation/castleOutpostWorks";
+import type { HillCastleLayout } from "@/city-editor/generators/vector/generation/hillCastleWorks";
 import { regionBoolean } from "@/city-editor/generators/vector/geometry/regions";
 import type { Point } from "@/city-editor/types/primitives";
 import type { VectorPolygon } from "@/city-editor/types/vector/generation";
@@ -255,6 +256,92 @@ export function castleOutpostSurfaces(
   }
   return out;
 }
+
+const FENCES = { wall: "#8f8674", boards: "#7a6248", stone: RAMPART };
+const SCARP = "#8d8663";
+
+/**
+ * A Japanese hill castle in the plan view (docs/plan/ce-meshless-japanese-hill-castles.md §5.4): each ward's floor over
+ * its scarp, its fences, the gates' roofs, the steps and bridges between the wards and the ditches across the ridge.
+ */
+export function hillCastleSurfaces(
+  hill: HillCastleLayout,
+  ditches: readonly { line: readonly Point[]; widthMeters: number }[]
+): { under: VectorRenderSurface[]; over: VectorRenderSurface[] } {
+  const id = `${CASTLE_FEATURE_ID}:hill`,
+    under: VectorRenderSurface[] = [],
+    over: VectorRenderSurface[] = [],
+    band = (line: readonly Point[], half: number) =>
+      regionBoolean(
+        line.slice(1).flatMap((b, i) => {
+          const a = line[i];
+          return Math.hypot(b[0] - a[0], b[1] - a[1]) < 1e-6
+            ? []
+            : [{ outer: strip(a, b, half, half * 0.5), holes: [] }];
+        }),
+        [],
+        "union"
+      );
+  for (const [i, ditch] of ditches.entries()) {
+    under.push(surface(`${id}:ditch:${i}`, band(ditch.line, ditch.widthMeters / 2), DITCH_BANK, 0, "hill-ditch"));
+    under.push(
+      surface(`${id}:ditch:${i}:floor`, band(ditch.line, ditch.widthMeters / 6), DITCH_FLOOR, 0.05, "hill-ditch")
+    );
+  }
+  const wards = [...hill.wards].sort((a, b) => a.tier.levelMeters - b.tier.levelMeters);
+  for (const { tier } of wards) {
+    const closed = [...tier.outline, tier.outline[0]];
+    under.push(
+      surface(`${id}:scarp:${tier.n}`, band(closed, HILL_SCARP_METERS), hill.stone ? RAMPART : SCARP, 0, "hill-scarp")
+    );
+  }
+  for (const { tier } of wards)
+    under.push(surface(`${id}:ward:${tier.n}`, [{ outer: tier.outline, holes: [] }], COURT, 0, "hill-ward"));
+  for (const [i, path] of hill.paths.entries())
+    over.push(
+      surface(
+        `${id}:path:${i}`,
+        [{ outer: strip(path.from, path.to, 1.2, 0.6), holes: [] }],
+        path.bridged ? TIMBER : "#b7a57d",
+        0.5,
+        "hill-path"
+      )
+    );
+  for (const { tier, fences } of hill.wards)
+    for (const [i, line] of fences.entries())
+      over.push(
+        surface(
+          `${id}:fence:${tier.n}:${i}`,
+          band(line, hill.stone ? 0.8 : 0.45),
+          hill.stone ? FENCES.stone : tier.n === 0 ? FENCES.wall : FENCES.boards,
+          2,
+          "hill-fence"
+        )
+      );
+  for (const [i, { at, front, outer }] of hill.gates.entries()) {
+    const [along, across] =
+        outer && hill.stone ? COURT_GATE_ROOFS.yagura : COURT_GATE_ROOFS[outer ? "koraimon" : "side"],
+      half: Point = [(-front[1] * along) / 2, (front[0] * along) / 2];
+    over.push(
+      surface(
+        `${id}:gate:${i}`,
+        [
+          {
+            outer: strip([at[0] - half[0], at[1] - half[1]], [at[0] + half[0], at[1] + half[1]], across / 2),
+            holes: []
+          }
+        ],
+        hill.stone ? TILES : TIMBER,
+        4,
+        "gate-work"
+      )
+    );
+  }
+  return { under, over };
+}
+const HILL_SCARP_METERS = 3.4;
+const DITCH_BANK = "#8f8a68",
+  DITCH_FLOOR = "#5f5a44";
 
 /** Whether `ring` is one of `outlines`, vertex for vertex (a style outwork saved among the castle's pieces). */
 export function isLegacyOutworkPiece(ring: readonly Point[], outlines: readonly Point[][]): boolean {

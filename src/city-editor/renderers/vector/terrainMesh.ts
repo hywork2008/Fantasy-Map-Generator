@@ -1,4 +1,7 @@
+import { pointInPolygon } from "@/city-editor/generators/geom";
 import { type ContourLine, fieldContours } from "@/city-editor/generators/terrainField/contours";
+import { CASTLE_FEATURE_ID } from "@/city-editor/generators/vector/generation/castleIds";
+import { pointSegmentDistance } from "@/city-editor/generators/vector/geometry/sampling";
 import { scarpFaceAt, type VectorScarp } from "@/city-editor/generators/vector/terrain/scarp";
 import type { Point } from "@/city-editor/types/primitives";
 import type { VectorCityDocument } from "@/city-editor/types/vector/document";
@@ -23,6 +26,9 @@ function niceTerrainContourInterval(spanMeters: number): number {
 
 /** An earth scarp face's colour in 3D: bare cut earth, darker than the ground it was cut from (§8.1). */
 const SCARP_EARTH_COLOR = [0.72, 0.62, 0.47];
+
+/** A hill castle's trodden floors, and its scarps and ditches: cut soil that weathers darker. */
+const HILL_COLORS = { floor: [0.77, 0.7, 0.56], scarp: [0.63, 0.55, 0.41] };
 
 /** The ground of a town on relief as a mesh, with its contour lines and the hachures of its cliffs; empty on level ground. */
 export function vectorTerrainMesh({
@@ -85,7 +91,31 @@ export function vectorTerrainMesh({
         }
         return undefined;
       },
+      // A hill castle's scarps and ditches, which are cut in the mountain's soil and not its rock.
+      hillWorks: { line: Point[]; reach: number; floor?: Point[] }[] =
+        doc.generation?.settings.castle?.footing === "ridge"
+          ? (doc.environment?.relief?.earthworks ?? []).flatMap(w =>
+              w.ownerId !== CASTLE_FEATURE_ID
+                ? []
+                : w.kind === "platform"
+                  ? [{ line: [...w.outline, w.outline[0]], reach: w.runMeters, floor: w.outline }]
+                  : w.kind === "ditch"
+                    ? [{ line: w.line, reach: w.widthMeters / 2 }]
+                    : []
+            )
+          : [],
+      // Its floors over the scarps that fall to them.
+      hillCut = (p: Point): keyof typeof HILL_COLORS | undefined =>
+        hillWorks.some(w => w.floor && pointInPolygon(p, w.floor))
+          ? "floor"
+          : hillWorks.some(({ line, reach }) =>
+                line.some((b, i) => i > 0 && pointSegmentDistance(p, line[i - 1], b) < reach + 1)
+              )
+            ? "scarp"
+            : undefined,
       groundColor = (p: Point, ground: number, slope: number) => {
+        const cut = hillWorks.length ? hillCut(p) : undefined;
+        if (cut) return HILL_COLORS[cut];
         const face = scarps.length ? scarpFace(p, ground) : undefined;
         if (face === "earth") return SCARP_EARTH_COLOR;
         return earthOrRock(face ? Math.max(slope, 1.2) : slope);
@@ -181,6 +211,20 @@ export function vectorTerrainMesh({
             cy = Math.floor((p[1] - originY) / step);
           for (let y = Math.max(0, cy - cells); y <= Math.min(count - 1, cy + cells); y++)
             for (let x = Math.max(0, cx - cells); x <= Math.min(count - 1, cx + cells); x++) mark[y * count + x] = 1;
+        }
+      }
+      // A hill castle's floors end in scarps, and its ditches are cut, within a cell or two.
+      for (const { line, reach } of hillWorks) {
+        const cells = Math.ceil(reach / step);
+        for (let i = 1; i < line.length; i++) {
+          const [a, b] = [line[i - 1], line[i]],
+            n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / step));
+          for (let k = 0; k <= n; k++) {
+            const cx = Math.floor((a[0] + ((b[0] - a[0]) * k) / n - originX) / step),
+              cy = Math.floor((a[1] + ((b[1] - a[1]) * k) / n - originY) / step);
+            for (let y = Math.max(0, cy - cells); y <= Math.min(count - 1, cy + cells); y++)
+              for (let x = Math.max(0, cx - cells); x <= Math.min(count - 1, cx + cells); x++) mark[y * count + x] = 1;
+          }
         }
       }
       for (let y = 0; y < count; y++)

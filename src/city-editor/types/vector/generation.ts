@@ -92,8 +92,9 @@ export interface VectorGenerationSettings {
     /** Gate approach pattern for forts and terrain-castles (Phase F3). Absent is `auto`. */
     approachMode?: import("@/city-editor/types/castle").FortApproachMode;
     /** The castle stands on the ground as it lies, each part on a footing of its own, only its court levelled
-     * (docs/plan/ce-meshless-natural-fort-terrain.md §5.2). Absent: on a floor or tiers. */
-    footing?: "ground";
+     * (docs/plan/ce-meshless-natural-fort-terrain.md §5.2). `ridge`: a Japanese hill castle, its wards levelled along
+     * a ridge (docs/plan/ce-meshless-japanese-hill-castles.md). Absent: on a floor or tiers. */
+    footing?: "ground" | "ridge";
     /** Effective gate approach written back when measurement-based fallback overrides the initial mode (Phase T4). */
     resolvedApproach?: import("@/city-editor/types/castle").ResolvedFortApproachMode | "none";
     /** A fort's garrison, housed in the castle: `auto` sizes the castle for it (castle overhaul §6). */

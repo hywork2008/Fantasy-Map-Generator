@@ -40,6 +40,12 @@ export interface KitWall {
    * merlons are left out over `widthMeters` centred on `at`, so the two walks run into each other.
    */
   walkOpenings?: readonly KitWalkOpening[];
+  /** The side it faces away from, where that is not the castle's own middle (a hill castle's wards). */
+  inside?: KitPoint;
+  /** A Japanese castle's low earth bank in place of its dry-stone rampart. */
+  bank?: boolean;
+  /** A board fence along its head in place of a plastered wall. */
+  boards?: boolean;
 }
 export interface KitWalkOpening {
   at: KitPoint;
@@ -55,6 +61,8 @@ export interface KitTower {
   baseMeters?: number;
   /** Foundation skirt depth extending downward below `y = 0` so towers never float on slopes (Phase F3). */
   skirtMeters?: number;
+  /** The Blender-built part that draws it whole where parts can load. */
+  modelPart?: string;
 }
 export interface KitBastion {
   /** Tip, right shoulder, right flank, left flank, left shoulder (`createBastionPolygon`); the gorge closes the flanks. */
@@ -103,6 +111,8 @@ export interface KitGate {
   front?: KitPoint;
   /** A Japanese castle's light outer gate, with no turret over it. */
   light?: boolean;
+  /** The Blender-built part that draws a light gate, in place of the tiled one. */
+  modelPart?: string;
 }
 /** The walled court inside a Japanese castle's gate: its walls, and its gates with the castle's own first. */
 export interface KitGateCourt {

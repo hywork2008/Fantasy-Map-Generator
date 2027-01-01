@@ -26,9 +26,10 @@ from part_export import bounds, write_part  # noqa: E402
 from shiro import SHIRO_BUILDINGS, SHIRO_WORKS  # noqa: E402
 from show_castles import SHOW_CASTLES  # noqa: E402
 from works import WORKS as CASTLE_WORKS  # noqa: E402
+from yama import YAMA_BUILDINGS, YAMA_WORKS  # noqa: E402
 
-BUILDINGS = {**WARD_BUILDINGS, **CASTLE_BUILDINGS, **SHIRO_BUILDINGS}
-WORKS = {**CASTLE_WORKS, **SHIRO_WORKS}
+BUILDINGS = {**WARD_BUILDINGS, **CASTLE_BUILDINGS, **SHIRO_BUILDINGS, **YAMA_BUILDINGS}
+WORKS = {**CASTLE_WORKS, **SHIRO_WORKS, **YAMA_WORKS}
 SHARED = ("masonry", "high-medieval-rubble", "timber")
 MATERIALS = (*SHARED, *surfaces.SURFACES)
 SEED = 1

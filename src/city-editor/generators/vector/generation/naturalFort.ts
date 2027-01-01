@@ -11,12 +11,15 @@ import type { VectorGeneration, VectorGenerationSettings } from "@/city-editor/t
 import { raiseVectorCastle } from "./castle";
 import { CASTLE_FEATURE_ID, CASTLE_SITE_ID } from "./castleIds";
 import { laidCastleSiteTerrain, precinctAroundCurtain } from "./castleLandform";
-import { castleSizeArea, vectorCastleProfile } from "./castleProfile";
+import { CASTLE_CURTAIN_INSET_METERS, castleSizeArea, vectorCastleProfile } from "./castleProfile";
 import { compatibleFortApproachMode, resolveFortApproachMode } from "./fortApproach";
 import { fortTargetCurtainArea } from "./fortCurtain";
 import { readFortLand } from "./fortLand";
 import { bridgeRoad, layFortRoads, riverCrossings, unfolded } from "./fortRoads";
 import { generationFingerprint } from "./generationFingerprint";
+import { hillCastleEarthworks, hillCastlePrecinct } from "./hillCastlePlan";
+import { findHillCastleSite, type HillCastleSite } from "./hillCastleSite";
+import { hillCastleInStone } from "./hillCastleWorks";
 import { findNaturalFortSite, type NaturalFortSite } from "./naturalFortSite";
 import type { PlannedSiteBridge } from "./syntheticCrossings";
 
@@ -76,6 +79,45 @@ export function siteNaturalFort(
   );
 }
 
+export const isJapaneseCastle = (doc: VectorCityDocument, settings: VectorGenerationSettings) =>
+  vectorCastleProfile(doc, settings, false).profile.style === "japanese-shiro";
+
+/** The floor a hill castle wants on its wards: for its garrison, or by the size asked for (§3: 2,200 to 15,600 m²). */
+const HILL_FLOOR_M2 = { small: 2600, standard: 5200, large: 9500 } as const;
+const HILL_FLOOR_PER_HEAD_M2 = 14;
+
+/**
+ * A ridge for a Japanese hill castle (docs/plan/ce-meshless-japanese-hill-castles.md §4), where the
+ * land has a height for one; undefined where not.
+ */
+export function siteHillCastle(
+  doc: VectorCityDocument,
+  settings: VectorGenerationSettings,
+  exits?: readonly FortExit[]
+): HillCastleSite | undefined {
+  const castle = settings.castle!,
+    terrain = vectorTerrain(doc),
+    areaM2 =
+      castle.size !== "auto"
+        ? HILL_FLOOR_M2[castle.size]
+        : Math.max(
+            HILL_FLOOR_M2.small,
+            Math.min(HILL_FLOOR_M2.large, 1800 + HILL_FLOOR_PER_HEAD_M2 * (castle.garrison ?? 100))
+          );
+  return findHillCastleSite(
+    {
+      heightAt: terrain.heightAt,
+      wetAt: p => terrain.waterAt(p) !== null,
+      waterPolygons: allVectorWater(doc),
+      extentMeters: doc.frame.extentMeters,
+      areaM2,
+      precinctMeters: CASTLE_CURTAIN_INSET_METERS,
+      ...(exits?.length ? { exits: exits.map(e => e.point), crossings: riverCrossings(doc) } : {})
+    },
+    { seed: settings.seed, areaM2, stone: hillCastleInStone(doc.context.historicalPeriod) }
+  );
+}
+
 /**
  * The castle built on `site`, with its road and the record of its generation; undefined where it cannot be built.
  * `fallback` says why the site is not one the land was asked for.
@@ -83,14 +125,24 @@ export function siteNaturalFort(
 export function buildNaturalFort(
   input: VectorCityDocument,
   settings: VectorGenerationSettings,
-  site: NaturalFortSite,
+  site: NaturalFortSite | HillCastleSite,
   options: { lowland: boolean; population: number; fallback?: string; exits?: readonly FortExit[] }
 ): VectorCityDocument | undefined {
   let doc = structuredClone(input);
-  const grounded = groundedSettings(settings, options.lowland),
+  const hill = "hill" in site ? site.hill : undefined,
+    onGround = groundedSettings(settings, options.lowland),
+    grounded: VectorGenerationSettings = hill
+      ? { ...onGround, castle: { ...onGround.castle!, footing: "ridge" } }
+      : onGround,
     castle = grounded.castle!,
-    { precinct } = precinctAroundCurtain(doc, grounded, site.ring);
+    precinct = hill
+      ? hillCastlePrecinct(site.ring, CASTLE_CURTAIN_INSET_METERS)
+      : precinctAroundCurtain(doc, grounded, site.ring).precinct;
   if (!precinct) return undefined;
+  if (hill)
+    doc.environment!.relief!.earthworks.push(
+      ...hillCastleEarthworks(hill, vectorTerrain(doc).heightAt, hillCastleInStone(doc.context.historicalPeriod))
+    );
   const diagnostics: VectorGeneration["diagnostics"] = [],
     before = new Set(Object.keys(doc.paths)),
     terrainNow = vectorTerrain(doc),
@@ -116,7 +168,8 @@ export function buildNaturalFort(
       severity: "warning",
       reason: options.fallback
     });
-  if (settings.castle!.moat && !castle.moat)
+  // A hill castle's ditches are dry by nature.
+  if (settings.castle!.moat && !castle.moat && !hill)
     diagnostics.push({ code: "castle-moat-on-slope", entityId: CASTLE_FEATURE_ID, severity: "warning" });
   const road = unfolded(firstId, site.road, settings.roadWidthMeters);
   if (!road) return undefined;
@@ -139,7 +192,8 @@ export function buildNaturalFort(
       hasMoat,
       seed: settings.seed
     }),
-    mode = drawn && compatibleFortApproachMode(terrain, drawn, hasMoat);
+    // A hill castle's defence before its gate is the climb itself: no works unless asked for.
+    mode = drawn && (asked || !hill) ? compatibleFortApproachMode(terrain, drawn, hasMoat) : undefined;
   let laid: VectorGenerationSettings = { ...grounded, castle: { ...castle, resolvedApproach: mode ?? "none" } };
   doc = raiseVectorCastle(
     doc,

@@ -48,7 +48,14 @@ import type {
 import { CASTLE_FEATURE_ID } from "./castleIds";
 import { vectorTreesGrow } from "./forest";
 import { vectorInputFromDescriptor } from "./input";
-import { buildNaturalFort, type FortExit, recordWithoutCastle, siteNaturalFort } from "./naturalFort";
+import {
+  buildNaturalFort,
+  type FortExit,
+  isJapaneseCastle,
+  recordWithoutCastle,
+  siteHillCastle,
+  siteNaturalFort
+} from "./naturalFort";
 import { type NaturalFortSite, suitsFort } from "./naturalFortSite";
 import type { VectorGenerationResult } from "./pipeline";
 
@@ -624,12 +631,23 @@ function fortOnGround(
   first: TerrainGround,
   fort: FortGroundChoice,
   castle: VectorGenerationSettings,
-  redraw: (k: number) => TerrainGround | undefined
+  redraw: (k: number) => TerrainGround | undefined,
+  /** Another land for a hill castle, which is not lowered to a hill: height is what it is built for. */
+  redrawRidge: (k: number) => TerrainGround | undefined
 ): TerrainGround {
   const lowland = first.plan ? fort.landform === "lowland-moated" : isFlatLand(first.grid),
     options = { lowland, population: fort.population ?? 0, exits: first.exits };
   /** A castle in a hollow is the last choice. */
   const worth = (site: NaturalFortSite) => site.score + Math.min(0, site.measures.rank - 0.55);
+  // A Japanese castle on a height is a hill castle along its ridge, on the first of the lands that has one for it.
+  if (!lowland && first.plan?.reliefClass !== "hill" && isJapaneseCastle(first.doc, castle))
+    for (let k = 0; k < FORT_LAND_DRAWS; k++) {
+      const ground = k ? redrawRidge(k) : first;
+      if (!ground) break;
+      const site = siteHillCastle(ground.doc, castle, ground.exits),
+        doc = site && buildNaturalFort(ground.doc, castle, site, options);
+      if (doc) return { ...ground, doc };
+    }
   let best: { ground: TerrainGround; site: NaturalFortSite } | undefined;
   for (let k = 0; k < FORT_LAND_DRAWS; k++) {
     const ground = k ? redraw(k) : first;
@@ -696,16 +714,26 @@ export function generateVectorTerrain(
   const archetypeChoice = settings.terrainGeneration?.archetype ?? "auto";
   const isFmgAuto = Boolean(settings.descriptor) && archetypeChoice === "auto";
 
-  const lay = (landSeed: string, lowered = 0) =>
-    layTerrainGround(settings, landSeed, extentMeters, reliefScale, isFmgAuto, lowered);
+  const lay = (landSeed: string, lowered = 0) => {
+    const laid = layTerrainGround(settings, landSeed, extentMeters, reliefScale, isFmgAuto, lowered),
+      requested = source?.context.requestedSettings;
+    // A castle takes its style from the region of the plots asked for: its site is looked for in that style.
+    if (requested) laid.doc.context.requestedSettings = structuredClone(requested);
+    return laid;
+  };
   const land = lay(settings.seed);
   let { doc, grid, plan } = land;
   timed("terrain/heightmap-and-hydrology");
   const fort = settings.fort;
   if (fort?.castle) {
-    const built = fortOnGround(land, fort, fort.castle, k =>
-      isFmgAuto ? undefined : lay(`${settings.seed}:land:${k}`, FORT_LAND_LOWERED[k])
-    );
+    const mountain = resolveFortReliefClass(settings.seed, fort.landform, fort.reliefClass) === "mountain",
+      built = fortOnGround(
+        land,
+        fort,
+        fort.castle,
+        k => (isFmgAuto ? undefined : lay(`${settings.seed}:land:${k}`, FORT_LAND_LOWERED[k])),
+        k => (isFmgAuto ? undefined : lay(`${settings.seed}:ridge:${k}`, mountain && k >= FORT_LAND_DRAWS / 2 ? 1 : 0))
+      );
     ({ doc, grid, plan } = built);
     // The land is laid again from the same choices, by a recipe or a new skeleton: the site keeps the descriptor.
     const { descriptor: _descriptor, fort: _fort, ...choices } = settings,

@@ -1169,6 +1169,1100 @@
           "dtm.asc": "41a26cfc7691a9df988f17bcc980b5a9a32082b006d71ce7df24e19730c99489"
         }
       }
+    },
+    {
+      "id": "odani",
+      "name": "Odani Castle",
+      "wikidata": "Q2436937",
+      "archetype": "ridge-crest",
+      "center": [
+        35.4592,
+        136.277
+      ],
+      "frameMeters": 1200,
+      "spacingMeters": 2,
+      "source": "gsi-dem1a",
+      "spine": [
+        [
+          -109,
+          -141
+        ],
+        [
+          -69,
+          -84
+        ],
+        [
+          -19,
+          -41
+        ],
+        [
+          47,
+          37
+        ],
+        [
+          79,
+          69
+        ],
+        [
+          97,
+          150
+        ],
+        [
+          131,
+          253
+        ],
+        [
+          150,
+          384
+        ],
+        [
+          155,
+          430
+        ]
+      ],
+      "baked": {
+        "date": "2027-01-01",
+        "crs": "JGD2011 / UTM zone of the castle's longitude (52 to 54)",
+        "frameCenter": [
+          615876.8,
+          3924717.7
+        ],
+        "lattice": "601×601",
+        "elevationMeters": [
+          100.2,
+          452.3
+        ],
+        "filledShare": {
+          "dtm": 0
+        },
+        "documentBytes": 2096413,
+        "documentSha256": "1ecd80975c382665d6757b91c94d1cf6e91278eb3509a7a7c7a2395d9cf524c9",
+        "sourceSha256": {
+          "17-115150-51710.png": "8f7659f123d8f902e0cb67da65a9eac3b7ef6110c17301871d027e16a9b7f384",
+          "17-115150-51711.png": "365d08ed14eb462b9b9e15880b14e15d80a7524fdb76e5648b2c61ccad4f222b",
+          "17-115150-51712.png": "0eef99d9467daabc1bce762c0717d0196fc572eb1b1e095235b7879b2826f93a",
+          "17-115150-51713.png": "e8222d3e0b01403690008a948a7e1ec306c06718cadaab6801bf37f0cf3822de",
+          "17-115150-51714.png": "6b32ad6e148c80304defddcf3b223544536b5a79848ff881367b565a6779a8f3",
+          "17-115150-51715.png": "59da0b8d15f66e9e22fb6e51b08fdf3a9e3ea5701bf2fb37f11eb2f8666169e7",
+          "17-115151-51710.png": "32e13e4e6a807d1ee8076124b4707551951c8ff0fc21f608b589cef1c98a4319",
+          "17-115151-51711.png": "b9d3e67e2af3e0dcabb44c054802630dafaf97e3b67d98d571670e0809ad3b17",
+          "17-115151-51712.png": "a3f74749c1ef30509a7cca426699f259c1506608abf9e480ed66e8e937519f50",
+          "17-115151-51713.png": "dbdfefc0d8cce7d307471f16b18dcd3bec9b012cc7d21d9e4e0388d0ff98157f",
+          "17-115151-51714.png": "c4e05175e4ae56940107867e27e69926a6873e960b13429f38c705a258eb8989",
+          "17-115151-51715.png": "85338baeea2a71e67f05cc627ca44a96b03daf6f7a83a871aed060da4d93667b",
+          "17-115152-51710.png": "edbd5a8c6c50516694f5c4ced1e5cfcd181ae0a62f747b5f1fc5d41a4381d26d",
+          "17-115152-51711.png": "d2d2132dd9cc14a68bc0d237cd380e0ce989b235545ad9a9419ea6698151a626",
+          "17-115152-51712.png": "79f25e0a2abc09653f628a3954baa63dccd32e518a75ddfe0359842da8305a09",
+          "17-115152-51713.png": "28632b98d1d7c7b42fcde5e880fd9094ae0177230c2a2868130d3f023d1b1b44",
+          "17-115152-51714.png": "8b78c14190c111f310a1d36bd8d827df4385f8a556d36d6ec306778ee9231119",
+          "17-115152-51715.png": "a27ae0fc93feddb187df6e7c20fd44704f228a90d1d2a4653abecc5c2bc95685",
+          "17-115153-51710.png": "b86bc9f7c43910f4f62949d14c94e5fc8ae234832a0b5e61d4db18b6b570ff69",
+          "17-115153-51711.png": "d4b81c8c5be3b6eaff7b9cfc8d5c61b76d6b32884c86574fd6c10ab53391a39f",
+          "17-115153-51712.png": "59dca0c6ea54f69333174c2b25b0175cbfdc358bf52da418ac85b539c755d8bd",
+          "17-115153-51713.png": "0cdea19b2c4566c5a9d679827cddebfadcbdbaf78deec45e3b4b9252a2f0cc3e",
+          "17-115153-51714.png": "c34d8eac6fb678c95b6677557ef96f3c3f29f97d6fb158f9df03775907b9ec07",
+          "17-115153-51715.png": "8f3493a2dfdf649154cd842b5bed225657e2ec2a3326e13f17ffec93f5cf93c0",
+          "17-115154-51710.png": "8723ed80b77c3376c52f983068042490c4c044286b46945d066add87c8b74ac0",
+          "17-115154-51711.png": "53859e3c14cbc4b1077cbc52629a5a6e748d6852697884d48ea324533fa9ae70",
+          "17-115154-51712.png": "8d8bbfe775df4c297f3ff3fb251c4ea66bc74cacf0b5cc1e95cf58302c0fd07b",
+          "17-115154-51713.png": "3c950d7b421694afaa73beb24342d50c7835f306607738daf4314f56aad9c619",
+          "17-115154-51714.png": "319062f61af94bc6ffafd36f053c0f942fbae02a1cd920e3417e247a9de622ec",
+          "17-115154-51715.png": "a7e2ec5e02c51425ccdbdd932db242c175a1bedf4d1c6be3e9e8eb374cca5cac",
+          "17-115155-51710.png": "2dcea65afdb9fba80d0aef2c0bb5d038cf9fa613ed09007532f6b6870db2464c",
+          "17-115155-51711.png": "838add724014886923102299bf08f8098d9be32bb850c3d2a896172fa72f6e84",
+          "17-115155-51712.png": "60bc79a5fa29c36733e12ae0c6324912f79ba2b0c7e502b0de6a63e837bf049b",
+          "17-115155-51713.png": "0b0a96ed8255a30c4ced8f236c73d8e6e3667e6b00b5a30bd056cd42bf74e835",
+          "17-115155-51714.png": "7c5c9eb74324901445de6b5e576fc1e6b9afd34fd04e4d5fd5243cc3e18c0b39",
+          "17-115155-51715.png": "3de18ca00a96ca2b2a2999bc80405fe74b82880c8f9f36aa42fd10031e6b09e4"
+        }
+      }
+    },
+    {
+      "id": "takane",
+      "name": "Takane Castle (Totomi)",
+      "wikidata": "Q24861663",
+      "archetype": "ridge-crest",
+      "center": [
+        35.149444,
+        137.867222
+      ],
+      "frameMeters": 800,
+      "spacingMeters": 2,
+      "source": "gsi-dem1a",
+      "spine": [
+        [
+          5,
+          66
+        ],
+        [
+          8,
+          30
+        ],
+        [
+          10,
+          0
+        ],
+        [
+          17,
+          -67
+        ],
+        [
+          12,
+          -119
+        ],
+        [
+          10,
+          -160
+        ]
+      ],
+      "baked": {
+        "date": "2027-01-01",
+        "crs": "JGD2011 / UTM zone of the castle's longitude (52 to 54)",
+        "frameCenter": [
+          761199.2,
+          3893380.5
+        ],
+        "lattice": "401×401",
+        "elevationMeters": [
+          228.3,
+          545.7
+        ],
+        "filledShare": {
+          "dtm": 0.037
+        },
+        "documentBytes": 934198,
+        "documentSha256": "3cc5fa5b83dcbeecaddb4761076aa4efd0a90e9006a4d05098c87d2d1907836f",
+        "sourceSha256": {
+          "17-115730-51849.png": "9997c5fa1c05e06ad2a0c73e5bab1d9595a918bac8bc5fd0af426a9937d0fbd6",
+          "17-115730-51850.png": "e35225e18e14b40bfdfc8f291d8b78740580a1a52c43b67aa483bcdb8584d951",
+          "17-115730-51851.png": "c2cf4d97611b27cb9d8e353b8e8e2c42d2578a3a4a67fc18fbfe46429c2a5f2c",
+          "17-115730-51852.png": "1226d41ef3cfb9b5128c7cf04099b1941d244fbeea80180b381451ff14357504",
+          "17-115731-51849.png": "394603772196df98b0824841fa89a8125c6c4508e7533d687a01620f2bdf4c09",
+          "17-115731-51850.png": "ba52aea14e975a083d350eb3b5966df82d4c4c0f39ecf72829cd85a34b8b72be",
+          "17-115731-51851.png": "0b87caf07058fdced08dcbdf72a7f8afea98ddb2962bc09e1a3588b3ffaa51bb",
+          "17-115731-51852.png": "4f3623a2b7bf86bc8ffd42efa11d0be2594245af2a7a7c8d65f7d3a3e1731ef7",
+          "17-115732-51849.png": "7484b282c1f11bbb8aa6eab04020d94e6e56f613c7e8d385f24c32e979f05026",
+          "17-115732-51850.png": "10ae07831938ec89a035d10d7f88e82ef08b159bb6d2b2ca133a6e91cd6eddf5",
+          "17-115732-51851.png": "bc2a5460cb41efabe01e128deec676af9e20de10fe71cbcf8ec2d251dfa7d32a",
+          "17-115732-51852.png": "3ae2f0ab545f554399e7bb774b6881bb9547ecfe610705af5dcea03fe3f7e264",
+          "17-115733-51849.png": "966a0f933fb407fe1aa6c00af7eb7bca7c71a64eba11222e164acf60bdf43e53",
+          "17-115733-51850.png": "8dbfebea9f83673245347a4686aa0ca23c2b3a0f00360c3c777ed0e9afd40b32",
+          "17-115733-51851.png": "4dce289642c5de3dbb32820e417fb185c211f193caabccd3bcb7fdb47b88a0b8",
+          "17-115733-51852.png": "feaac143214904212e601d96fd483b463895c0ebfd22589321c176d15b9bda16"
+        }
+      }
+    },
+    {
+      "id": "torigoe",
+      "name": "Torigoe Castle",
+      "wikidata": "Q11675141",
+      "archetype": "ridge-crest",
+      "center": [
+        36.3658,
+        136.6013
+      ],
+      "frameMeters": 800,
+      "spacingMeters": 2,
+      "source": "gsi-dem1a",
+      "spine": [
+        [
+          -67,
+          175
+        ],
+        [
+          -25,
+          110
+        ],
+        [
+          -22,
+          40
+        ],
+        [
+          9,
+          -5
+        ],
+        [
+          57,
+          -22
+        ],
+        [
+          90,
+          -45
+        ]
+      ],
+      "baked": {
+        "date": "2027-01-01",
+        "crs": "JGD2011 / UTM zone of the castle's longitude (52 to 54)",
+        "frameCenter": [
+          643657.5,
+          4025712.7
+        ],
+        "lattice": "401×401",
+        "elevationMeters": [
+          171.9,
+          313.2
+        ],
+        "filledShare": {
+          "dtm": 0.019
+        },
+        "documentBytes": 932904,
+        "documentSha256": "61d070528d99d4abb2842aa94b84dab80925713e04bf086421336caba321ebe4",
+        "sourceSha256": {
+          "17-115269-51303.png": "8c77d13acf25b4f1795ae2f32f53c5e3ec2de5176707498825354be532e631f5",
+          "17-115269-51304.png": "f32aaa5f187678f20f3c6c7819c61189d96a20c7fac69dbfb2a69aa1d9a17452",
+          "17-115269-51305.png": "5205ccbcb116ce9986e6b685a6838282898442e98e60091640ee1806a66e3ac5",
+          "17-115269-51306.png": "208af366a54ba41d22b292ce70e5f613608905c771aa1e936bc034dfcc05e955",
+          "17-115270-51303.png": "9f48d51f1669152a10026ee1c747894a67b628074f2169ca9b2c3e893fcce970",
+          "17-115270-51304.png": "0f9e843d0490168c34c9318a79dfb9c78c66f52cb49d4c5e4a2de9e0d2541916",
+          "17-115270-51305.png": "d9a2f2b12c305249df2d1806d73e0ebc172d32000d4a2714ad32359bb7946a15",
+          "17-115270-51306.png": "df17478d9f8480986cdbd9438860bd581f7890ddc7882050ebfb8f55e989b5eb",
+          "17-115271-51303.png": "135d1adb30a34e41bcb0ba51c2f9f221ab9cba3997fa110579b54cb38d045145",
+          "17-115271-51304.png": "e1a6203519f17bca880ed4c4c6b0ad7ca371e7a1e041c52261815ac5559fd178",
+          "17-115271-51305.png": "7a5c75757da4b7a3b36cdf6f856bfaf70f3bd801dc5c5f60009a46a1018c87fb",
+          "17-115271-51306.png": "3b30fdc4d98c560079a8b2ce0eca406948242ddcdec7283149dd497390b32a1a",
+          "17-115272-51303.png": "c53617e24154524133d5872323c9615e42103242a236959d967d060e45b12b1f",
+          "17-115272-51304.png": "a678645da63e10b6e192036ff6c490fa020db04f2eab0ca68b0d1b9b2a08439f",
+          "17-115272-51305.png": "efc0e6377a1e8b02a556b8d3550c86959f2875b9e08e93d86048107fcf6f2324",
+          "17-115272-51306.png": "39cdc8c3fd60bb496658263f22a6e5b7da6d9a0e73d25abd5ce4dc0349190628"
+        }
+      }
+    },
+    {
+      "id": "kasugayama",
+      "name": "Kasugayama Castle",
+      "wikidata": "Q1197131",
+      "archetype": "ridge-crest",
+      "center": [
+        37.1467,
+        138.2056
+      ],
+      "frameMeters": 1200,
+      "spacingMeters": 2,
+      "source": "gsi-dem1a",
+      "spine": [
+        [
+          15,
+          15
+        ],
+        [
+          0,
+          -30
+        ],
+        [
+          -88,
+          -70
+        ],
+        [
+          -201,
+          -105
+        ],
+        [
+          -301,
+          -59
+        ],
+        [
+          -358,
+          34
+        ]
+      ],
+      "baked": {
+        "date": "2027-01-01",
+        "crs": "JGD2011 / UTM zone of the castle's longitude (52 to 54)",
+        "frameCenter": [
+          251816.9,
+          4114802.8
+        ],
+        "lattice": "601×601",
+        "elevationMeters": [
+          24,
+          180.2
+        ],
+        "filledShare": {
+          "dtm": 0.02
+        },
+        "documentBytes": 1883486,
+        "documentSha256": "2c0cd011db19ef6f4d13d55b03bfb9251302e764df8760da017d242e064f5b16",
+        "sourceSha256": {
+          "17-115852-50947.png": "dce99a096ebacb92cf15ec350fe8612ae4333c34999a1a52ddccf1c4d2f71500",
+          "17-115852-50948.png": "8bea4a32c966c39de3c257cd176679dcd0d1b7addedc730b2ded6a1f6ef57475",
+          "17-115852-50949.png": "69f324fe20835e5326f6f62174e96bf9274b2ebcd59901262c0c7a9f3a0ce0a9",
+          "17-115852-50950.png": "5be1e99804f6d54e6405d69b0171844f923b58561775367248ca1613ab1125fb",
+          "17-115852-50951.png": "f4a513b06877580924d4e9247ea03164d18cf9c61d06c5834d9d634a44ed18d9",
+          "17-115852-50952.png": "9d124aeb9b310d1963bd81635915fe19ec870c82caed29ead823cdb8bf6958f0",
+          "17-115853-50947.png": "d88e0d5f8da3a2d22b37ea20a2e08c6ca56e51ca5ba8a1ac3a13dc3f9b69a102",
+          "17-115853-50948.png": "e2a3f92cc555ab03f1b56fd6318b9d8724185223bd91ef942482b352e8739c1b",
+          "17-115853-50949.png": "1998f3f9d8685c924cd0b55c2e281c96b1c7e23f3555432b49966ff5c02b7d67",
+          "17-115853-50950.png": "75912c55bed6c44a39cfc216c6426e7253b5dff08ca8201261849e9e6a79a34b",
+          "17-115853-50951.png": "fc6e009777db68eac31c12fe0957a82b763e9ab7558cfef248454a9bb65a1a44",
+          "17-115853-50952.png": "2898a278cac848e0e0fb5a92605440e4657a67cf9bc78e15dc2432d4c964760f",
+          "17-115854-50947.png": "110a6765f3c3f23df191ffb00d016ae0c9e4bfdc3cb61b304117444ca17d42cf",
+          "17-115854-50948.png": "c033ea61918b455c17bd53942ff031abd875a698841d267a6c750a488f0b2bee",
+          "17-115854-50949.png": "9103a9dbc6aef8f5f253c998ef3102e5b472174eede4e8b14b3ebc5d5215acb9",
+          "17-115854-50950.png": "94fd0cf226b77b1e7460e5c458cdf83b7afcd8022732b094e8e25dfd6a582d30",
+          "17-115854-50951.png": "0e88ccd1f0da7532be7dff7301a5fe0ad724611ec0f64e5ee795508f6be9b528",
+          "17-115854-50952.png": "36b6f21d7665065fffba8e356b9a82e31f6914116d404b98c24a855f46ebb8e5",
+          "17-115855-50947.png": "9dd9731fff1ff65449df1bfcbbb79d6c41f3d1971fd359e750d7013bf9499e37",
+          "17-115855-50948.png": "bd002f1ba529dd91cbd1b46c2e843307575f8a5d43935666ebcaef4ad7c50342",
+          "17-115855-50949.png": "2815972982b722f93111181f2382c4a128a8114b92ff2441330cb296134e181f",
+          "17-115855-50950.png": "6d2119fc49410119a83c9370bbb58fe480047dd3563c38833558d9ccf87c1f08",
+          "17-115855-50951.png": "5d39b5820e42185b3a538d7b19973f2f0dd7aaefd8bef92b59cb43ac60634030",
+          "17-115855-50952.png": "143d7fe0a5feb16853aacd2d9e0e29931c9de5d0d603e5978cc4ae7b8fb769b8",
+          "17-115856-50947.png": "256c1019dcda3276ff0f7898b14c8c3500e664d00f361a3a1b159213a6393c27",
+          "17-115856-50948.png": "e6a2e90b133efabb3e51cad38d44b138ad28319ee2877e2da8c6cce978140d05",
+          "17-115856-50949.png": "bb566122d77ec48f00a222f118de034b6b758b46439b83945bf97b00b2a89106",
+          "17-115856-50950.png": "66e5f0d3b48ff51ab8e43770df81202841cdbde2f815b64b98edc4bcab455e4d",
+          "17-115856-50951.png": "f0e842a8a4be7ebab26788ddc7aa222218c7d6ed93f09982578e3b1954858cab",
+          "17-115856-50952.png": "03ee7e19fb31bb8dde4d0b522d918ebc58378d33a9cf802d704ab3fbb932dfb9",
+          "17-115857-50947.png": "3303fddbcf6015c1023174750ed650b810f4211405bca441319db662ee6b51f1",
+          "17-115857-50948.png": "36e41fd128d94da99dc28ef7700336fed7e2a37842db610263cdef1a25004465",
+          "17-115857-50949.png": "9bb6a76b3b4a2d54b4ddfe7b5942861c485623ecc757517036b29db99ad24a78",
+          "17-115857-50950.png": "bf6cfa214bb0f1d2874b4a837421d29f42db9c6afbe44293024f8facd8e8716f",
+          "17-115857-50951.png": "23622cd5310c76cb77782c114eea04a6d724638ffb693819ae5c3e151c715a77",
+          "17-115857-50952.png": "4287c4dbdb3af5c57b7d4bc6d37b204171c073675ce7315a3c7af16cd2b0776c"
+        }
+      }
+    },
+    {
+      "id": "nanao",
+      "name": "Nanao Castle",
+      "wikidata": "Q8011662",
+      "archetype": "ridge-crest",
+      "center": [
+        37.009,
+        136.9839
+      ],
+      "frameMeters": 1200,
+      "spacingMeters": 2,
+      "source": "gsi-dem1a",
+      "spine": [
+        [
+          153,
+          -47
+        ],
+        [
+          11,
+          -16
+        ],
+        [
+          -80,
+          -60
+        ],
+        [
+          -173,
+          -76
+        ],
+        [
+          -236,
+          -61
+        ],
+        [
+          -371,
+          6
+        ],
+        [
+          -465,
+          51
+        ]
+      ],
+      "baked": {
+        "date": "2027-01-01",
+        "crs": "JGD2011 / UTM zone of the castle's longitude (52 to 54)",
+        "frameCenter": [
+          676508.6,
+          4097710.6
+        ],
+        "lattice": "601×601",
+        "elevationMeters": [
+          107.6,
+          363.9
+        ],
+        "filledShare": {
+          "dtm": 0.001
+        },
+        "documentBytes": 2095868,
+        "documentSha256": "892d927d74c328fc03f593f5b2975718b65122882425adacd1eb20ce6222d272",
+        "sourceSha256": {
+          "17-115407-51010.png": "445c589c0ea8736ded772c2bbe8b117b9840970a530c7ce174cf51c53f2986af",
+          "17-115407-51011.png": "b5245a5eb89e67f450b4e005ede150768cd987220835be16e7a9ff6b84ef675e",
+          "17-115407-51012.png": "dbced7aa6a90b027ac300e8ac5febb4297e0b09ed68ee9768eb88d1d05677d17",
+          "17-115407-51013.png": "611d6ec7c3093f563d22d965ac6a5fbfb8d44a4990eb77e223f8ba566a52e6b1",
+          "17-115407-51014.png": "f920bed092024226c9e800d1e715a067a2273fe1b31ca3d7634869cbe8f2d1b2",
+          "17-115407-51015.png": "75772be8d903f8e5bb75b2525849ea9af5d817a135bd25c6e288d43bb03a597d",
+          "17-115408-51010.png": "ff5051df3d01fe1dcb137f65fcc137ef6f1aa37f271e7ad03c3404f5586703eb",
+          "17-115408-51011.png": "6d9cdc052f4185a076bae3bb397329ff301bdff51cbbb21c43b6e7113d6873f6",
+          "17-115408-51012.png": "36db2c7b9a0a710052a4a03c774c5fd77541db16181ada64e36361a796ff863f",
+          "17-115408-51013.png": "c782d66d704387c656558e84d9fe33d11c94c1cdd970e488945cc5e8f8b80764",
+          "17-115408-51014.png": "c0c3fa23685bcb8eefc42c60521c2481e8c4fd2e615e0ffc8691969f415d8646",
+          "17-115408-51015.png": "b8bcace9fc674967483ed35052c2c509217682c63db11b9c356f4369633186b3",
+          "17-115409-51010.png": "67ad98008f6abff4809f2441a3cfb47c32e1ba31018f4b2652feda5860503436",
+          "17-115409-51011.png": "68b2fc518cc61c94464072c6cbf27cc0ae8e97b3e4f6458b81084f966a6fa015",
+          "17-115409-51012.png": "dd04904e10f2bfb7209ff8374246b296613f7cfc24cf64e7b51411881385e59f",
+          "17-115409-51013.png": "b1700b88f876504f800d5695c506a98437005ade63db73222417fbc8148de830",
+          "17-115409-51014.png": "1729804a89e3ecf36bcb0ad54d8ac45ecd2a8cc7f0e16d0a376b245b69f708b0",
+          "17-115409-51015.png": "2ad18a51982a5a988a0c9214684ec10e19683cffba28251c8f273fb0675fff10",
+          "17-115410-51010.png": "a2ba7bd59e3141b624d4cfe0c05d5874cce0b59ce71d082326f5fb814e05ed7c",
+          "17-115410-51011.png": "4080dded5dc062391c54cf3c3c1371a999e0d7c5acb5973fcf560888679e10f5",
+          "17-115410-51012.png": "684002c69234a7c1816eee55a2cb1cd24b933bba3151b968ddcccdc8c7b4a20a",
+          "17-115410-51013.png": "77012c8cc5dd487d3d0bfe37ec3aff347a4c28aa90e337b2b4cd0d4aaea9cb30",
+          "17-115410-51014.png": "808824b210bbf3e7da05b7c07c2148ed295170de28ac596d31cf9a480919e785",
+          "17-115410-51015.png": "d68c3227fa5c7931a3d04c3250a965b0e9c849478d6526b7289093c4789440ef",
+          "17-115411-51010.png": "e49bdc82867466a7ab89387ba766c896137275cab68c1d17e55093701d28c916",
+          "17-115411-51011.png": "8cba867716dd9a9698a29270bcf4123d1bc42e1818477522f0805c5697038fb2",
+          "17-115411-51012.png": "02e60ec5a3a725ee65f45d57a684c6749ecff9fc872851f648b9f6f0c55bb3d4",
+          "17-115411-51013.png": "991e60ee8453ceddc66bf0bdc81b1d5e3c8e82be6b6c74562146a4ecb7fe7134",
+          "17-115411-51014.png": "d63d5f0163e1f87f128039cfdb0ca064f7168b3067d11a973334f9f75206a1fb",
+          "17-115411-51015.png": "e32ca545b1e331c6ecf77effcdd4a27ee5cfff957b9b6e46e1f45ac11b156e5b",
+          "17-115412-51010.png": "7ad7dd36511a92b4016282d74c11f2b347a7181dc458296474b3c5af8f1ea3d7",
+          "17-115412-51011.png": "63fd89fcd90ff2e8362a1c3c760fe9bcf310c64ef32138adcba8bd341c888ffa",
+          "17-115412-51012.png": "2ff270af66c5ffce6ca8c1b1da86e1b1ed486924b0cc460df4d6a4d2a155cdef",
+          "17-115412-51013.png": "bb911700f74071dccb50bb57841fca4137e0b94ef0bc4a208550adc5430f176a",
+          "17-115412-51014.png": "f4bc54ea90059ee4693203827d4418929dd2b6e0660584059fcae5238087d41c",
+          "17-115412-51015.png": "af5ef47e296888bd7bc68aaae9b307b2e50679ff0080fa704a2366ac61b84b15"
+        }
+      }
+    },
+    {
+      "id": "kannonji",
+      "name": "Kannonji Castle",
+      "wikidata": "Q2969462",
+      "archetype": "ridge-crest",
+      "center": [
+        35.1454,
+        136.1629
+      ],
+      "frameMeters": 1200,
+      "spacingMeters": 2,
+      "source": "gsi-dem1a",
+      "spine": [
+        [
+          -312,
+          184
+        ],
+        [
+          -414,
+          119
+        ],
+        [
+          -459,
+          48
+        ],
+        [
+          -479,
+          -40
+        ],
+        [
+          -490,
+          -176
+        ],
+        [
+          -450,
+          -248
+        ]
+      ],
+      "baked": {
+        "date": "2027-01-01",
+        "crs": "JGD2011 / UTM zone of the castle's longitude (52 to 54)",
+        "frameCenter": [
+          605931,
+          3889786.4
+        ],
+        "lattice": "601×601",
+        "elevationMeters": [
+          119.3,
+          439.7
+        ],
+        "filledShare": {
+          "dtm": 0
+        },
+        "documentBytes": 2095861,
+        "documentSha256": "8e7f5ccb47bedfe87fff7188c0f7eec15787cce77abf5fa2b69ea3a86750da98",
+        "sourceSha256": {
+          "17-115108-51850.png": "bfa5b2b3997d1b6035d0fe62d086a55b5337d69f3cceda8532f6fc4fb1dfc1a1",
+          "17-115108-51851.png": "1114463815d076b4f6021e4484ca4f09afe64eab70c1e38f553c8dc1c9957264",
+          "17-115108-51852.png": "ba7178bebf0d49b9677774102f12fb6bb757f3ca4100bcc18c4609ec15cdf34c",
+          "17-115108-51853.png": "08b8bb75b136b279d24f6c3184e45264f1865d516770db06a308215885748565",
+          "17-115108-51854.png": "da8c37095c0e803977bfb0f1d62a137ea762c2bff70a20466eec45a588c78530",
+          "17-115108-51855.png": "99d78bd490f2760ce3a7c47729271a9c81ae9f561874cc716b299f750385cbd4",
+          "17-115109-51850.png": "0f5f50bf171ae732f4594e18b7dd9dd53ad9a973cfe1061af3c34be73690deb2",
+          "17-115109-51851.png": "ae8404605461e31185bee4521508ada5e697e200fde279d6ad9743e905eecce7",
+          "17-115109-51852.png": "f8a9d851f76c545b127c31adc4a1f9881fdf783d1fbc0855d991929ed8d0d140",
+          "17-115109-51853.png": "daf4674f9b3ffd8517a8b1f91c7b58a51edf8c85e705182a6d95fcd240efb099",
+          "17-115109-51854.png": "e2e4608b00392809a32918b3f2773d1c24ffc8914f5d86bf99a6cee509d46799",
+          "17-115109-51855.png": "fc26a01b54927d7cb139a44e1e2c8075893db37a6a4fcf3188c9a0c0c4c82f49",
+          "17-115110-51850.png": "103754b24de17107313f503b5e041607cff3e36dc2f7957e8a80d2ac05d42b0a",
+          "17-115110-51851.png": "a3ad1cee9bd8eec1fc1d8df920b835c996c0df8c6128aac79eac5bf06575b654",
+          "17-115110-51852.png": "f5cfde12507ec7485000c1da01a017dc67481f2dd355b8c78a7f60b7335cbfd9",
+          "17-115110-51853.png": "0285153c960661c4a5e03291b50c6a944aeeede3edb8edd1d632a9d7ed7da12e",
+          "17-115110-51854.png": "60e4ea1d0e06c9980f2737c48a854a00ed2f496e4dd552aeeb7d7edc2cdc7b7f",
+          "17-115110-51855.png": "a81dd2e8a88cf1083ce14e93487602abefd3e43923d57bc6ba2656fcfe160ec2",
+          "17-115111-51850.png": "2b774a93329df8f3f486404a42ee870ad74cc115a94544f35bcc72ea7d69eede",
+          "17-115111-51851.png": "8815d7494c6672b5b380741eea99f18855f6b2273af98853b917f0a373dadcf6",
+          "17-115111-51852.png": "511da8f653d62040a46f621ba2c9edecaea4ae9742086adf962b30c5b654cea3",
+          "17-115111-51853.png": "3398ab58340a739548ba61654a37278db2126cfc28456316b3fa6598378ad088",
+          "17-115111-51854.png": "aa1ced14a74e52a69c89788d48d5b07e62f88ca8d7198352e1825f6152f0f58d",
+          "17-115111-51855.png": "0d35d746944dec676a77835db889eaf9816b614ca0e1b38e172578ea473acdf0",
+          "17-115112-51850.png": "9849c8de516d71bfc2cebaf4fe59c3071ac7f00ad3bd81a211127caa588d2952",
+          "17-115112-51851.png": "1f263e7191a796da3857f3c37211686c17c463769cbddb97f1d96acbbda425cc",
+          "17-115112-51852.png": "1346cb726fcec6ce2297d4c2216c8c4ff3d30ac7d18c6788b8497ac6ffeed1c7",
+          "17-115112-51853.png": "a93128d20d9c355868447338683413a6077f1a72a6c1838ac5f7e7ee5d493dad",
+          "17-115112-51854.png": "2bb7eb3f4a302fae573a6bd994d1d9934a174891ce81901422345cfbda5cebe5",
+          "17-115112-51855.png": "1a2d4f8dfa76a0518830bcd7ba5180c71c8990173f73837b3b0a6a9c49dc7707",
+          "17-115113-51850.png": "2edca2168cf710e065219593d1a6eb09ea70d7f1911cb40190ea6872ccbeb5fd",
+          "17-115113-51851.png": "fcea693838a58dcf60eda16e68f069cc515b00d713b5b9991061294c04df3bb4",
+          "17-115113-51852.png": "7950e7acf90c6944ba235ab0fc499c706254fdbc9ccf6c9ea5f0b0c690cb905a",
+          "17-115113-51853.png": "a21526abd76078307f60ddd4449d1bc40f7656746e13dffae2e423acad719238",
+          "17-115113-51854.png": "a10da29ab68a23df2105a299103bc19c2cee4255f70c9d2090dbfbe0cb4d37e6",
+          "17-115113-51855.png": "68dd360f39c2750ae31c5a54d3cd01cebe37bd8ca8833d587f888eb37b478862"
+        }
+      }
+    },
+    {
+      "id": "gassan-toda",
+      "name": "Gassan-Toda Castle",
+      "wikidata": "Q1039004",
+      "archetype": "ridge-crest",
+      "center": [
+        35.361,
+        133.1853
+      ],
+      "frameMeters": 1200,
+      "spacingMeters": 2,
+      "source": "gsi-dem1a",
+      "spine": [
+        [
+          -191,
+          81
+        ],
+        [
+          -122,
+          60
+        ],
+        [
+          -69,
+          37
+        ],
+        [
+          -13,
+          -22
+        ],
+        [
+          49,
+          -60
+        ],
+        [
+          75,
+          -66
+        ]
+      ],
+      "baked": {
+        "date": "2027-01-01",
+        "crs": "JGD2011 / UTM zone of the castle's longitude (52 to 54)",
+        "frameCenter": [
+          335127,
+          3914589.1
+        ],
+        "lattice": "601×601",
+        "elevationMeters": [
+          19.6,
+          208.1
+        ],
+        "filledShare": {
+          "dtm": 0.006
+        },
+        "documentBytes": 1854020,
+        "documentSha256": "2bab49c729f3bdd3b446bf3b647b16a4346e912d2ab7aa057dc5b89eaf619d1c",
+        "sourceSha256": {
+          "17-114024-51753.png": "72dcd41dba8a8bdcec7acf4d03844bc23a493c8115c6c73c3faf63bd01d9f4a4",
+          "17-114024-51754.png": "cb31503d09d11852a60114a23963ba4d91718bb42b50f9d5680d5f1c0c1326db",
+          "17-114024-51755.png": "8fe6e7c370bfeb45fdf81425d371fe5a13a46b82f45c45912b128d0e974cd8b9",
+          "17-114024-51756.png": "b6a92628a5344c71123f4c5b7527f16cc965d8877e6c113ab5f8b7c5a1656234",
+          "17-114024-51757.png": "5d9b614aac145647260d719b5f11f67acbe2551e16791823d5bc394975e2bfc9",
+          "17-114024-51758.png": "49c9dbbc283ea84b945f9ace2311ef60484f8568c7175e26675fc60fc71f5ae3",
+          "17-114024-51759.png": "2aa45df6d1f0a421be85d4596a0a377ebfa3bb452791f5a5820f584681d79bba",
+          "17-114025-51753.png": "94ee637f7fdc71d01ae911047745857b0c0c8fcaedbf0d33be27db4cb4d288d4",
+          "17-114025-51754.png": "001b77db375df6044333a3e78595c48c7ce47ed8d16a47b6e70a18f0d1435bc7",
+          "17-114025-51755.png": "9ea5bd78c1d6cd8644cfc07e26fffb30b9f95f19fcb616a0a9fa31c8d604c9a2",
+          "17-114025-51756.png": "e2746832cbe2508e0d2575cba7fc91a135ddfddb7deb65f95743687f9934a566",
+          "17-114025-51757.png": "8d68ec58e942bd8981317f2f9672a416ac6c4ebadbc54fea88075b3aa19c4986",
+          "17-114025-51758.png": "2cd9fc7371143f97a9babfef544339e8c1143088bbf87356964721c02ea0d33b",
+          "17-114025-51759.png": "453b007888cfee2724902f9fe4d5e6fd605823b9b5461a183b2e0a417fe5f8ca",
+          "17-114026-51753.png": "d4b3fdb2b7e3ac7c8f4bdc4c70bd8a46a35dc917fa3965a82e361c20e838695b",
+          "17-114026-51754.png": "a62c11892d19f790dd768efbdedc7e4a4a02236a3324860629ec4f5eb862ddf1",
+          "17-114026-51755.png": "09db48a22a3953984efd0563baff07f41cf8dacca952f334d0b2edd29ea0531e",
+          "17-114026-51756.png": "183e147fcfaed0e5d121ee605d2c0c3033d3babf0ded03d9f6130006c8d03d80",
+          "17-114026-51757.png": "3328329aada73ae94db8563ae4606243415ae979e644448e86fb7293d0bf0c95",
+          "17-114026-51758.png": "833198b71a23f5c68fef49eb3b0a3dc79f19f86a88d10914e51d54089e4fe60f",
+          "17-114026-51759.png": "76ef17654175d84f103ad1c764d9b748442c626598d177e597570c084ed60ea2",
+          "17-114027-51753.png": "0c662ce52e607f0c5718271ef1e8e61b68acf00cae02b3f23be23937634a2166",
+          "17-114027-51754.png": "144caa034236a2cc78d0cb85fe1c24b5abb18e796392b0965648492a056d78a8",
+          "17-114027-51755.png": "84b512ec39d05179ff509532d7a8513173753cd480b4999aa5f95cfd41cfaba7",
+          "17-114027-51756.png": "9ebac463678fe865a7af97ce23d3443dd5342c1af7f996ca4ebf0481450d5d7f",
+          "17-114027-51757.png": "bc082a1d9c096455d18cc238fa53e010f4fca2725c72ae978cbaaf82ef444515",
+          "17-114027-51758.png": "8a560721f7bab8bcd88c346469d1500302ec574210fef56b23c43555c7b813bf",
+          "17-114027-51759.png": "a6caff4e3c7f16cf56b7f5f0188ed18753b2592252ca1849052334caa5c8c430",
+          "17-114028-51753.png": "15c06bf2c831c23ab6c6e4e9c0ca8d8a23756dc345cb2d22b4cbbd5a681aed6d",
+          "17-114028-51754.png": "bd2b2e3ce298ed82e819e5c8251e99c022af3275e37b19ab29b6f564bf5f05ec",
+          "17-114028-51755.png": "a1d30c74904f2645b27ee7220d740fe34ef398dc7d700f6e3849c64187067008",
+          "17-114028-51756.png": "b1dbeedd40110d6371fdf681d3153e637e1cd32f162bfd3eb756a8df332c86f5",
+          "17-114028-51757.png": "00daa485a7377b7cfd487392f60c9cc05c91352569f13296fc6d78fb2585ab18",
+          "17-114028-51758.png": "50e40c3a51eea4d965ac33d96b67dee06deef6c629167f10241ce8d5a9e65219",
+          "17-114028-51759.png": "29e50e4282314647cb9c9df65adf94400dd7acc0acaf21a393affa4af303b649",
+          "17-114029-51753.png": "4c687a6e63594c1dd7e3c329c341fdca80074605b362423886b05f9c342bbcbd",
+          "17-114029-51754.png": "1a9155619ba79beaa9fd39ff4d5d122fabb18e461af073bad16227a3473883f8",
+          "17-114029-51755.png": "d454b922f97d2ef83f88bee66cb6f0fdbd2a180396d08c8f4532a5b30d58370d",
+          "17-114029-51756.png": "ea5d6918ee3442ed8511b8f96b8fb4aed00a1e973ffc8bca0377b5d4fc146360",
+          "17-114029-51757.png": "bce0771d9115a105851a704f267a0b17e314a09e82d6856a5fc7fa30ae7eac63",
+          "17-114029-51758.png": "5cb66624cde9651f9e2442ed792f19b8d162f7569a5a1cb96c8cf67442df2bc8",
+          "17-114029-51759.png": "99189c51c86062eb7ea9c02c095d1ab32a31c5bfa9ca32424db1343cbb8edac1"
+        }
+      }
+    },
+    {
+      "id": "yoshida-koriyama",
+      "name": "Yoshida-Koriyama Castle",
+      "wikidata": "Q1036410",
+      "archetype": "ridge-crest",
+      "center": [
+        34.6743,
+        132.7096
+      ],
+      "frameMeters": 1200,
+      "spacingMeters": 2,
+      "source": "gsi-dem1a",
+      "spine": [
+        [
+          28,
+          -109
+        ],
+        [
+          -5,
+          -65
+        ],
+        [
+          -50,
+          -85
+        ],
+        [
+          -100,
+          -130
+        ],
+        [
+          -158,
+          -157
+        ],
+        [
+          -253,
+          -193
+        ]
+      ],
+      "baked": {
+        "date": "2027-01-01",
+        "crs": "JGD2011 / UTM zone of the castle's longitude (52 to 54)",
+        "frameCenter": [
+          290152.6,
+          3839312.1
+        ],
+        "lattice": "601×601",
+        "elevationMeters": [
+          195.5,
+          422.9
+        ],
+        "filledShare": {
+          "dtm": 0.001
+        },
+        "documentBytes": 2096123,
+        "documentSha256": "078590ca0688aa4ef7a9197615ebb84180d518e54359cafae5122c1eb7a3c963",
+        "sourceSha256": {
+          "17-113851-52059.png": "daaa9d9ac7a9c022cf465314840d80e354f62418072c71292b26e47eec4da5da",
+          "17-113851-52060.png": "4bf57d18a02b2c433585b36d5a387a5c401bd78337d42db38ad1d08d2e8e7e8e",
+          "17-113851-52061.png": "c8fcd26d94a005ae6e009703bf025d5efb71a3a01e6a46307576bb6b9fc58f8b",
+          "17-113851-52062.png": "db94941ef2aa24c1b4a281d942a6976817d1e7a551c9ba17e4c5435c60a412b9",
+          "17-113851-52063.png": "76fa421b4df80e35820842442482034fb6ec21de78e7fc21c14c0d4ff2bdde4f",
+          "17-113851-52064.png": "5640dec965b7b5add3e24e5a5d8f1cd68c16664ad7e05126f26d683e4b56834c",
+          "17-113852-52059.png": "40187336fa7b9e95619fd8c073e8c4d81308459a27876722823cb4fe12b11b60",
+          "17-113852-52060.png": "5d7edbe6712512b5ee89e691fd93781f61f4b156fc7025bcac77c9326f6208f7",
+          "17-113852-52061.png": "af8866832a504091d9d17a2c6c5616428986eeda9b59a758c4a789c1efd675b0",
+          "17-113852-52062.png": "fdf214f9ff9c36f745fce152c9c422b8c87b7e55582f2b4f8f573f0a49ce0e9f",
+          "17-113852-52063.png": "5b3fe2a4e81739a33dd00d24cd4b89887f2f8923fd7ac1b23533d84a8682ad81",
+          "17-113852-52064.png": "356fc9b357dd0e86a0afbdea76e9637978f61addc152ff54db94566ee2ced084",
+          "17-113853-52059.png": "8bd24a8c81eec856f9f36c9a996dea69353f9401ec053c881c89573f19b4163f",
+          "17-113853-52060.png": "5187911d57667d7318b2317e885825a6d8e8098c5774656aed2e2b0daf81b141",
+          "17-113853-52061.png": "59a4c411489c4acde5bcd7cd984c35dbf467b746eb7436e0fe0b6a1904bc0817",
+          "17-113853-52062.png": "36dc9426b3dd72b951a665aea3a7f08fc5f150d9cb9e97de61f4af1eb439a6a7",
+          "17-113853-52063.png": "5b6c574c0563708071f61983522971f81e828760343d7088d7961211d4e233a4",
+          "17-113853-52064.png": "9d01679d6e2bc59ba699e2251a0bc2c782582fb2f8d8cf967527075cd8263b7a",
+          "17-113854-52059.png": "8cfae59249003d375e38a0613a8a9410af62dff3fce1947c5d3b30ef7dacac9e",
+          "17-113854-52060.png": "80cd1b82b0ba65f0713fe5c4c11bac3048444c36d90a362ec3dcbc1c349d7910",
+          "17-113854-52061.png": "800fcdb80a91f32e2f0140a10dcab5da0716e0e8dd42d913b93268cfb3129317",
+          "17-113854-52062.png": "40a5770558bb3dd9d308b5dbc49a41e4371d5807e883f6b4302729789227f426",
+          "17-113854-52063.png": "9cc8b9d0c65716d19e55f4954a2f5a2cd87fd296f81a7035730862f3c4394005",
+          "17-113854-52064.png": "31784b6772de452bc13186e7d15f3511e684e9dc2383f03845b83cbce5c68358",
+          "17-113855-52059.png": "355bcedc8841c4c7ca967621b98dee4021357ee0b1e114928028dfcb782114ad",
+          "17-113855-52060.png": "d7dddf2df3672112a3f7cc69d1cc2456390ae1f3ee343a89a43a2c2f499915f2",
+          "17-113855-52061.png": "940b13257212da29b398ac14688a4d8508d1ffc69845c6d77928f4a7bf43a6f4",
+          "17-113855-52062.png": "ed3ded5d089ec4f08f07646d5ca66cff4e63fc1566ca3e9079ac6bc03f92030f",
+          "17-113855-52063.png": "0acb5bcc635542b358e963dbe12606b617595de6a99626584cf35664ce41ba36",
+          "17-113855-52064.png": "0307782625b7402ab3ba3e9dcc569e8ddc58741a3a03c296b0b7d4dfb44d2791",
+          "17-113856-52059.png": "1a11ff593cd2c94355b573b9b877448edd81ae7cd60db7427c70b2eda6bfcbeb",
+          "17-113856-52060.png": "49bec1352fdc1ee0544810d039999e04e1ceb45c77e5565cd2a4eb788f9ccd68",
+          "17-113856-52061.png": "6d94357c4dcc50a965cbbe6ecaf047240ad1fdad1bb46da35e403c8c82347b0e",
+          "17-113856-52062.png": "297222c52e4a726b0330983b8e3a29cb04c363e4aab5b699de076835b82355aa",
+          "17-113856-52063.png": "fc432f5de03db6497339464c5d7d22c22298cbde75e6b1b558ed27927b2c82f2",
+          "17-113856-52064.png": "bf21350175a4784ffad32d76acb849803ea196966b94b3f96a35caf23877908b"
+        }
+      }
+    },
+    {
+      "id": "hachioji",
+      "name": "Hachioji Castle",
+      "wikidata": "Q2969389",
+      "archetype": "ridge-crest",
+      "center": [
+        35.653,
+        139.2522
+      ],
+      "frameMeters": 1200,
+      "spacingMeters": 2,
+      "source": "gsi-dem1a",
+      "spine": [
+        [
+          75,
+          70
+        ],
+        [
+          40,
+          20
+        ],
+        [
+          -8,
+          -10
+        ],
+        [
+          -60,
+          -30
+        ],
+        [
+          -110,
+          -60
+        ]
+      ],
+      "baked": {
+        "date": "2027-01-01",
+        "crs": "JGD2011 / UTM zone of the castle's longitude (52 to 54)",
+        "frameCenter": [
+          341779.8,
+          3946869.1
+        ],
+        "lattice": "601×601",
+        "elevationMeters": [
+          234.4,
+          511.7
+        ],
+        "filledShare": {
+          "dtm": 0
+        },
+        "documentBytes": 2096216,
+        "documentSha256": "e457675ca7294ad0d784274d2e1b51d61bd7b825e28a42e3e22a400ea3fb5dbb",
+        "sourceSha256": {
+          "17-116233-51623.png": "73a8f7fbe63de66223c9a3a8cb76925e7605334cd9de4f1f0490dfab69337de4",
+          "17-116233-51624.png": "3a9e14d31342960f2b572bf1d29830b8e96564ca871cc14ae7b88c71e09b00ff",
+          "17-116233-51625.png": "9d0f739f3c6afa66c4b069d8da81e8527a80ab88efc3b99495401c35cb66b142",
+          "17-116233-51626.png": "b1ab5d069d30f82e79f99717cfbe5d3beba4dc05954e4958d5f0eee57f0bb08d",
+          "17-116233-51627.png": "06113e55afbcdfa49a8c502ee5bf6eb272ad58d4e683005edb2fd3a0de2dc756",
+          "17-116233-51628.png": "9de0b18f7df015564a5f9b0a5f40db02fbbf7c63920d1a33a9092fc3c1c7a736",
+          "17-116234-51623.png": "906fcd1bfbe120d6dc1431e9d28601402d4912d26b06ff91b548d8968dbdf657",
+          "17-116234-51624.png": "41b7f0c0d9cf192dd6b23b298cef773eeae3ebb5efcf24a8921bb1595659c241",
+          "17-116234-51625.png": "f2ba04bf30187545a53debae4427962f0a3ab7e3474078a28a07e1032e4058b6",
+          "17-116234-51626.png": "d5e3f548de890a0924db32f1142af4a98593a318ad17c7b1c67cc3e19b20e53c",
+          "17-116234-51627.png": "0d221f45b6520f3973e5ba080646dee6af121b69f0e39f10ee9eef5245f14f49",
+          "17-116234-51628.png": "a7cefde5d4c75564f9a791e62a65be56af3686266c2746f06a846c680ee270dc",
+          "17-116235-51623.png": "ae76f2014efcbb264ef3708027bda3aa93da7e5c260a17ac79e1ae402f79d491",
+          "17-116235-51624.png": "b06063bddae9df9f81b7463a9e86cb8eccb6f504676e3d02f4f5e85ea8fb1b2f",
+          "17-116235-51625.png": "e74cdd6f58a5238358508b5c0f341fc2b1d7338acee6a4c75d4e4c9e02465ea0",
+          "17-116235-51626.png": "e3b3ecd4f3e620fdf5e6e394547e7545e96f7cadec53a3a231b95ee4dca5dcdc",
+          "17-116235-51627.png": "c3fbf3e182dc59f47c2425eaacb7699edefcf4167106ba7d97a3c3bd8fdffc74",
+          "17-116235-51628.png": "d11c5c61485e44faa090d0f7dd0ea71848ecf21d5a303203279be91b8b38d18c",
+          "17-116236-51623.png": "a4ebaf2e57fb602ed298e13c6aa1106c5ae2645fb56bca9d81085f465da16c03",
+          "17-116236-51624.png": "db0aacde8cd391bae83cad8d9efbf07a9d76883282a8ee10d0678898160bf615",
+          "17-116236-51625.png": "4fe57c4f915cc64025932093c80402df3fcfd97aa0ee4e3f912ad5123f8d23c5",
+          "17-116236-51626.png": "ca897d82e1888d3d98c3ce9c8ff7923f8e6291791fc8480699f873da440c2a0b",
+          "17-116236-51627.png": "7a379a9639a79e4cd654c8d164426c8d6ec7ec668407dbf346ea5b2c490f93d3",
+          "17-116236-51628.png": "a2734a1ae222b2d6ccd9b9531b2b89b715fb90f3184c16adad27f7d1be33d925",
+          "17-116237-51623.png": "e3640605fd0c9aa69a5c70b57d388380597e45f1018505f3e48d2815d5a15465",
+          "17-116237-51624.png": "4f653e5e42fc14196a1023621e7fe91846e86ce7bfd1a2f963849c484f81fe11",
+          "17-116237-51625.png": "47102b3317839cea51f36287edf3cc0a9b39595a19a779584c5e8367b1fa279e",
+          "17-116237-51626.png": "f2edbe691cd84bfeb6bf7076832b18b8e8986f0fb36f30c69201344fc70302eb",
+          "17-116237-51627.png": "1659fce4f37b0e2b89f997ed4dbdf750136588e451c099d534ca3068614651e4",
+          "17-116237-51628.png": "f020ce58ee32b505e64657c628cccaa87f05b66b62cd0bcec3ad9b6a71a312b7",
+          "17-116238-51623.png": "629d2b679aeaf3772d46c43c1c294c7c86272abeb7ebd9f5ea1db6350ebc0c68",
+          "17-116238-51624.png": "82214082991cbb3474c03f49aa0815b4cb2034ceb8bd73b94791315ce49fac89",
+          "17-116238-51625.png": "ec4b6c9893636a64d7c188f7687dace09e1cb168eb36e594ac2e54faedd0bce0",
+          "17-116238-51626.png": "2f733349794316cd0aefda6b689326e9e02d14264af19c5894c752e7825215df",
+          "17-116238-51627.png": "ed49373214205b1c3d634aa2a1a83f782f47fe4013e3f811a4d1448d368389b7",
+          "17-116238-51628.png": "2158a825b8ca7a6019e5c323384ba213524de93f2accc26714c81e83acfba758"
+        }
+      }
+    },
+    {
+      "id": "bitchu-matsuyama",
+      "name": "Bitchu Matsuyama Castle",
+      "wikidata": "Q577273",
+      "archetype": "ridge-crest",
+      "center": [
+        34.809,
+        133.6222
+      ],
+      "frameMeters": 800,
+      "spacingMeters": 2,
+      "source": "gsi-dem1a",
+      "spine": [
+        [
+          30,
+          30
+        ],
+        [
+          18,
+          8
+        ],
+        [
+          -8,
+          -14
+        ],
+        [
+          -18,
+          -61
+        ],
+        [
+          -18,
+          -124
+        ],
+        [
+          0,
+          -175
+        ]
+      ],
+      "baked": {
+        "date": "2027-01-01",
+        "crs": "JGD2011 / UTM zone of the castle's longitude (52 to 54)",
+        "frameCenter": [
+          373977.8,
+          3852727.3
+        ],
+        "lattice": "401×401",
+        "elevationMeters": [
+          108.1,
+          477.3
+        ],
+        "filledShare": {
+          "dtm": 0.001
+        },
+        "documentBytes": 933902,
+        "documentSha256": "835a9314ae48533d90609a901b586a35626fc6d97be294d4ef6ca4601b189a3d",
+        "sourceSha256": {
+          "17-114184-52000.png": "632b410f73bc15bc6e4377d85197615dc5344ba27c7df975215e68fdd092a011",
+          "17-114184-52001.png": "7ab7f2cc90a17bedc2470a61a70cb66364ecb5e15de3cf9c68970e61a87cf87f",
+          "17-114184-52002.png": "1fc288bfb9826a1091f6914740228b2fd0d381d1b7946799ad8ff77876f53d0e",
+          "17-114184-52003.png": "3c43625b30c1e50f05313f866c30767840229b83eeb89aef17c3aff9b5d0b86c",
+          "17-114185-52000.png": "8b13d5be54b12f43dc043b0e41b88f5a5fa54b38fbc9c8a166a078464fdf00d4",
+          "17-114185-52001.png": "eabd530d0373f4aa2f66d93ffb1529ade0775b0fd846df8a871d6439f9c276ff",
+          "17-114185-52002.png": "ceaf7851bd5721dd8385dfa9807735653a6f7e922395db5f6fcacb4da9166394",
+          "17-114185-52003.png": "0e511cabc14fe1de16f40415030cab340a1d07c28dc4da6c79d9eac12951821a",
+          "17-114186-52000.png": "f3453b506fff1ccd4b629553764ccbd6e706e220200653c3668d904450fa0d33",
+          "17-114186-52001.png": "d929dbb3c59e8712317eb470c3002d69ccb06a6096058d35572f13e915a5d3a0",
+          "17-114186-52002.png": "88ccb74fdda8d6c4b454b884a3f88c3c71ee2253aa5fdef30a4b4a42a0f27447",
+          "17-114186-52003.png": "daf17e4ca6581551eaaaf59b5dce152b53b49beb94ff5fad874248e8b06a2aac",
+          "17-114187-52000.png": "e0b83737e7447e7259ddbce8a40c7efe5d3b044a2729b1d4a51d0096b7afe551",
+          "17-114187-52001.png": "a672613bdcc700b23835912c48982304238b7a82a0bf3dc585a3280f4bd13f2d",
+          "17-114187-52002.png": "06446e8116293ec180427a7fc011c17f3843fe857eeb7dea09c9e619d9e17c60",
+          "17-114187-52003.png": "b944998c6c475f042fe5659dc459f320580eb24880308d326004c57bae928063",
+          "17-114188-52000.png": "d94779a690297afbd1d6e4541d49c5143308c95364c5cdde33b95ced5f3b210f",
+          "17-114188-52001.png": "c2b58944a3b8552e7d5c92a77cf2b18fae0d76009658a0c1fad5d295881ddd2d",
+          "17-114188-52002.png": "c90aeae838034a86f48a9ffc52a6ba942085a207fe3e61636b2775b8252fbf1b",
+          "17-114188-52003.png": "4102d8f47fef2a0e5b2d080c9be3fcf662e7fdff6643059b09a74836f0b8c6b4"
+        }
+      }
+    },
+    {
+      "id": "takatori",
+      "name": "Takatori Castle",
+      "wikidata": "Q5369622",
+      "archetype": "ridge-crest",
+      "center": [
+        34.4295,
+        135.8268
+      ],
+      "frameMeters": 1200,
+      "spacingMeters": 2,
+      "source": "gsi-dem1a",
+      "spine": [
+        [
+          150,
+          -60
+        ],
+        [
+          81,
+          -54
+        ],
+        [
+          -23,
+          -3
+        ],
+        [
+          -30,
+          95
+        ],
+        [
+          -15,
+          180
+        ],
+        [
+          12,
+          290
+        ],
+        [
+          -10,
+          350
+        ]
+      ],
+      "baked": {
+        "date": "2027-01-01",
+        "crs": "JGD2011 / UTM zone of the castle's longitude (52 to 54)",
+        "frameCenter": [
+          575967.7,
+          3810089.7
+        ],
+        "lattice": "601×601",
+        "elevationMeters": [
+          315.7,
+          583.8
+        ],
+        "filledShare": {
+          "dtm": 0
+        },
+        "documentBytes": 2096478,
+        "documentSha256": "9e1368efb84e369f913d8bd612d37ca9d35df5553c0ab8a4b9b615eeb074bf8a",
+        "sourceSha256": {
+          "17-114986-52167.png": "cf33bc3a4d4e35ca82a8e7259ca144ddc133dc68b0bb2a576e5fd600d4a91fe0",
+          "17-114986-52168.png": "f19630e496b6ccffecb37384c4b6fb83537f03574985e3ba56356527542a7ca3",
+          "17-114986-52169.png": "5525ee7ef65fe73b98339bb66adf8fb54f4cf3538779da13ad987c93cb51a56b",
+          "17-114986-52170.png": "c6d756bb609f355b77840c717c874c7aa5d767f44fd1762f6c9d3265982fb3d1",
+          "17-114986-52171.png": "1791f0f59645d3b4d9a9b1718c566438dae3fdfe7da2f7504bac0f98fb6435c4",
+          "17-114986-52172.png": "3f8b45419b62d4c5d7a86752a0022ca74778e2e2bbeb648ceed2a31e1e7a579e",
+          "17-114987-52167.png": "618a395af0bf63736cd52049dfea0763a02eca0ff30c2b1d8dd7cf36e46181f3",
+          "17-114987-52168.png": "dc65144182466d11e83027ad08de4ceb96b35ba035cc953b12035efa052eccd2",
+          "17-114987-52169.png": "50beef1db2645ac49a158c280923e3928104ef1595e81e01c1d672467c2986ba",
+          "17-114987-52170.png": "7b4df51316081dda8be80df009ddacbd948829197130bb27378c9e5ce6010ed7",
+          "17-114987-52171.png": "c75fbb6b2bb71134b561ed88a83415c153a49810682a93597210a15e95e1dde1",
+          "17-114987-52172.png": "c7c3caaad1f59090481f96463d2ce3cf5d4e2b9bad6e5e1c1c66fd0400f55105",
+          "17-114988-52167.png": "8ac8183700c7d732af015d24063c01f7e2e34189fb5f06c6de544b9bdeffc83a",
+          "17-114988-52168.png": "3c93f234267e8c3f69e3996ae1eeb46a2118b58948f2d2d471d7860378d55535",
+          "17-114988-52169.png": "2df293d3941eba8a771eef4a3db3152266cb78096cc11a0cb70fef56b897056a",
+          "17-114988-52170.png": "6b24e0d9c4523ffbd7d7cdd433874a207ab706c4d29d5bb215d6ce24572b47ce",
+          "17-114988-52171.png": "2cbbc6c5977cea075ed52ac0cb519d833859aea6c9ba67375705c3223d8d97ab",
+          "17-114988-52172.png": "35faaeaff430c58012d30fa8134f3809dd9d85affd59ad724a7220aa61bd8ddc",
+          "17-114989-52167.png": "3244c8f7aa169eaa2b00ccef6b22af5bccb1a349bdecad3bb2600115cba717ab",
+          "17-114989-52168.png": "e17b5420457aa9427d4c775c6b4cf996ab5caaee6d67e258d1fd4640af89e3ee",
+          "17-114989-52169.png": "39dbcec60ceae7be9b159f81bff5d1207d3f057eb881ba0aaa8e0327b3aa600c",
+          "17-114989-52170.png": "937f1e4854ac28a5c15ecd7088848e87e174774b7164a256398fc37ad6e3df74",
+          "17-114989-52171.png": "339721194db856aa351103bf2040dee501135019b8f8d3c8f95ebc8901de22fc",
+          "17-114989-52172.png": "41a6384ec33b8152e8c60bfe005242f8d217dae7ccbcaffaff4e97c8786a68aa",
+          "17-114990-52167.png": "f2616365e73fc1273abe63e01b9060a6d69ed8209bd1d491e4e5eca76b6df7d1",
+          "17-114990-52168.png": "5db62e632022c8ae379c5c9bbe3c538f5c409a52338787c4dd125f28ebfd09b8",
+          "17-114990-52169.png": "a06fd16e203bab0bdf1d433f8772b32aca0fcb7ea566e7500318234e57c4e4fb",
+          "17-114990-52170.png": "57cb1435a98a60a569a1ff4ee34ebe59798b2eb6e7b523f97e178c13368630e1",
+          "17-114990-52171.png": "079e7d554b1d70bc88a0be8cffed703adc18230815918bea7c26dd388e449161",
+          "17-114990-52172.png": "b6a2a01172012fd5764763aa3536204f1668e40a0ed03a34446c290b393b2c9e",
+          "17-114991-52167.png": "bac4d6fa3b9b5bb0009e4f2e647dbc224174f28f311bdaa9416fb0d67aaa3c5f",
+          "17-114991-52168.png": "381b846129e54d44fd712e24fe1d17fab5f9e93e039f7247803a431574314739",
+          "17-114991-52169.png": "76d3885274af7a18de930ea43170cebbbfc8c8414c62991ddf625a9cf9187574",
+          "17-114991-52170.png": "715abb710b7215de7959acdb153cd6f324cd4d3d40f4b4739109d5d6e977a9e5",
+          "17-114991-52171.png": "d81dbdea7a99696f2d9874d2959a30ead7d52bb5fee6058f37b3f1abd1e6d277",
+          "17-114991-52172.png": "2350a596473a6818fe4bfb1e81f78b7763ac3a54134f6dc3149085864bb3b7e8"
+        }
+      }
+    },
+    {
+      "id": "takeda",
+      "name": "Takeda Castle",
+      "wikidata": "Q8013060",
+      "archetype": "ridge-crest",
+      "center": [
+        35.3,
+        134.8289
+      ],
+      "frameMeters": 800,
+      "spacingMeters": 2,
+      "source": "gsi-dem1a",
+      "spine": [
+        [
+          10,
+          -100
+        ],
+        [
+          10,
+          -67
+        ],
+        [
+          0,
+          -17
+        ],
+        [
+          8,
+          61
+        ],
+        [
+          66,
+          70
+        ],
+        [
+          86,
+          85
+        ],
+        [
+          111,
+          110
+        ],
+        [
+          132,
+          165
+        ]
+      ],
+      "baked": {
+        "date": "2027-01-01",
+        "crs": "JGD2011 / UTM zone of the castle's longitude (52 to 54)",
+        "frameCenter": [
+          484444,
+          3906326.2
+        ],
+        "lattice": "401×401",
+        "elevationMeters": [
+          100,
+          351.2
+        ],
+        "filledShare": {
+          "dtm": 0
+        },
+        "documentBytes": 933970,
+        "documentSha256": "c210b6e761e99fb55c16e7a10cc126fb1d1fb899a364c0a0ce7c72ea9306aacf",
+        "sourceSha256": {
+          "17-114624-51782.png": "26ba55559982f7a70b6608bc1877f860dc5e9948b087bed1f12c48f5e06a0344",
+          "17-114624-51783.png": "402f14d701530d44c0742acf9557637520ab69e03ab53bcefac46d1d1bf1de1b",
+          "17-114624-51784.png": "84f3f64a53f4809c73b5e6d9ea252ab469552b9af4148fa46943e4807a275895",
+          "17-114624-51785.png": "8764ef26f252bdb79065663a921167736738d3b3c349ab43bcba70a4cd1985b7",
+          "17-114625-51782.png": "2b8b8028432ca0a326e5f85523e31aa440820782a313bd06e77142f0dc9b5a65",
+          "17-114625-51783.png": "c9dc6d956edf6910e2f9efbd93da63aea009f7a88564e8aef02133db5f4ef94c",
+          "17-114625-51784.png": "96020947253a03ba339e7f25c422a0bccaf76d05e767c936161248d1f0fa8032",
+          "17-114625-51785.png": "7f6b7cbf5e3eb05adf59f93499170e8801c961337c5b34c0af5776c0a006e514",
+          "17-114626-51782.png": "ac0f6bf9bf605610cc0115b9f1072a2dcb5c3c9ac7f2536b567bb4993c15658b",
+          "17-114626-51783.png": "09729717e61d305f3412ee150c46bcbff9904cbcde87393a081bc252d0b4fcc3",
+          "17-114626-51784.png": "a1b9ca537f6d15d7871b30264e65b2fdb1b577086e92ecb95130541e047f4b9e",
+          "17-114626-51785.png": "1e6bc6bd99becbe44bb46316829cf473f30f6f0fd522d9d0f52ebc9898958863",
+          "17-114627-51782.png": "ec520cc1368dd0496cac40d3c637b01c8daa92b7710e82415dca0a5087395111",
+          "17-114627-51783.png": "ece588bebda344df235043e230a970780d8e7f4729d7d8b9af6b6a29b5f79178",
+          "17-114627-51784.png": "1c4ddbb14ba98e75769520a13e255b24ff9701605df54d198b82c242a76ee473",
+          "17-114627-51785.png": "6f902c47a6e5ca4fe44401b4dc7c68d91fc779266bb751f8a8bd09504c0815ed"
+        }
+      }
     }
   ],
   "sources": {
@@ -1259,6 +2353,12 @@
       "licence": "CC BY 4.0",
       "attribution": "Work derived from MDT05 and PNOA orthophoto CC-BY 4.0 scne.es",
       "notice": "Data changed: resampled to the lattice points, heights rounded to 0.1 m, castle parts traced from the orthophoto."
+    },
+    "gsi-dem1a": {
+      "name": "GSI elevation tiles DEM1A (基盤地図情報数値標高モデル, about 1 m), cyberjapandata.gsi.go.jp/xyz/dem1a_png",
+      "licence": "Public Data License 1.0 (公共データ利用規約 第1.0版)",
+      "attribution": "地理院タイル（標高タイル（基盤地図情報数値標高モデル））を加工して作成",
+      "notice": "Data changed: resampled to UTM and to the lattice points, heights rounded to 0.1 m."
     }
   }
 }

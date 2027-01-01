@@ -225,6 +225,8 @@
 | 識別子 | 呼び名 | ほかの呼び名 | 意味 |
 | --- | --- | --- | --- |
 | `CastleSiteTerrain`（`castle.siteTerrain`） | 城の立地地形 | 立地地形、Castle site terrain | 城の敷地の下に作る地形（`natural`・`low-hill`・`steep-hill`・`cliff-crag`）。既定 `auto` |
+| `castle.footing: "ridge"`（`isHillCastle`） | 山城 | 尾根の城、hill castle | 日本の砦で、尾根に曲輪を並べた城。`"ground"` は自然の地面に1つの城壁で建つ城 |
+| `feature:castle:horikiri:*`（`isHillDitchId`） | 堀切 | 尾根の堀 | 山城の尾根を断ち切る空堀。両側の斜面へ竪堀として続く |
 | `FortApproachMode`（`castle.approachMode`） | 城門アプローチ | 入口アプローチ方式、Castle approach | 城門の前の堀・橋・バービカン・登城路の型。既定 `auto` |
 | `FortApproachPlan`（`approachPlan`） | 城門アプローチの計画 | アプローチ計画 | 城門アプローチの堀・橋・外バービカンの形と高さ |
 | `outerBarbican`（`FortApproachOuterBarbican`） | 外バービカン | 堀外バービカン、橋頭堡 | 城門アプローチの計画が置くバービカン。`kind` が `"barbican-gate"` は橋頭堡型、`"forecourt"` は前庭型 |

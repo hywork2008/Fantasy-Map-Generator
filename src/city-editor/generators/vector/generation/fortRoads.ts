@@ -194,6 +194,16 @@ const ALLOWANCES = [
   { grade: 2, work: 2.5, down: false }
 ];
 
+/** The path up to a hill castle, for people and pack horses: up to a grade of a third
+ * and a little (docs/plan/ce-meshless-japanese-hill-castles.md §4.4). */
+const TRAIL_ALLOWANCES = [
+  { grade: 1, work: 1, down: true },
+  { grade: 1.6, work: 1.2, down: true },
+  { grade: 2.5, work: 1.4, down: true },
+  { grade: 2.5, work: 1.8, down: false },
+  { grade: 3.2, work: 2.5, down: false }
+];
+
 const approachProfile = (
   stations: readonly Station[],
   ground: readonly number[],
@@ -239,12 +249,15 @@ const measured = (line: readonly Point[]): Station[] => {
 export function approachHolds(
   heightAt: (p: Point) => number,
   line: readonly Point[],
-  gateLevelMeters: number
+  gateLevelMeters: number,
+  trail = false
 ): boolean {
   const stations = stationsAlong(measured(line)),
     ground = stations.map(s => heightAt(s.point)),
     straight = Math.hypot(line[1][0] - line[0][0], line[1][1] - line[0][1]);
-  return !!approachProfile(stations, ground, new Map([[0, gateLevelMeters]]), Math.min(straight, 36), ALLOWANCES[0]);
+  return (trail ? TRAIL_ALLOWANCES.slice(0, 3) : ALLOWANCES.slice(0, 1)).some(
+    allow => !!approachProfile(stations, ground, new Map([[0, gateLevelMeters]]), Math.min(straight, 36), allow)
+  );
 }
 
 /** Whether a highway along `line` does; one with bridges is settled with them. */
@@ -296,11 +309,12 @@ export function gradeNaturalApproach(
       ? vectorTerrain(doc).roadLevelAt(stations.at(-1)!.point)
       : null,
     held = new Map([[0, gateLevelMeters], ...(foot === null ? [] : [[stations.length - 1, foot] as const])]);
-  for (const [k, allow] of ALLOWANCES.entries()) {
+  const trail = settings.castle?.footing === "ridge";
+  for (const [k, allow] of (trail ? TRAIL_ALLOWANCES : ALLOWANCES).entries()) {
     const heights = approachProfile(stations, ground, held, works, allow);
     if (!heights) continue;
     layRoadbed(doc, path, stations, ground, heights, [], CASTLE_FEATURE_ID);
-    return k <= 2;
+    return k <= (trail ? 3 : 2);
   }
   return false;
 }

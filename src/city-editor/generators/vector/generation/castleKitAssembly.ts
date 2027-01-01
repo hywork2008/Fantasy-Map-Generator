@@ -27,6 +27,7 @@ import { ringDistance, ringOutside } from "./castleRings";
 import { castleTierLevelAt, castleTierWorks } from "./castleTierPlan";
 import { type CastleTier, castleTiersFromEarthworks } from "./castleTiers";
 import { computeFoundationSkirtDepth, computeSegmentSkirtDepth } from "./fortApproach";
+import { type HillCastleLayout, hillCastleKit } from "./hillCastleWorks";
 
 /**
  * The generated castle as the castle kit's parts (castle overhaul C6, §7.2), for the 3D view: its plan is laid out again
@@ -51,11 +52,13 @@ export function vectorCastleAssembly(doc: VectorCityDocument):
        * leaves those pieces out and draws `gateWorks` instead.
        */
       legacyOutworkOutlines: Point[][];
+      /** A Japanese hill castle's wards, fences, gates and ways, in plan coordinates. */
+      hill?: HillCastleLayout;
     }
   | undefined {
   const laid = laidCastlePlan(doc);
   if (!laid) return undefined;
-  const { plan, site, ring, gatePoint, integrated, curtain, mound, platform, multiWard, fortFacilities } = laid;
+  const { plan, site, ring, gatePoint, integrated, curtain, mound, platform, multiWard, fortFacilities, hill } = laid;
   const terrain = vectorTerrain(doc),
     courtRelief = doc.environment?.relief
       ? {
@@ -175,7 +178,7 @@ export function vectorCastleAssembly(doc: VectorCityDocument):
   const innerRing = plan.ramparts.find(r => r.kind === "inner_wall")?.polygon,
     innerGate = plan.defensiveGates.find(d => d.kind === "simple_gate" && d.innerGate)?.innerGate,
     gateCourt =
-      plan.style === "japanese-shiro"
+      plan.style === "japanese-shiro" && !hill
         ? layGateCourt({
             ring,
             gate: gatePoint,
@@ -192,6 +195,26 @@ export function vectorCastleAssembly(doc: VectorCityDocument):
             towers: plan.towers
           })
         : undefined;
+  const toGround = ([x, y]: Point): [number, number] => [x, -y];
+  if (hill)
+    return {
+      baseMeters,
+      gateWorks: { outworks: [], bridges: [] },
+      legacyOutworkOutlines: [],
+      hill,
+      input: hillCastleKit(
+        castleAssemblyInput(plan, ring, gatePoint, {
+          id: CASTLE_FEATURE_ID,
+          toGround,
+          baseMeters,
+          ...(fortFacilities ? { fortFacilities } : {})
+        }),
+        hill,
+        baseMeters,
+        toGround,
+        terrain.heightAt
+      )
+    };
   return {
     baseMeters,
     gateWorks,
@@ -214,7 +237,7 @@ export function vectorCastleAssembly(doc: VectorCityDocument):
       : {}),
     input: castleAssemblyInput(plan, ring, gatePoint, {
       id: CASTLE_FEATURE_ID,
-      toGround: ([x, y]) => [x, -y],
+      toGround,
       baseMeters,
       ...(wallSkirtMeters ? { wallSkirtMeters } : {}),
       ...(towerSkirtMeters ? { towerSkirtMeters } : {}),

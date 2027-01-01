@@ -275,6 +275,16 @@ export function vectorTerrainRequest(
   };
 }
 
+/** Whether the castle asked for is a Japanese one: by its style, else by the region of the plots or the FMG culture. */
+function isJapaneseCastleChoice({
+  castle,
+  plotFabric,
+  descriptor
+}: Pick<VectorEditorGenerationInput["settings"], "castle" | "plotFabric" | "descriptor">): boolean {
+  if (castle?.style && castle.style !== "auto") return castle.style === "japanese-shiro";
+  return plotRegionOf(plotFabric) === "japan" || descriptor?.civilization?.fortification === "japanese";
+}
+
 /**
  * A fort's natural ground (docs/plan/ce-meshless-natural-fort-terrain.md §4): the country its landform names, or an FMG
  * burg's own heights. Undefined for any other group, and for a fort whose terrain was chosen another way
@@ -295,6 +305,8 @@ function fortGround(
       hasRivers: river,
       hasCoast: sea,
       castleStyle: settings.castle?.style,
+      japanese: isJapaneseCastleChoice(settings),
+      reliefClass: settings.fortRelief,
       approachMode: settings.castle?.approachMode,
       elevationPreset: settings.elevationPreset,
       terrainTemplate: settings.terrainField?.template

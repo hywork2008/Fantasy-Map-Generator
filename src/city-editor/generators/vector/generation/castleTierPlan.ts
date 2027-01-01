@@ -416,7 +416,7 @@ const lineLength = (line: readonly Point[]) =>
   line.reduce((n, p, i) => (i ? n + Math.hypot(p[0] - line[i - 1][0], p[1] - line[i - 1][1]) : 0), 0);
 
 /** The nearest points of two rings: `a`'s, `b`'s and the gap between them. */
-function closestPair(a: readonly Point[], b: readonly Point[]): { onA: Point; onB: Point; gap: number } {
+export function closestPair(a: readonly Point[], b: readonly Point[]): { onA: Point; onB: Point; gap: number } {
   let best = { onA: a[0], onB: b[0], gap: Infinity };
   const nearestOn = (p: Point, ring: readonly Point[]): Point => {
     let out = ring[0],

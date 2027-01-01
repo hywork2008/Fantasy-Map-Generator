@@ -1,0 +1,2248 @@
+{
+ "design": "docs/plan/ce-meshless-japanese-hill-castles.md",
+ "rows": [
+  {
+   "castle": "odani",
+   "spineMeters": 653,
+   "reliefMeters": 288,
+   "climbMeters": 86,
+   "wards": [
+    {
+     "station": 20,
+     "fromSpineMeters": 12,
+     "middle": [
+      -87,
+      -132
+     ],
+     "levelMeters": 310,
+     "areaM2": 756,
+     "alongMeters": 22,
+     "acrossMeters": 54,
+     "fallingShare": 0.25,
+     "scarpMeters": 3.8,
+     "scarpDegrees": 35
+    },
+    {
+     "station": 61,
+     "fromSpineMeters": 0,
+     "middle": [
+      -74,
+      -91
+     ],
+     "levelMeters": 321.1,
+     "areaM2": 712,
+     "alongMeters": 26,
+     "acrossMeters": 33,
+     "fallingShare": 0,
+     "scarpMeters": null,
+     "scarpDegrees": null
+    },
+    {
+     "station": 115,
+     "fromSpineMeters": 13,
+     "middle": [
+      -43,
+      -45
+     ],
+     "levelMeters": 337.2,
+     "areaM2": 428,
+     "alongMeters": 44,
+     "acrossMeters": 12,
+     "fallingShare": 0.33,
+     "scarpMeters": 6.2,
+     "scarpDegrees": 38
+    },
+    {
+     "station": 134,
+     "fromSpineMeters": 0,
+     "middle": [
+      -20,
+      -42
+     ],
+     "levelMeters": 339.9,
+     "areaM2": 380,
+     "alongMeters": 34,
+     "acrossMeters": 14,
+     "fallingShare": 0.33,
+     "scarpMeters": 4.1,
+     "scarpDegrees": 35
+    },
+    {
+     "station": 145,
+     "fromSpineMeters": 34,
+     "middle": [
+      -40,
+      -12
+     ],
+     "levelMeters": 330.1,
+     "areaM2": 220,
+     "alongMeters": 29,
+     "acrossMeters": 11,
+     "fallingShare": 0,
+     "scarpMeters": null,
+     "scarpDegrees": null
+    },
+    {
+     "station": 208,
+     "fromSpineMeters": 0,
+     "middle": [
+      27,
+      14
+     ],
+     "levelMeters": 342.8,
+     "areaM2": 2856,
+     "alongMeters": 87,
+     "acrossMeters": 38,
+     "fallingShare": 0.38,
+     "scarpMeters": 10.9,
+     "scarpDegrees": 40
+    },
+    {
+     "station": 263,
+     "fromSpineMeters": 1,
+     "middle": [
+      66,
+      54
+     ],
+     "levelMeters": 349.3,
+     "areaM2": 204,
+     "alongMeters": 19,
+     "acrossMeters": 19,
+     "fallingShare": 0.33,
+     "scarpMeters": 5.5,
+     "scarpDegrees": 38
+    },
+    {
+     "station": 281,
+     "fromSpineMeters": 2,
+     "middle": [
+      76,
+      69
+     ],
+     "levelMeters": 350.6,
+     "areaM2": 336,
+     "alongMeters": 19,
+     "acrossMeters": 23,
+     "fallingShare": 0.5,
+     "scarpMeters": 7.6,
+     "scarpDegrees": 44
+    },
+    {
+     "station": 287,
+     "fromSpineMeters": 23,
+     "middle": [
+      102,
+      68
+     ],
+     "levelMeters": 340.1,
+     "areaM2": 280,
+     "alongMeters": 33,
+     "acrossMeters": 20,
+     "fallingShare": 0.29,
+     "scarpMeters": 7.1,
+     "scarpDegrees": 46
+    },
+    {
+     "station": 309,
+     "fromSpineMeters": 9,
+     "middle": [
+      76,
+      96
+     ],
+     "levelMeters": 341.8,
+     "areaM2": 380,
+     "alongMeters": 19,
+     "acrossMeters": 34,
+     "fallingShare": 0.17,
+     "scarpMeters": 5.1,
+     "scarpDegrees": 45
+    },
+    {
+     "station": 339,
+     "fromSpineMeters": 7,
+     "middle": [
+      85,
+      125
+     ],
+     "levelMeters": 349.5,
+     "areaM2": 296,
+     "alongMeters": 17,
+     "acrossMeters": 20,
+     "fallingShare": 0.5,
+     "scarpMeters": 6,
+     "scarpDegrees": 46
+    },
+    {
+     "station": 358,
+     "fromSpineMeters": 2,
+     "middle": [
+      94,
+      143
+     ],
+     "levelMeters": 351.5,
+     "areaM2": 208,
+     "alongMeters": 18,
+     "acrossMeters": 20,
+     "fallingShare": 0.04,
+     "scarpMeters": 7.9,
+     "scarpDegrees": 37
+    },
+    {
+     "station": 376,
+     "fromSpineMeters": 6,
+     "middle": [
+      106,
+      157
+     ],
+     "levelMeters": 354.2,
+     "areaM2": 416,
+     "alongMeters": 21,
+     "acrossMeters": 26,
+     "fallingShare": 0.46,
+     "scarpMeters": 22,
+     "scarpDegrees": 44
+    },
+    {
+     "station": 405,
+     "fromSpineMeters": 6,
+     "middle": [
+      115,
+      185
+     ],
+     "levelMeters": 360.4,
+     "areaM2": 188,
+     "alongMeters": 13,
+     "acrossMeters": 20,
+     "fallingShare": 0.21,
+     "scarpMeters": 8.8,
+     "scarpDegrees": 40
+    },
+    {
+     "station": 419,
+     "fromSpineMeters": 22,
+     "middle": [
+      93,
+      208
+     ],
+     "levelMeters": 359.7,
+     "areaM2": 180,
+     "alongMeters": 15,
+     "acrossMeters": 15,
+     "fallingShare": 0.33,
+     "scarpMeters": 7.3,
+     "scarpDegrees": 39
+    },
+    {
+     "station": 423,
+     "fromSpineMeters": 10,
+     "middle": [
+      124,
+      201
+     ],
+     "levelMeters": 363.2,
+     "areaM2": 512,
+     "alongMeters": 17,
+     "acrossMeters": 35,
+     "fallingShare": 0.38,
+     "scarpMeters": 1.7,
+     "scarpDegrees": 30
+    },
+    {
+     "station": 450,
+     "fromSpineMeters": 40,
+     "middle": [
+      86,
+      243
+     ],
+     "levelMeters": 355.2,
+     "areaM2": 768,
+     "alongMeters": 46,
+     "acrossMeters": 24,
+     "fallingShare": 0.21,
+     "scarpMeters": 3.7,
+     "scarpDegrees": 35
+    },
+    {
+     "station": 455,
+     "fromSpineMeters": 34,
+     "middle": [
+      157,
+      224
+     ],
+     "levelMeters": 364.8,
+     "areaM2": 340,
+     "alongMeters": 35,
+     "acrossMeters": 12,
+     "fallingShare": 0.38,
+     "scarpMeters": 5.3,
+     "scarpDegrees": 41
+    },
+    {
+     "station": 465,
+     "fromSpineMeters": 0,
+     "middle": [
+      128,
+      244
+     ],
+     "levelMeters": 367.6,
+     "areaM2": 1468,
+     "alongMeters": 50,
+     "acrossMeters": 32,
+     "fallingShare": 0.29,
+     "scarpMeters": 4.6,
+     "scarpDegrees": 35
+    },
+    {
+     "station": 510,
+     "fromSpineMeters": 21,
+     "middle": [
+      115,
+      292
+     ],
+     "levelMeters": 372.2,
+     "areaM2": 432,
+     "alongMeters": 23,
+     "acrossMeters": 25,
+     "fallingShare": 0.38,
+     "scarpMeters": 8.9,
+     "scarpDegrees": 40
+    },
+    {
+     "station": 514,
+     "fromSpineMeters": 10,
+     "middle": [
+      147,
+      291
+     ],
+     "levelMeters": 374.6,
+     "areaM2": 556,
+     "alongMeters": 30,
+     "acrossMeters": 26,
+     "fallingShare": 0.29,
+     "scarpMeters": 5.8,
+     "scarpDegrees": 42
+    },
+    {
+     "station": 567,
+     "fromSpineMeters": 5,
+     "middle": [
+      139,
+      346
+     ],
+     "levelMeters": 391.1,
+     "areaM2": 364,
+     "alongMeters": 22,
+     "acrossMeters": 24,
+     "fallingShare": 0.08,
+     "scarpMeters": 41.8,
+     "scarpDegrees": 42
+    },
+    {
+     "station": 599,
+     "fromSpineMeters": 4,
+     "middle": [
+      145,
+      377
+     ],
+     "levelMeters": 393.9,
+     "areaM2": 868,
+     "alongMeters": 36,
+     "acrossMeters": 28,
+     "fallingShare": 0.17,
+     "scarpMeters": 42,
+     "scarpDegrees": 43
+    },
+    {
+     "station": 629,
+     "fromSpineMeters": 27,
+     "middle": [
+      179,
+      403
+     ],
+     "levelMeters": 387.9,
+     "areaM2": 164,
+     "alongMeters": 20,
+     "acrossMeters": 10,
+     "fallingShare": 0.04,
+     "scarpMeters": 1,
+     "scarpDegrees": 0
+    },
+    {
+     "station": 641,
+     "fromSpineMeters": 3,
+     "middle": [
+      157,
+      417
+     ],
+     "levelMeters": 396.4,
+     "areaM2": 388,
+     "alongMeters": 33,
+     "acrossMeters": 20,
+     "fallingShare": 0.42,
+     "scarpMeters": 42.7,
+     "scarpDegrees": 43
+    }
+   ],
+   "ditches": [
+    {
+     "station": 315,
+     "depthMeters": 7.9,
+     "widthMeters": 32,
+     "floorMeters": 341.6
+    }
+   ]
+  },
+  {
+   "castle": "takane",
+   "spineMeters": 227,
+   "reliefMeters": 188,
+   "climbMeters": 0,
+   "wards": [
+    {
+     "station": 19,
+     "fromSpineMeters": 8,
+     "middle": [
+      -1,
+      46
+     ],
+     "levelMeters": 415.9,
+     "areaM2": 360,
+     "alongMeters": 27,
+     "acrossMeters": 18,
+     "fallingShare": 0.54,
+     "scarpMeters": 21.5,
+     "scarpDegrees": 46
+    }
+   ],
+   "ditches": [
+    {
+     "station": 47,
+     "depthMeters": 3.1,
+     "widthMeters": 15,
+     "floorMeters": 411.4
+    },
+    {
+     "station": 80,
+     "depthMeters": 3.5,
+     "widthMeters": 10,
+     "floorMeters": 408.4
+    },
+    {
+     "station": 117,
+     "depthMeters": 5.9,
+     "widthMeters": 28,
+     "floorMeters": 404.5
+    },
+    {
+     "station": 207,
+     "depthMeters": 2.8,
+     "widthMeters": 31,
+     "floorMeters": 409.5
+    }
+   ]
+  },
+  {
+   "castle": "torigoe",
+   "spineMeters": 293,
+   "reliefMeters": 139,
+   "climbMeters": 20,
+   "wards": [
+    {
+     "station": 12,
+     "fromSpineMeters": 7,
+     "middle": [
+      -67,
+      161
+     ],
+     "levelMeters": 305.5,
+     "areaM2": 1008,
+     "alongMeters": 38,
+     "acrossMeters": 32,
+     "fallingShare": 0.58,
+     "scarpMeters": 8.5,
+     "scarpDegrees": 40
+    },
+    {
+     "station": 60,
+     "fromSpineMeters": 21,
+     "middle": [
+      -52,
+      113
+     ],
+     "levelMeters": 297,
+     "areaM2": 476,
+     "alongMeters": 28,
+     "acrossMeters": 45,
+     "fallingShare": 0.08,
+     "scarpMeters": 1.8,
+     "scarpDegrees": 0
+    },
+    {
+     "station": 63,
+     "fromSpineMeters": 35,
+     "middle": [
+      -3,
+      141
+     ],
+     "levelMeters": 292.8,
+     "areaM2": 1204,
+     "alongMeters": 47,
+     "acrossMeters": 47,
+     "fallingShare": 0.29,
+     "scarpMeters": 2.4,
+     "scarpDegrees": 0
+    },
+    {
+     "station": 81,
+     "fromSpineMeters": 8,
+     "middle": [
+      -17,
+      106
+     ],
+     "levelMeters": 307.1,
+     "areaM2": 292,
+     "alongMeters": 14,
+     "acrossMeters": 24,
+     "fallingShare": 0.75,
+     "scarpMeters": 11.3,
+     "scarpDegrees": 45
+    },
+    {
+     "station": 115,
+     "fromSpineMeters": 0,
+     "middle": [
+      -24,
+      72
+     ],
+     "levelMeters": 311,
+     "areaM2": 668,
+     "alongMeters": 32,
+     "acrossMeters": 23,
+     "fallingShare": 0.5,
+     "scarpMeters": 7.2,
+     "scarpDegrees": 48
+    },
+    {
+     "station": 156,
+     "fromSpineMeters": 8,
+     "middle": [
+      -24,
+      28
+     ],
+     "levelMeters": 309.7,
+     "areaM2": 848,
+     "alongMeters": 44,
+     "acrossMeters": 36,
+     "fallingShare": 0.42,
+     "scarpMeters": 2.6,
+     "scarpDegrees": 0
+    },
+    {
+     "station": 202,
+     "fromSpineMeters": 0,
+     "middle": [
+      9,
+      -5
+     ],
+     "levelMeters": 312.6,
+     "areaM2": 544,
+     "alongMeters": 24,
+     "acrossMeters": 30,
+     "fallingShare": 0.75,
+     "scarpMeters": 9.1,
+     "scarpDegrees": 42
+    },
+    {
+     "station": 253,
+     "fromSpineMeters": 0,
+     "middle": [
+      57,
+      -22
+     ],
+     "levelMeters": 310.3,
+     "areaM2": 800,
+     "alongMeters": 52,
+     "acrossMeters": 20,
+     "fallingShare": 0.42,
+     "scarpMeters": 5.2,
+     "scarpDegrees": 37
+    }
+   ],
+   "ditches": [
+    {
+     "station": 61,
+     "depthMeters": 3.4,
+     "widthMeters": 26,
+     "floorMeters": 295.3
+    },
+    {
+     "station": 227,
+     "depthMeters": 2.5,
+     "widthMeters": 14,
+     "floorMeters": 308.3
+    }
+   ]
+  },
+  {
+   "castle": "kasugayama",
+   "spineMeters": 482,
+   "reliefMeters": 146,
+   "climbMeters": 39,
+   "wards": [
+    {
+     "station": 0,
+     "fromSpineMeters": 23,
+     "middle": [
+      33,
+      29
+     ],
+     "levelMeters": 171.1,
+     "areaM2": 460,
+     "alongMeters": 32,
+     "acrossMeters": 27,
+     "fallingShare": 0.33,
+     "scarpMeters": 11.8,
+     "scarpDegrees": 42
+    },
+    {
+     "station": 7,
+     "fromSpineMeters": 1,
+     "middle": [
+      12,
+      9
+     ],
+     "levelMeters": 180,
+     "areaM2": 384,
+     "alongMeters": 25,
+     "acrossMeters": 21,
+     "fallingShare": 0.63,
+     "scarpMeters": 8.6,
+     "scarpDegrees": 43
+    },
+    {
+     "station": 44,
+     "fromSpineMeters": 2,
+     "middle": [
+      3,
+      -28
+     ],
+     "levelMeters": 178.9,
+     "areaM2": 260,
+     "alongMeters": 17,
+     "acrossMeters": 21,
+     "fallingShare": 0.63,
+     "scarpMeters": 11.5,
+     "scarpDegrees": 46
+    },
+    {
+     "station": 69,
+     "fromSpineMeters": 19,
+     "middle": [
+      -28,
+      -21
+     ],
+     "levelMeters": 169.4,
+     "areaM2": 160,
+     "alongMeters": 13,
+     "acrossMeters": 17,
+     "fallingShare": 0.29,
+     "scarpMeters": 6.2,
+     "scarpDegrees": 39
+    },
+    {
+     "station": 101,
+     "fromSpineMeters": 2,
+     "middle": [
+      -48,
+      -55
+     ],
+     "levelMeters": 154.7,
+     "areaM2": 244,
+     "alongMeters": 26,
+     "acrossMeters": 15,
+     "fallingShare": 0.17,
+     "scarpMeters": 11.8,
+     "scarpDegrees": 38
+    },
+    {
+     "station": 102,
+     "fromSpineMeters": 35,
+     "middle": [
+      -36,
+      -85
+     ],
+     "levelMeters": 141.3,
+     "areaM2": 612,
+     "alongMeters": 40,
+     "acrossMeters": 18,
+     "fallingShare": 0.21,
+     "scarpMeters": 3.1,
+     "scarpDegrees": 33
+    },
+    {
+     "station": 144,
+     "fromSpineMeters": 0,
+     "middle": [
+      -88,
+      -70
+     ],
+     "levelMeters": 162.3,
+     "areaM2": 1056,
+     "alongMeters": 47,
+     "acrossMeters": 48,
+     "fallingShare": 0.63,
+     "scarpMeters": 3.1,
+     "scarpDegrees": 36
+    },
+    {
+     "station": 160,
+     "fromSpineMeters": 13,
+     "middle": [
+      -107,
+      -62
+     ],
+     "levelMeters": 157.7,
+     "areaM2": 344,
+     "alongMeters": 29,
+     "acrossMeters": 14,
+     "fallingShare": 0.21,
+     "scarpMeters": 2.5,
+     "scarpDegrees": 32
+    },
+    {
+     "station": 192,
+     "fromSpineMeters": 3,
+     "middle": [
+      -135,
+      -81
+     ],
+     "levelMeters": 153.7,
+     "areaM2": 1100,
+     "alongMeters": 29,
+     "acrossMeters": 48,
+     "fallingShare": 0.38,
+     "scarpMeters": 3.4,
+     "scarpDegrees": 38
+    },
+    {
+     "station": 215,
+     "fromSpineMeters": 30,
+     "middle": [
+      -165,
+      -62
+     ],
+     "levelMeters": 146.9,
+     "areaM2": 208,
+     "alongMeters": 21,
+     "acrossMeters": 18,
+     "fallingShare": 0.13,
+     "scarpMeters": 2.3,
+     "scarpDegrees": 31
+    },
+    {
+     "station": 262,
+     "fromSpineMeters": 0,
+     "middle": [
+      -201,
+      -105
+     ],
+     "levelMeters": 160.3,
+     "areaM2": 776,
+     "alongMeters": 41,
+     "acrossMeters": 28,
+     "fallingShare": 0.58,
+     "scarpMeters": 6.8,
+     "scarpDegrees": 40
+    },
+    {
+     "station": 320,
+     "fromSpineMeters": 5,
+     "middle": [
+      -256,
+      -86
+     ],
+     "levelMeters": 157.8,
+     "areaM2": 320,
+     "alongMeters": 27,
+     "acrossMeters": 19,
+     "fallingShare": 0.17,
+     "scarpMeters": 10.1,
+     "scarpDegrees": 42
+    },
+    {
+     "station": 372,
+     "fromSpineMeters": 1,
+     "middle": [
+      -301,
+      -59
+     ],
+     "levelMeters": 157.8,
+     "areaM2": 812,
+     "alongMeters": 27,
+     "acrossMeters": 35,
+     "fallingShare": 0.38,
+     "scarpMeters": 9.3,
+     "scarpDegrees": 39
+    },
+    {
+     "station": 397,
+     "fromSpineMeters": 0,
+     "middle": [
+      -314,
+      -38
+     ],
+     "levelMeters": 156.1,
+     "areaM2": 348,
+     "alongMeters": 21,
+     "acrossMeters": 23,
+     "fallingShare": 0,
+     "scarpMeters": null,
+     "scarpDegrees": null
+    },
+    {
+     "station": 415,
+     "fromSpineMeters": 29,
+     "middle": [
+      -299,
+      -7
+     ],
+     "levelMeters": 146.8,
+     "areaM2": 520,
+     "alongMeters": 50,
+     "acrossMeters": 24,
+     "fallingShare": 0.25,
+     "scarpMeters": 3.4,
+     "scarpDegrees": 36
+    },
+    {
+     "station": 416,
+     "fromSpineMeters": 4,
+     "middle": [
+      -320,
+      -19
+     ],
+     "levelMeters": 154.4,
+     "areaM2": 284,
+     "alongMeters": 29,
+     "acrossMeters": 20,
+     "fallingShare": 0.29,
+     "scarpMeters": 5.3,
+     "scarpDegrees": 39
+    },
+    {
+     "station": 460,
+     "fromSpineMeters": 27,
+     "middle": [
+      -370,
+      2
+     ],
+     "levelMeters": 155.1,
+     "areaM2": 204,
+     "alongMeters": 20,
+     "acrossMeters": 16,
+     "fallingShare": 0.33,
+     "scarpMeters": 2.5,
+     "scarpDegrees": 33
+    },
+    {
+     "station": 481,
+     "fromSpineMeters": 0,
+     "middle": [
+      -358,
+      34
+     ],
+     "levelMeters": 151.5,
+     "areaM2": 1380,
+     "alongMeters": 48,
+     "acrossMeters": 34,
+     "fallingShare": 0.38,
+     "scarpMeters": 1.5,
+     "scarpDegrees": 0
+    }
+   ],
+   "ditches": [
+    {
+     "station": 95,
+     "depthMeters": 5.9,
+     "widthMeters": 34,
+     "floorMeters": 155.6
+    },
+    {
+     "station": 219,
+     "depthMeters": 5.1,
+     "widthMeters": 19,
+     "floorMeters": 149.3
+    },
+    {
+     "station": 301,
+     "depthMeters": 5.4,
+     "widthMeters": 18,
+     "floorMeters": 152.7
+    },
+    {
+     "station": 348,
+     "depthMeters": 4.4,
+     "widthMeters": 15,
+     "floorMeters": 153.6
+    },
+    {
+     "station": 452,
+     "depthMeters": 3.2,
+     "widthMeters": 12,
+     "floorMeters": 150.1
+    }
+   ]
+  },
+  {
+   "castle": "nanao",
+   "spineMeters": 660,
+   "reliefMeters": 173,
+   "climbMeters": 109,
+   "wards": [
+    {
+     "station": 0,
+     "fromSpineMeters": 1,
+     "middle": [
+      153,
+      -47
+     ],
+     "levelMeters": 308.2,
+     "areaM2": 2068,
+     "alongMeters": 78,
+     "acrossMeters": 41,
+     "fallingShare": 0.29,
+     "scarpMeters": 12.2,
+     "scarpDegrees": 37
+    },
+    {
+     "station": 49,
+     "fromSpineMeters": 21,
+     "middle": [
+      110,
+      -16
+     ],
+     "levelMeters": 293.2,
+     "areaM2": 808,
+     "alongMeters": 43,
+     "acrossMeters": 27,
+     "fallingShare": 0.08,
+     "scarpMeters": 14.9,
+     "scarpDegrees": 56
+    },
+    {
+     "station": 68,
+     "fromSpineMeters": 32,
+     "middle": [
+      93,
+      -1
+     ],
+     "levelMeters": 290.3,
+     "areaM2": 284,
+     "alongMeters": 28,
+     "acrossMeters": 21,
+     "fallingShare": 0.42,
+     "scarpMeters": 11,
+     "scarpDegrees": 46
+    },
+    {
+     "station": 145,
+     "fromSpineMeters": 1,
+     "middle": [
+      11,
+      -16
+     ],
+     "levelMeters": 305.3,
+     "areaM2": 1176,
+     "alongMeters": 48,
+     "acrossMeters": 34,
+     "fallingShare": 0.42,
+     "scarpMeters": 25.1,
+     "scarpDegrees": 48
+    },
+    {
+     "station": 181,
+     "fromSpineMeters": 38,
+     "middle": [
+      -38,
+      3
+     ],
+     "levelMeters": 291.3,
+     "areaM2": 912,
+     "alongMeters": 41,
+     "acrossMeters": 32,
+     "fallingShare": 0.13,
+     "scarpMeters": 1.2,
+     "scarpDegrees": 0
+    },
+    {
+     "station": 188,
+     "fromSpineMeters": 3,
+     "middle": [
+      -27,
+      -38
+     ],
+     "levelMeters": 304.3,
+     "areaM2": 356,
+     "alongMeters": 21,
+     "acrossMeters": 21,
+     "fallingShare": 0.63,
+     "scarpMeters": 25.4,
+     "scarpDegrees": 47
+    },
+    {
+     "station": 236,
+     "fromSpineMeters": 45,
+     "middle": [
+      -51,
+      -96
+     ],
+     "levelMeters": 264.7,
+     "areaM2": 156,
+     "alongMeters": 17,
+     "acrossMeters": 12,
+     "fallingShare": 0.13,
+     "scarpMeters": 11.4,
+     "scarpDegrees": 37
+    },
+    {
+     "station": 341,
+     "fromSpineMeters": 0,
+     "middle": [
+      -173,
+      -76
+     ],
+     "levelMeters": 272.6,
+     "areaM2": 2068,
+     "alongMeters": 48,
+     "acrossMeters": 53,
+     "fallingShare": 0.54,
+     "scarpMeters": 14.8,
+     "scarpDegrees": 49
+    },
+    {
+     "station": 407,
+     "fromSpineMeters": 0,
+     "middle": [
+      -236,
+      -61
+     ],
+     "levelMeters": 254.7,
+     "areaM2": 2100,
+     "alongMeters": 41,
+     "acrossMeters": 55,
+     "fallingShare": 0.5,
+     "scarpMeters": 5.2,
+     "scarpDegrees": 37
+    },
+    {
+     "station": 420,
+     "fromSpineMeters": 37,
+     "middle": [
+      -265,
+      -88
+     ],
+     "levelMeters": 247.5,
+     "areaM2": 192,
+     "alongMeters": 16,
+     "acrossMeters": 16,
+     "fallingShare": 0.21,
+     "scarpMeters": 14.5,
+     "scarpDegrees": 41
+    },
+    {
+     "station": 442,
+     "fromSpineMeters": 21,
+     "middle": [
+      -259,
+      -27
+     ],
+     "levelMeters": 247.6,
+     "areaM2": 396,
+     "alongMeters": 23,
+     "acrossMeters": 24,
+     "fallingShare": 0.29,
+     "scarpMeters": 4.7,
+     "scarpDegrees": 37
+    },
+    {
+     "station": 449,
+     "fromSpineMeters": 5,
+     "middle": [
+      -276,
+      -46
+     ],
+     "levelMeters": 250.3,
+     "areaM2": 340,
+     "alongMeters": 25,
+     "acrossMeters": 17,
+     "fallingShare": 0.38,
+     "scarpMeters": 3.1,
+     "scarpDegrees": 36
+    },
+    {
+     "station": 469,
+     "fromSpineMeters": 6,
+     "middle": [
+      -290,
+      -28
+     ],
+     "levelMeters": 245.6,
+     "areaM2": 228,
+     "alongMeters": 21,
+     "acrossMeters": 20,
+     "fallingShare": 0.46,
+     "scarpMeters": 16.3,
+     "scarpDegrees": 47
+    },
+    {
+     "station": 509,
+     "fromSpineMeters": 0,
+     "middle": [
+      -328,
+      -15
+     ],
+     "levelMeters": 228.7,
+     "areaM2": 408,
+     "alongMeters": 22,
+     "acrossMeters": 21,
+     "fallingShare": 0.29,
+     "scarpMeters": 14.6,
+     "scarpDegrees": 46
+    },
+    {
+     "station": 556,
+     "fromSpineMeters": 0,
+     "middle": [
+      -371,
+      6
+     ],
+     "levelMeters": 224.9,
+     "areaM2": 1100,
+     "alongMeters": 59,
+     "acrossMeters": 20,
+     "fallingShare": 0.46,
+     "scarpMeters": 18.1,
+     "scarpDegrees": 45
+    },
+    {
+     "station": 659,
+     "fromSpineMeters": 40,
+     "middle": [
+      -447,
+      86
+     ],
+     "levelMeters": 199.4,
+     "areaM2": 420,
+     "alongMeters": 40,
+     "acrossMeters": 20,
+     "fallingShare": 0.25,
+     "scarpMeters": 8,
+     "scarpDegrees": 42
+    },
+    {
+     "station": 660,
+     "fromSpineMeters": 0,
+     "middle": [
+      -465,
+      51
+     ],
+     "levelMeters": 213.4,
+     "areaM2": 2556,
+     "alongMeters": 88,
+     "acrossMeters": 41,
+     "fallingShare": 0.46,
+     "scarpMeters": 12.9,
+     "scarpDegrees": 38
+    }
+   ],
+   "ditches": [
+    {
+     "station": 90,
+     "depthMeters": 13.1,
+     "widthMeters": 36,
+     "floorMeters": 284.1
+    },
+    {
+     "station": 156,
+     "depthMeters": 2.3,
+     "widthMeters": 30,
+     "floorMeters": 305.3
+    }
+   ]
+  },
+  {
+   "castle": "kannonji",
+   "spineMeters": 514,
+   "reliefMeters": 288,
+   "climbMeters": 98,
+   "wards": [
+    {
+     "station": 0,
+     "fromSpineMeters": 0,
+     "middle": [
+      -312,
+      184
+     ],
+     "levelMeters": 434.6,
+     "areaM2": 324,
+     "alongMeters": 18,
+     "acrossMeters": 25,
+     "fallingShare": 0.08,
+     "scarpMeters": 1.7,
+     "scarpDegrees": 26
+    },
+    {
+     "station": 2,
+     "fromSpineMeters": 30,
+     "middle": [
+      -298,
+      157
+     ],
+     "levelMeters": 430.6,
+     "areaM2": 388,
+     "alongMeters": 24,
+     "acrossMeters": 34,
+     "fallingShare": 0.21,
+     "scarpMeters": 1.4,
+     "scarpDegrees": 0
+    },
+    {
+     "station": 86,
+     "fromSpineMeters": 1,
+     "middle": [
+      -384,
+      138
+     ],
+     "levelMeters": 413.1,
+     "areaM2": 328,
+     "alongMeters": 27,
+     "acrossMeters": 14,
+     "fallingShare": 0.04,
+     "scarpMeters": 11.4,
+     "scarpDegrees": 39
+    },
+    {
+     "station": 95,
+     "fromSpineMeters": 36,
+     "middle": [
+      -411,
+      164
+     ],
+     "levelMeters": 401.2,
+     "areaM2": 244,
+     "alongMeters": 26,
+     "acrossMeters": 12,
+     "fallingShare": 0.13,
+     "scarpMeters": 9.3,
+     "scarpDegrees": 44
+    },
+    {
+     "station": 121,
+     "fromSpineMeters": 0,
+     "middle": [
+      -414,
+      119
+     ],
+     "levelMeters": 411,
+     "areaM2": 312,
+     "alongMeters": 22,
+     "acrossMeters": 23,
+     "fallingShare": 0.08,
+     "scarpMeters": 3.5,
+     "scarpDegrees": 30
+    },
+    {
+     "station": 121,
+     "fromSpineMeters": 42,
+     "middle": [
+      -442,
+      151
+     ],
+     "levelMeters": 401.9,
+     "areaM2": 152,
+     "alongMeters": 12,
+     "acrossMeters": 19,
+     "fallingShare": 0.13,
+     "scarpMeters": 7.7,
+     "scarpDegrees": 34
+    },
+    {
+     "station": 141,
+     "fromSpineMeters": 9,
+     "middle": [
+      -417,
+      97
+     ],
+     "levelMeters": 406,
+     "areaM2": 228,
+     "alongMeters": 21,
+     "acrossMeters": 22,
+     "fallingShare": 0.08,
+     "scarpMeters": 14.4,
+     "scarpDegrees": 52
+    },
+    {
+     "station": 205,
+     "fromSpineMeters": 0,
+     "middle": [
+      -459,
+      48
+     ],
+     "levelMeters": 395.6,
+     "areaM2": 1848,
+     "alongMeters": 58,
+     "acrossMeters": 44,
+     "fallingShare": 0.17,
+     "scarpMeters": 19.9,
+     "scarpDegrees": 49
+    },
+    {
+     "station": 284,
+     "fromSpineMeters": 39,
+     "middle": [
+      -438,
+      -38
+     ],
+     "levelMeters": 380.9,
+     "areaM2": 228,
+     "alongMeters": 22,
+     "acrossMeters": 17,
+     "fallingShare": 0.5,
+     "scarpMeters": 4.8,
+     "scarpDegrees": 38
+    },
+    {
+     "station": 295,
+     "fromSpineMeters": 0,
+     "middle": [
+      -479,
+      -40
+     ],
+     "levelMeters": 375.9,
+     "areaM2": 1444,
+     "alongMeters": 43,
+     "acrossMeters": 48,
+     "fallingShare": 0.17,
+     "scarpMeters": 7.3,
+     "scarpDegrees": 48
+    },
+    {
+     "station": 307,
+     "fromSpineMeters": 31,
+     "middle": [
+      -511,
+      -49
+     ],
+     "levelMeters": 368,
+     "areaM2": 188,
+     "alongMeters": 13,
+     "acrossMeters": 21,
+     "fallingShare": 0.21,
+     "scarpMeters": 10.7,
+     "scarpDegrees": 45
+    },
+    {
+     "station": 333,
+     "fromSpineMeters": 14,
+     "middle": [
+      -468,
+      -79
+     ],
+     "levelMeters": 373.6,
+     "areaM2": 168,
+     "alongMeters": 20,
+     "acrossMeters": 12,
+     "fallingShare": 0.25,
+     "scarpMeters": 11.1,
+     "scarpDegrees": 43
+    },
+    {
+     "station": 432,
+     "fromSpineMeters": 0,
+     "middle": [
+      -490,
+      -176
+     ],
+     "levelMeters": 364.4,
+     "areaM2": 1896,
+     "alongMeters": 52,
+     "acrossMeters": 63,
+     "fallingShare": 0.17,
+     "scarpMeters": 12,
+     "scarpDegrees": 39
+    },
+    {
+     "station": 514,
+     "fromSpineMeters": 1,
+     "middle": [
+      -450,
+      -248
+     ],
+     "levelMeters": 337,
+     "areaM2": 208,
+     "alongMeters": 20,
+     "acrossMeters": 25,
+     "fallingShare": 0.29,
+     "scarpMeters": 17.5,
+     "scarpDegrees": 51
+    }
+   ],
+   "ditches": []
+  },
+  {
+   "castle": "gassan-toda",
+   "spineMeters": 311,
+   "reliefMeters": 163,
+   "climbMeters": 15,
+   "wards": [
+    {
+     "station": 3,
+     "fromSpineMeters": 1,
+     "middle": [
+      -188,
+      81
+     ],
+     "levelMeters": 173.3,
+     "areaM2": 456,
+     "alongMeters": 40,
+     "acrossMeters": 18,
+     "fallingShare": 0.25,
+     "scarpMeters": 45.5,
+     "scarpDegrees": 45
+    },
+    {
+     "station": 68,
+     "fromSpineMeters": 5,
+     "middle": [
+      -127,
+      57
+     ],
+     "levelMeters": 183.5,
+     "areaM2": 1028,
+     "alongMeters": 69,
+     "acrossMeters": 30,
+     "fallingShare": 0.42,
+     "scarpMeters": 16.9,
+     "scarpDegrees": 43
+    },
+    {
+     "station": 129,
+     "fromSpineMeters": 1,
+     "middle": [
+      -70,
+      36
+     ],
+     "levelMeters": 185.4,
+     "areaM2": 520,
+     "alongMeters": 32,
+     "acrossMeters": 23,
+     "fallingShare": 0.58,
+     "scarpMeters": 51.3,
+     "scarpDegrees": 51
+    },
+    {
+     "station": 215,
+     "fromSpineMeters": 4,
+     "middle": [
+      -8,
+      -21
+     ],
+     "levelMeters": 186.5,
+     "areaM2": 836,
+     "alongMeters": 59,
+     "acrossMeters": 23,
+     "fallingShare": 0.33,
+     "scarpMeters": 45.5,
+     "scarpDegrees": 46
+    },
+    {
+     "station": 281,
+     "fromSpineMeters": 1,
+     "middle": [
+      46,
+      -59
+     ],
+     "levelMeters": 188.6,
+     "areaM2": 808,
+     "alongMeters": 61,
+     "acrossMeters": 23,
+     "fallingShare": 0.38,
+     "scarpMeters": 19.7,
+     "scarpDegrees": 46
+    }
+   ],
+   "ditches": [
+    {
+     "station": 159,
+     "depthMeters": 7.2,
+     "widthMeters": 27,
+     "floorMeters": 178.3
+    }
+   ]
+  },
+  {
+   "castle": "yoshida-koriyama",
+   "spineMeters": 337,
+   "reliefMeters": 187,
+   "climbMeters": 35,
+   "wards": [
+    {
+     "station": 0,
+     "fromSpineMeters": 2,
+     "middle": [
+      30,
+      -108
+     ],
+     "levelMeters": 378.8,
+     "areaM2": 836,
+     "alongMeters": 41,
+     "acrossMeters": 32,
+     "fallingShare": 0.46,
+     "scarpMeters": 7,
+     "scarpDegrees": 41
+    },
+    {
+     "station": 0,
+     "fromSpineMeters": 34,
+     "middle": [
+      62,
+      -111
+     ],
+     "levelMeters": 374.3,
+     "areaM2": 236,
+     "alongMeters": 18,
+     "acrossMeters": 20,
+     "fallingShare": 0.38,
+     "scarpMeters": 5.2,
+     "scarpDegrees": 36
+    },
+    {
+     "station": 14,
+     "fromSpineMeters": 14,
+     "middle": [
+      9,
+      -106
+     ],
+     "levelMeters": 377.7,
+     "areaM2": 408,
+     "alongMeters": 28,
+     "acrossMeters": 16,
+     "fallingShare": 0.08,
+     "scarpMeters": 4.4,
+     "scarpDegrees": 41
+    },
+    {
+     "station": 45,
+     "fromSpineMeters": 8,
+     "middle": [
+      -5,
+      -78
+     ],
+     "levelMeters": 383,
+     "areaM2": 536,
+     "alongMeters": 24,
+     "acrossMeters": 30,
+     "fallingShare": 0.5,
+     "scarpMeters": 4.8,
+     "scarpDegrees": 39
+    },
+    {
+     "station": 55,
+     "fromSpineMeters": 9,
+     "middle": [
+      -6,
+      -56
+     ],
+     "levelMeters": 384.8,
+     "areaM2": 484,
+     "alongMeters": 28,
+     "acrossMeters": 21,
+     "fallingShare": 0.21,
+     "scarpMeters": 24.2,
+     "scarpDegrees": 43
+    },
+    {
+     "station": 88,
+     "fromSpineMeters": 7,
+     "middle": [
+      -38,
+      -72
+     ],
+     "levelMeters": 376.5,
+     "areaM2": 544,
+     "alongMeters": 20,
+     "acrossMeters": 52,
+     "fallingShare": 0.08,
+     "scarpMeters": 4.2,
+     "scarpDegrees": 42
+    },
+    {
+     "station": 115,
+     "fromSpineMeters": 1,
+     "middle": [
+      -59,
+      -92
+     ],
+     "levelMeters": 370.7,
+     "areaM2": 464,
+     "alongMeters": 20,
+     "acrossMeters": 27,
+     "fallingShare": 0.25,
+     "scarpMeters": 2.8,
+     "scarpDegrees": 27
+    },
+    {
+     "station": 162,
+     "fromSpineMeters": 2,
+     "middle": [
+      -92,
+      -125
+     ],
+     "levelMeters": 369.8,
+     "areaM2": 384,
+     "alongMeters": 32,
+     "acrossMeters": 19,
+     "fallingShare": 0.46,
+     "scarpMeters": 3.5,
+     "scarpDegrees": 34
+    },
+    {
+     "station": 189,
+     "fromSpineMeters": 0,
+     "middle": [
+      -115,
+      -137
+     ],
+     "levelMeters": 367.2,
+     "areaM2": 368,
+     "alongMeters": 20,
+     "acrossMeters": 24,
+     "fallingShare": 0.38,
+     "scarpMeters": 6,
+     "scarpDegrees": 44
+    },
+    {
+     "station": 235,
+     "fromSpineMeters": 0,
+     "middle": [
+      -158,
+      -157
+     ],
+     "levelMeters": 365.7,
+     "areaM2": 904,
+     "alongMeters": 60,
+     "acrossMeters": 23,
+     "fallingShare": 0.33,
+     "scarpMeters": 9.2,
+     "scarpDegrees": 41
+    },
+    {
+     "station": 274,
+     "fromSpineMeters": 9,
+     "middle": [
+      -191,
+      -179
+     ],
+     "levelMeters": 363.8,
+     "areaM2": 168,
+     "alongMeters": 14,
+     "acrossMeters": 16,
+     "fallingShare": 0.42,
+     "scarpMeters": 2.4,
+     "scarpDegrees": 33
+    },
+    {
+     "station": 292,
+     "fromSpineMeters": 0,
+     "middle": [
+      -212,
+      -177
+     ],
+     "levelMeters": 360.6,
+     "areaM2": 176,
+     "alongMeters": 13,
+     "acrossMeters": 17,
+     "fallingShare": 0.5,
+     "scarpMeters": 8.2,
+     "scarpDegrees": 45
+    },
+    {
+     "station": 336,
+     "fromSpineMeters": 2,
+     "middle": [
+      -255,
+      -193
+     ],
+     "levelMeters": 349.5,
+     "areaM2": 328,
+     "alongMeters": 25,
+     "acrossMeters": 16,
+     "fallingShare": 0.5,
+     "scarpMeters": 11.9,
+     "scarpDegrees": 44
+    }
+   ],
+   "ditches": []
+  },
+  {
+   "castle": "hachioji",
+   "spineMeters": 232,
+   "reliefMeters": 212,
+   "climbMeters": 31,
+   "wards": [
+    {
+     "station": 0,
+     "fromSpineMeters": 2,
+     "middle": [
+      76,
+      70
+     ],
+     "levelMeters": 445.5,
+     "areaM2": 772,
+     "alongMeters": 39,
+     "acrossMeters": 64,
+     "fallingShare": 0.42,
+     "scarpMeters": 4,
+     "scarpDegrees": 34
+    },
+    {
+     "station": 38,
+     "fromSpineMeters": 5,
+     "middle": [
+      57,
+      36
+     ],
+     "levelMeters": 434.7,
+     "areaM2": 168,
+     "alongMeters": 18,
+     "acrossMeters": 13,
+     "fallingShare": 0.08,
+     "scarpMeters": 1.9,
+     "scarpDegrees": 29
+    },
+    {
+     "station": 39,
+     "fromSpineMeters": 37,
+     "middle": [
+      83,
+      17
+     ],
+     "levelMeters": 429.5,
+     "areaM2": 588,
+     "alongMeters": 30,
+     "acrossMeters": 23,
+     "fallingShare": 0.21,
+     "scarpMeters": 3.4,
+     "scarpDegrees": 37
+    },
+    {
+     "station": 61,
+     "fromSpineMeters": 23,
+     "middle": [
+      57,
+      4
+     ],
+     "levelMeters": 435,
+     "areaM2": 400,
+     "alongMeters": 20,
+     "acrossMeters": 30,
+     "fallingShare": 0.21,
+     "scarpMeters": 3.3,
+     "scarpDegrees": 32
+    },
+    {
+     "station": 62,
+     "fromSpineMeters": 45,
+     "middle": [
+      63,
+      -19
+     ],
+     "levelMeters": 437.5,
+     "areaM2": 300,
+     "alongMeters": 29,
+     "acrossMeters": 17,
+     "fallingShare": 0.04,
+     "scarpMeters": 1.3,
+     "scarpDegrees": 27
+    },
+    {
+     "station": 118,
+     "fromSpineMeters": 0,
+     "middle": [
+      -8,
+      -10
+     ],
+     "levelMeters": 460.4,
+     "areaM2": 152,
+     "alongMeters": 15,
+     "acrossMeters": 15,
+     "fallingShare": 0.71,
+     "scarpMeters": 6,
+     "scarpDegrees": 41
+    }
+   ],
+   "ditches": [
+    {
+     "station": 36,
+     "depthMeters": 5.2,
+     "widthMeters": 40,
+     "floorMeters": 436.2
+    }
+   ]
+  },
+  {
+   "castle": "bitchu-matsuyama",
+   "spineMeters": 224,
+   "reliefMeters": 294,
+   "climbMeters": 31,
+   "wards": [
+    {
+     "station": 25,
+     "fromSpineMeters": 0,
+     "middle": [
+      18,
+      8
+     ],
+     "levelMeters": 431.2,
+     "areaM2": 240,
+     "alongMeters": 20,
+     "acrossMeters": 18,
+     "fallingShare": 0.67,
+     "scarpMeters": 8.1,
+     "scarpDegrees": 47
+    },
+    {
+     "station": 59,
+     "fromSpineMeters": 0,
+     "middle": [
+      -8,
+      -14
+     ],
+     "levelMeters": 425.6,
+     "areaM2": 508,
+     "alongMeters": 35,
+     "acrossMeters": 19,
+     "fallingShare": 0.58,
+     "scarpMeters": 4.8,
+     "scarpDegrees": 51
+    },
+    {
+     "station": 107,
+     "fromSpineMeters": 1,
+     "middle": [
+      -18,
+      -61
+     ],
+     "levelMeters": 419.6,
+     "areaM2": 928,
+     "alongMeters": 44,
+     "acrossMeters": 26,
+     "fallingShare": 0.54,
+     "scarpMeters": 24.9,
+     "scarpDegrees": 53
+    },
+    {
+     "station": 170,
+     "fromSpineMeters": 0,
+     "middle": [
+      -18,
+      -124
+     ],
+     "levelMeters": 399.9,
+     "areaM2": 536,
+     "alongMeters": 24,
+     "acrossMeters": 26,
+     "fallingShare": 0.29,
+     "scarpMeters": 5.3,
+     "scarpDegrees": 48
+    }
+   ],
+   "ditches": []
+  },
+  {
+   "castle": "takatori",
+   "spineMeters": 547,
+   "reliefMeters": 229,
+   "climbMeters": 82,
+   "wards": [
+    {
+     "station": 50,
+     "fromSpineMeters": 39,
+     "middle": [
+      104,
+      -17
+     ],
+     "levelMeters": 572.4,
+     "areaM2": 900,
+     "alongMeters": 44,
+     "acrossMeters": 34,
+     "fallingShare": 0.42,
+     "scarpMeters": 20.7,
+     "scarpDegrees": 45
+    },
+    {
+     "station": 69,
+     "fromSpineMeters": 0,
+     "middle": [
+      81,
+      -54
+     ],
+     "levelMeters": 580.3,
+     "areaM2": 1224,
+     "alongMeters": 58,
+     "acrossMeters": 35,
+     "fallingShare": 0.29,
+     "scarpMeters": 6.8,
+     "scarpDegrees": 57
+    },
+    {
+     "station": 135,
+     "fromSpineMeters": 17,
+     "middle": [
+      29,
+      -9
+     ],
+     "levelMeters": 568.4,
+     "areaM2": 632,
+     "alongMeters": 30,
+     "acrossMeters": 26,
+     "fallingShare": 0.42,
+     "scarpMeters": 1.5,
+     "scarpDegrees": 0
+    },
+    {
+     "station": 185,
+     "fromSpineMeters": 0,
+     "middle": [
+      -23,
+      -3
+     ],
+     "levelMeters": 563.8,
+     "areaM2": 3044,
+     "alongMeters": 47,
+     "acrossMeters": 87,
+     "fallingShare": 0.54,
+     "scarpMeters": 10,
+     "scarpDegrees": 46
+    },
+    {
+     "station": 227,
+     "fromSpineMeters": 15,
+     "middle": [
+      -11,
+      39
+     ],
+     "levelMeters": 557.7,
+     "areaM2": 1536,
+     "alongMeters": 36,
+     "acrossMeters": 79,
+     "fallingShare": 0.33,
+     "scarpMeters": 6.6,
+     "scarpDegrees": 51
+    },
+    {
+     "station": 237,
+     "fromSpineMeters": 37,
+     "middle": [
+      -64,
+      46
+     ],
+     "levelMeters": 550.8,
+     "areaM2": 364,
+     "alongMeters": 29,
+     "acrossMeters": 20,
+     "fallingShare": 0.33,
+     "scarpMeters": 9.9,
+     "scarpDegrees": 46
+    },
+    {
+     "station": 251,
+     "fromSpineMeters": 42,
+     "middle": [
+      14,
+      66
+     ],
+     "levelMeters": 542.8,
+     "areaM2": 152,
+     "alongMeters": 14,
+     "acrossMeters": 14,
+     "fallingShare": 0.21,
+     "scarpMeters": 1.2,
+     "scarpDegrees": 0
+    },
+    {
+     "station": 278,
+     "fromSpineMeters": 25,
+     "middle": [
+      -5,
+      92
+     ],
+     "levelMeters": 551,
+     "areaM2": 428,
+     "alongMeters": 33,
+     "acrossMeters": 17,
+     "fallingShare": 0.21,
+     "scarpMeters": 9.5,
+     "scarpDegrees": 44
+    },
+    {
+     "station": 283,
+     "fromSpineMeters": 0,
+     "middle": [
+      -30,
+      95
+     ],
+     "levelMeters": 553.4,
+     "areaM2": 1108,
+     "alongMeters": 42,
+     "acrossMeters": 28,
+     "fallingShare": 0.54,
+     "scarpMeters": 14.4,
+     "scarpDegrees": 46
+    },
+    {
+     "station": 330,
+     "fromSpineMeters": 15,
+     "middle": [
+      -7,
+      139
+     ],
+     "levelMeters": 546.4,
+     "areaM2": 788,
+     "alongMeters": 34,
+     "acrossMeters": 30,
+     "fallingShare": 0.38,
+     "scarpMeters": 18.2,
+     "scarpDegrees": 45
+    },
+    {
+     "station": 397,
+     "fromSpineMeters": 19,
+     "middle": [
+      10,
+      202
+     ],
+     "levelMeters": 533.5,
+     "areaM2": 356,
+     "alongMeters": 18,
+     "acrossMeters": 30,
+     "fallingShare": 0.29,
+     "scarpMeters": 5.3,
+     "scarpDegrees": 38
+    },
+    {
+     "station": 427,
+     "fromSpineMeters": 14,
+     "middle": [
+      -15,
+      239
+     ],
+     "levelMeters": 521.7,
+     "areaM2": 756,
+     "alongMeters": 38,
+     "acrossMeters": 28,
+     "fallingShare": 0.29,
+     "scarpMeters": 3.2,
+     "scarpDegrees": 34
+    },
+    {
+     "station": 434,
+     "fromSpineMeters": 24,
+     "middle": [
+      23,
+      236
+     ],
+     "levelMeters": 534.5,
+     "areaM2": 612,
+     "alongMeters": 36,
+     "acrossMeters": 25,
+     "fallingShare": 0.58,
+     "scarpMeters": 9.9,
+     "scarpDegrees": 42
+    },
+    {
+     "station": 443,
+     "fromSpineMeters": 40,
+     "middle": [
+      -36,
+      260
+     ],
+     "levelMeters": 517.7,
+     "areaM2": 512,
+     "alongMeters": 34,
+     "acrossMeters": 25,
+     "fallingShare": 0.63,
+     "scarpMeters": 2.7,
+     "scarpDegrees": 36
+    },
+    {
+     "station": 483,
+     "fromSpineMeters": 0,
+     "middle": [
+      12,
+      290
+     ],
+     "levelMeters": 524.4,
+     "areaM2": 956,
+     "alongMeters": 32,
+     "acrossMeters": 33,
+     "fallingShare": 0.42,
+     "scarpMeters": 19.7,
+     "scarpDegrees": 44
+    },
+    {
+     "station": 524,
+     "fromSpineMeters": 39,
+     "middle": [
+      35,
+      342
+     ],
+     "levelMeters": 514.5,
+     "areaM2": 608,
+     "alongMeters": 31,
+     "acrossMeters": 25,
+     "fallingShare": 0.46,
+     "scarpMeters": 8.8,
+     "scarpDegrees": 46
+    },
+    {
+     "station": 546,
+     "fromSpineMeters": 10,
+     "middle": [
+      -16,
+      356
+     ],
+     "levelMeters": 498.2,
+     "areaM2": 1036,
+     "alongMeters": 40,
+     "acrossMeters": 36,
+     "fallingShare": 0.33,
+     "scarpMeters": 2.3,
+     "scarpDegrees": 0
+    }
+   ],
+   "ditches": [
+    {
+     "station": 423,
+     "depthMeters": 4.6,
+     "widthMeters": 39,
+     "floorMeters": 525.2
+    }
+   ]
+  },
+  {
+   "castle": "takeda",
+   "spineMeters": 340,
+   "reliefMeters": 227,
+   "climbMeters": 20,
+   "wards": [
+    {
+     "station": 33,
+     "fromSpineMeters": 0,
+     "middle": [
+      10,
+      -67
+     ],
+     "levelMeters": 331.7,
+     "areaM2": 2568,
+     "alongMeters": 68,
+     "acrossMeters": 45,
+     "fallingShare": 0.58,
+     "scarpMeters": 6.6,
+     "scarpDegrees": 55
+    },
+    {
+     "station": 84,
+     "fromSpineMeters": 1,
+     "middle": [
+      0,
+      -17
+     ],
+     "levelMeters": 336.7,
+     "areaM2": 580,
+     "alongMeters": 37,
+     "acrossMeters": 24,
+     "fallingShare": 0.58,
+     "scarpMeters": 4.3,
+     "scarpDegrees": 48
+    },
+    {
+     "station": 164,
+     "fromSpineMeters": 0,
+     "middle": [
+      10,
+      61
+     ],
+     "levelMeters": 350.6,
+     "areaM2": 552,
+     "alongMeters": 28,
+     "acrossMeters": 23,
+     "fallingShare": 0.71,
+     "scarpMeters": 5.9,
+     "scarpDegrees": 56
+    },
+    {
+     "station": 221,
+     "fromSpineMeters": 0,
+     "middle": [
+      66,
+      70
+     ],
+     "levelMeters": 342.2,
+     "areaM2": 296,
+     "alongMeters": 26,
+     "acrossMeters": 17,
+     "fallingShare": 0.5,
+     "scarpMeters": 7.1,
+     "scarpDegrees": 55
+    },
+    {
+     "station": 246,
+     "fromSpineMeters": 0,
+     "middle": [
+      86,
+      85
+     ],
+     "levelMeters": 339.8,
+     "areaM2": 192,
+     "alongMeters": 20,
+     "acrossMeters": 15,
+     "fallingShare": 0.42,
+     "scarpMeters": 28.1,
+     "scarpDegrees": 50
+    },
+    {
+     "station": 281,
+     "fromSpineMeters": 0,
+     "middle": [
+      111,
+      110
+     ],
+     "levelMeters": 336.1,
+     "areaM2": 520,
+     "alongMeters": 30,
+     "acrossMeters": 29,
+     "fallingShare": 0.54,
+     "scarpMeters": 7.4,
+     "scarpDegrees": 49
+    },
+    {
+     "station": 326,
+     "fromSpineMeters": 5,
+     "middle": [
+      132,
+      150
+     ],
+     "levelMeters": 330.7,
+     "areaM2": 1820,
+     "alongMeters": 38,
+     "acrossMeters": 62,
+     "fallingShare": 0.54,
+     "scarpMeters": 6.8,
+     "scarpDegrees": 54
+    }
+   ],
+   "ditches": []
+  }
+ ]
+}

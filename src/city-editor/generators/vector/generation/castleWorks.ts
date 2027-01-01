@@ -25,7 +25,7 @@ import { MOTTE_BRIDGE_METERS, motteBridge } from "./castleAssembly";
 import { motteSeat, raiseCastleDitches, raiseCastlePlatform, raiseMotte } from "./castleEarthworks";
 import { castleCourtEarthwork } from "./castleFooting";
 import { CASTLE_FEATURE_ID } from "./castleIds";
-import { castleCourt, footingGround, standsOnGround } from "./castleLevels";
+import { castleCourt, castleCurtainBaseLevel, footingGround, standsOnGround } from "./castleLevels";
 import {
   CASTLE_OUTPOST_LIMITS,
   type CastleOutpostSearchInput,
@@ -42,6 +42,8 @@ import { squareTurret } from "./castleStep";
 import { isCastleTierId } from "./castleTiers";
 import { layFortGateBridge, removeFortGateBridge } from "./fortGateBridge";
 import { gradeNaturalApproach } from "./fortRoads";
+import { isHillDitchId } from "./hillCastlePlan";
+import { isHillCastle } from "./hillCastleWorks";
 
 /**
  * The style's works inside the castle's curtain (P4e, castle overhaul C4): the mesh editor's style builder on the
@@ -78,7 +80,9 @@ export function layVectorCastleWorks(
   // castle stands on them rather than on a platform of its own. Its outposts along the way up are works (scattered
   // castle §6): they go with the rest and are laid again from the way up.
   if (relief)
-    relief.earthworks = relief.earthworks.filter(w => w.ownerId !== CASTLE_FEATURE_ID || isCastleTierId(w.id));
+    relief.earthworks = relief.earthworks.filter(
+      w => w.ownerId !== CASTLE_FEATURE_ID || isCastleTierId(w.id) || isHillDitchId(w.id)
+    );
   const onGround = standsOnGround(settings) && !!relief;
   if (onGround) {
     removeFortGateBridge(built);
@@ -93,6 +97,11 @@ export function layVectorCastleWorks(
       keep: approachReserves(vectorFortApproachPlan(built, settings)).map(p => p.outer)
     });
     if (!gradeNaturalApproach(built, settings, gatePoint, castleCourt(built)!.levelMeters))
+      diagnostics.push({ code: "fort-road-steep", entityId: `${CASTLE_FEATURE_ID}:approach`, severity: "warning" });
+  } else if (isHillCastle(settings) && relief) {
+    // A hill castle's floors, scarps and ditches are its ground already: only the path up to its gate is graded.
+    invalidateVectorTerrain(built);
+    if (!gradeNaturalApproach(built, settings, gatePoint, castleCurtainBaseLevel(built, settings, ring, gatePoint)))
       diagnostics.push({ code: "fort-road-steep", entityId: `${CASTLE_FEATURE_ID}:approach`, severity: "warning" });
   } else if (!relief?.earthworks.some(w => isCastleTierId(w.id))) raiseCastlePlatform(built, settings);
   else rampCastleGateTier(built, gatePoint);
@@ -109,7 +118,7 @@ export function layVectorCastleWorks(
       },
       diagnostics
     );
-  gradeCastleApproach(built);
+  if (!isHillCastle(settings)) gradeCastleApproach(built);
   const { plan, multiWard, fortFacilities } = vectorCastlePlan(
       built,
       settings,
@@ -188,7 +197,10 @@ export function layVectorCastleWorks(
         f.fortFacilityId === "fort.keep-tower.small" &&
         !!motteCentre &&
         distance(f.center, motteCentre) < 4;
-      const height = Math.max(0, Math.min(100, isMotteKeep ? 12 : f.heightMeters + (onGround ? 0 : f.elevationMeters)));
+      const height = Math.max(
+        0,
+        Math.min(100, isMotteKeep ? 12 : f.heightMeters + (onGround || isHillCastle(settings) ? 0 : f.elevationMeters))
+      );
       piece("structure", f.footprint, height, isMotteKeep ? "#7a5f43" : f.bodyColor);
       if (f.fortFacilityId.startsWith("fort.keep-tower.") && pieces.length > before) keepKept = true;
     }
@@ -239,6 +251,7 @@ export function layVectorCastleWorks(
     pieces.push({ ...plainKeep, id: `${CASTLE_FEATURE_ID}:piece:${pieces.length + 1}` });
   if (pieces.some(p => p.role === "structure")) feature.pieces = pieces;
   raiseMotte(built, plan.ramparts);
+  if (isHillCastle(settings)) return;
   raiseCastleDitches(built, plan.style, detached, !!settings.castle.moat, settings);
   // The ditch before the gate is spanned at the height its road was given (natural fort terrain §7).
   if (onGround) layFortGateBridge(built, vectorFortApproachPlan(built, settings), CASTLE_WALL_METERS / 2);

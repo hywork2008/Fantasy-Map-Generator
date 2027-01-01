@@ -38,6 +38,7 @@ import {
   type FortFacilityLayoutResult,
   layoutFortFacilities
 } from "./fortFacilities";
+import { hillCastleFacilities, hillCastleFortressPlan, isHillCastle, layHillCastle } from "./hillCastleWorks";
 
 /**
  * The castle's plan on its curtain ring (C4): the style builder's works fitted to its court. A classic castle lays the
@@ -57,6 +58,19 @@ export function vectorCastlePlan(
     // A stepped castle's tiers are its wards (stepped castle §9.2): no inner ward is raised within them.
     tiers = castleTiersFromEarthworks(doc.environment?.relief?.earthworks ?? []),
     onGround = standsOnGround(settings) && !!doc.environment?.relief;
+  const hill =
+    isHillCastle(settings) && styledPlan.style === "japanese-shiro" ? layHillCastle(doc, gatePoint) : undefined;
+  if (hill) {
+    const facilities = hillCastleFacilities(hill, gatePoint, settings.castle?.garrison ?? 0),
+      plan = hillCastleFortressPlan(styledPlan, hill);
+    plan.buildings = facilities.facilities.map(f => ({
+      id: f.id,
+      kind: FORT_FACILITY_CATALOG[f.fortFacilityId].legacyKind,
+      polygon: f.footprint,
+      roofStyle: "gable"
+    }));
+    return { plan, styled, multiWard: undefined, fortFacilities: facilities, hill };
+  }
   // A square castle is an older document's, laid with the style's own works.
   if (settings.settlement !== "fort" && styledPlan.style === "japanese-shiro" && ring.length === STEPPED_CORNERS)
     settleTownCastle(styledPlan, ring, gatePoint, doc.context.historicalPeriod);
@@ -149,7 +163,7 @@ export function vectorCastlePlan(
       plan.courtyards = [{ polygon: layout.court, texture: "earth" }];
     }
   }
-  return { plan, styled, multiWard, fortFacilities };
+  return { plan, styled, multiWard, fortFacilities, hill };
 }
 
 /**
@@ -261,7 +275,7 @@ function computeLaidCastlePlan(doc: VectorCityDocument) {
     mound = earthworks.find(w => w.kind === "mound" && w.ownerId === CASTLE_FEATURE_ID),
     platform = earthworks.find(w => w.kind === "platform" && w.id === CASTLE_PLATFORM_ID),
     // The motte stands where the generation seated it: its mound's centre.
-    { plan, multiWard, fortFacilities } = vectorCastlePlan(
+    { plan, multiWard, fortFacilities, hill } = vectorCastlePlan(
       doc,
       settings,
       ring,
@@ -269,7 +283,7 @@ function computeLaidCastlePlan(doc: VectorCityDocument) {
       integrated || settings.castle.placement === "detached",
       mound?.kind === "mound" ? () => mound.center : undefined
     );
-  return { plan, site, ring, gatePoint, integrated, curtain, mound, platform, multiWard, fortFacilities };
+  return { plan, site, ring, gatePoint, integrated, curtain, mound, platform, multiWard, fortFacilities, hill };
 }
 
 type LaidCastlePlanResult = ReturnType<typeof computeLaidCastlePlan>;
@@ -312,6 +326,7 @@ function laidCastlePlanCacheKey(doc: VectorCityDocument): string {
     mound?.kind === "mound" ? mound.center.join(",") : "",
     platform?.kind === "platform" ? platform.levelMeters : "",
     settings?.castle?.footing ?? "",
+    doc.context.historicalPeriod ?? "",
     castleCourt(doc)?.levelMeters ?? "",
     // A stepped castle's tiers (stepped castle §5.4): a tier raised or lowered lays the castle out anew.
     earthworks

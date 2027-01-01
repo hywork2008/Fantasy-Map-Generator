@@ -61,7 +61,7 @@ export interface StoneBase {
 
 const SHIRO = { yaguraHalf: 4, gateWidth: 4.5, gateWall: 5 };
 /** Row houses and storehouses stand side by side to fill a larger plan. */
-const REPEATED_PARTS = new Set(["shiro.nagaya", "shiro.kura"]);
+const REPEATED_PARTS = new Set(["shiro.nagaya", "shiro.kura", "yama.nagaya", "yama.kura"]);
 const REPEAT_FILL = 0.93;
 
 /** The drum and square towers' radius as modelled (assets-src/fort-facilities/works.py). */
@@ -117,6 +117,7 @@ function away(from: KitPoint, to: KitPoint): KitPoint {
 }
 
 function towerParts(tower: KitTower, inside: KitPoint): CastlePartPlacement[] {
+  if (tower.modelPart) return [placed(tower.modelPart, tower.at, tower.baseMeters ?? 0, away(inside, tower.at))];
   if (tower.kind === "watch") {
     const scale = (tower.heightMeters + WATCH_ROOF_METERS) / WATCHTOWER.height;
     return [placed(WATCHTOWER.part, tower.at, tower.baseMeters ?? 0, away(inside, tower.at), [scale, scale, scale])];
@@ -176,7 +177,7 @@ function shiroGateParts(gate: KitGate, inside: KitPoint): CastlePartPlacement[] 
     front: KitPoint = gate.front ?? (normal[0] * out[0] + normal[1] * out[1] < 0 ? [-normal[0], -normal[1]] : normal),
     base = gate.baseMeters ?? 0,
     width = gate.widthMeters / SHIRO.gateWidth;
-  if (gate.light) return [placed("shiro.koraimon", gate.at, base, front, [width, 1, 1])];
+  if (gate.light) return [placed(gate.modelPart ?? "shiro.koraimon", gate.at, base, front, [width, 1, 1])];
   return [
     placed("shiro.gate-passage", gate.at, base, front, [width, gate.wallHeightMeters / SHIRO.gateWall, 1]),
     placed("shiro.gate-yagura", gate.at, base + gate.wallHeightMeters, front, [width, 1, 1])
@@ -315,7 +316,7 @@ export function placeCastle(input: CastleKitInput): CastlePlacement {
   // A gate court's light gate takes the place of the castle's own first gate.
   const court = shiro ? input.gateCourt : undefined,
     gates = court ? [court.gates[0], ...input.gates.slice(1)] : input.gates;
-  for (const wall of input.walls) curtains.push({ wall, inside: input.inside, gates, ...works });
+  for (const wall of input.walls) curtains.push({ wall, inside: wall.inside ?? input.inside, gates, ...works });
   for (const gate of gates) if (!gate.postern) parts.push(...gateOf(gate, input.inside));
   if (court) {
     const own = court.gates.slice(1);
@@ -336,7 +337,7 @@ export function placeCastle(input: CastleKitInput): CastlePlacement {
     if (!ravelin && raised[1]) parts.push(...gateOf(raised[1], centre));
   }
   for (const tower of input.towers) {
-    const turret = shiro ? shiroTower(tower, input) : undefined;
+    const turret = shiro && tower.kind !== "watch" ? shiroTower(tower, input) : undefined;
     if (turret) {
       stoneBases.push(turret.base);
       parts.push(turret.part);

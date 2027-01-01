@@ -33,6 +33,12 @@ const LIGHT_GATE_POST_METERS = 0.55;
 const COURT_SPREAD = 0.45;
 const POSTERN_DOOR_METERS = 2.2;
 const POST_TINT = [0.42, 0.35, 0.29] as const;
+/** A low bank of beaten earth, and the boards along it. */
+const BANK_EARTH = EARTH;
+/** Its wall is of bare clay under a board coping. */
+const CLAY_TINT = [0.8, 0.66, 0.47] as const;
+const BANK_TINT = [0.43, 0.4, 0.27] as const;
+const BOARDS = { width: 0.28, height: 1.75, postEvery: 1.9 };
 
 const outward = (height: number, share: number, spread = 1) =>
   Math.min(BATTER.most, height * BATTER.share) * spread * (1 - share) ** BATTER.power;
@@ -142,6 +148,8 @@ export function addShiroWall(
     height = wall.heightMeters,
     top = base + height,
     half = wall.thicknessMeters / 2,
+    body = wall.bank ? BANK_EARTH : DRY_STONE,
+    bodyTint = wall.bank ? BANK_TINT : undefined,
     spread = facesIn ? COURT_SPREAD : 1,
     skirtOf = (i: number) => wall.segmentSkirtMeters?.[i] ?? wall.skirtMeters ?? 0,
     opened = gates
@@ -174,7 +182,7 @@ export function addShiroWall(
     };
   for (const run of runs)
     for (const { span, skirt } of stretches(run)) {
-      sweep(solids, DRY_STONE, line, span, rampart(skirt));
+      sweep(solids, body, line, span, rampart(skirt), bodyTint);
       sweep(
         solids,
         EARTH,
@@ -206,36 +214,109 @@ export function addShiroWall(
     inner = outer - WALL.thickness,
     middle = (outer + inner) / 2,
     head = top + WALL.height;
+  if (wall.boards) {
+    for (const run of walled) boardFence(run);
+    return;
+  }
   for (const run of walled) {
     for (const { span } of stretches(run)) {
-      sweep(solids, DRY_STONE, line, span, [
-        [inner - 0.05, top],
-        [outer + 0.05, top],
-        [outer + 0.05, top + 0.22],
-        [inner - 0.05, top + 0.22]
-      ]);
-      sweep(solids, WHITEWASH, line, span, [
-        [inner, top + 0.2],
-        [outer, top + 0.2],
-        [outer, head],
-        [inner, head]
-      ]);
-      sweep(solids, PANTILES, line, span, [
-        [middle - WALL.eave, head - 0.12],
-        [middle - WALL.eave, head - 0.02],
-        [middle, head + WALL.roofRise],
-        [middle + WALL.eave, head - 0.02],
-        [middle + WALL.eave, head - 0.12],
-        [middle, head + 0.05]
-      ]);
-      sweep(solids, PANTILES, line, span, [
-        [middle - 0.12, head + WALL.roofRise - 0.1],
-        [middle + 0.12, head + WALL.roofRise - 0.1],
-        [middle + 0.1, head + WALL.roofRise + 0.14],
-        [middle - 0.1, head + WALL.roofRise + 0.14]
-      ]);
+      sweep(
+        solids,
+        body,
+        line,
+        span,
+        [
+          [inner - 0.05, top],
+          [outer + 0.05, top],
+          [outer + 0.05, top + 0.22],
+          [inner - 0.05, top + 0.22]
+        ],
+        bodyTint
+      );
+      sweep(
+        solids,
+        wall.bank ? EARTH : WHITEWASH,
+        line,
+        span,
+        [
+          [inner, top + 0.2],
+          [outer, top + 0.2],
+          [outer, head],
+          [inner, head]
+        ],
+        wall.bank ? CLAY_TINT : undefined
+      );
+      sweep(
+        solids,
+        wall.bank ? TIMBER : PANTILES,
+        line,
+        span,
+        [
+          [middle - WALL.eave, head - 0.12],
+          [middle - WALL.eave, head - 0.02],
+          [middle, head + WALL.roofRise],
+          [middle + WALL.eave, head - 0.02],
+          [middle + WALL.eave, head - 0.12],
+          [middle, head + 0.05]
+        ],
+        wall.bank ? POST_TINT : undefined
+      );
+      sweep(
+        solids,
+        wall.bank ? TIMBER : PANTILES,
+        line,
+        span,
+        [
+          [middle - 0.12, head + WALL.roofRise - 0.1],
+          [middle + 0.12, head + WALL.roofRise - 0.1],
+          [middle + 0.1, head + WALL.roofRise + 0.14],
+          [middle - 0.1, head + WALL.roofRise + 0.14]
+        ],
+        wall.bank ? POST_TINT : undefined
+      );
     }
     furnish(run);
+  }
+
+  /** Upright boards between posts, two rails behind them (itabei): the outer wards' fence of a timber-built castle. */
+  function boardFence([a, b]: Span) {
+    const block = (s0: number, s1: number, low: number, high: number, d0: number, d1: number, tone: number) => {
+        const at = (s: number, d: number): KitPoint => {
+          const p = line.at(s),
+            out = line.outward((s0 + s1) / 2);
+          return [p.x + out[0] * d, p.z + out[1] * d];
+        };
+        solids.prism(TIMBER, [at(s0, d0), at(s1, d0), at(s1, d1), at(s0, d1)], low, high, [
+          POST_TINT[0] * tone,
+          POST_TINT[1] * tone,
+          POST_TINT[2] * tone
+        ]);
+      },
+      face = half - WALL.edge;
+    for (const { span } of stretches([a, b])) {
+      const count = Math.max(1, Math.round((span[1] - span[0]) / BOARDS.width));
+      for (let k = 0; k < count; k++) {
+        const s0 = span[0] + ((span[1] - span[0]) * k) / count,
+          s1 = span[0] + ((span[1] - span[0]) * (k + 1)) / count,
+          // No two boards weather alike.
+          vary = Math.sin((s0 + k) * 12.9898) * 0.5;
+        block(
+          s0 + 0.015,
+          s1 - 0.015,
+          top - 0.05,
+          top + BOARDS.height + vary * 0.08,
+          face - 0.05,
+          face,
+          1.2 + vary * 0.24
+        );
+      }
+      const posts = Math.max(1, Math.round((span[1] - span[0]) / BOARDS.postEvery));
+      for (let k = 0; k <= posts; k++) {
+        const s = Math.max(span[0] + 0.08, Math.min(span[1] - 0.08, span[0] + ((span[1] - span[0]) * k) / posts));
+        block(s - 0.07, s + 0.07, top - 0.5, top + BOARDS.height + 0.12, face - 0.26, face - 0.12, 0.9);
+      }
+      for (const y of [0.45, 1.35]) block(span[0], span[1], top + y, top + y + 0.1, face - 0.13, face - 0.05, 0.95);
+    }
   }
 
   /** Loopholes on the field side, and the posts that prop the wall from the walk. */
