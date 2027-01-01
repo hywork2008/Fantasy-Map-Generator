@@ -30,6 +30,7 @@ import {
   shipFilledContainers
 } from "./returnableContainers";
 import { addStockLedger } from "./stockMoves";
+import { recordTownHaulage } from "./townHaulageLedger";
 
 export type { GoodFlowCategory, GoodFlowDirection, GoodFlowRecord } from "./goodFlowTypes";
 
@@ -295,6 +296,10 @@ export function recordGoodFlow(flow: GoodFlowRecord): void {
       const use = market.rawProcessingUse;
       use[good.i] = (use[good.i] ?? 0) + flow.units;
     }
+  }
+  if (good && flow.marketId !== undefined) {
+    const market = findById(getMarkets(), flow.marketId);
+    if (market) recordTownHaulage(market, good, flow);
   }
   if (good && flow.marketId !== undefined && isCountedUse(good.name, flow)) {
     const market = findById(getMarkets(), flow.marketId);

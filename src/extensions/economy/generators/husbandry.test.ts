@@ -12,6 +12,7 @@ import {
 import { simulationContext, worldContext } from "@/extensions/hostCore";
 import type { ExtensionAPI, PackedGraph } from "@/extensions/hostTypes";
 import { DEFAULT_MARKET_SETTINGS, setMarketSettings } from "@/simulation/marketSettings";
+import { WORKABLE_DAYS_PER_ADULT } from "./agriculturalLandUse";
 import {
   calculateDesiredPastureAreaHectares,
   calculateGrazingLandAllocation,
@@ -24,6 +25,7 @@ import {
   getHusbandryWorkerFactor,
   getLivestockHerdTargets,
   getPastureAreaUsedHectares,
+  HERDER_DAYS_PER_YEAR,
   isGrazedLivestockGood
 } from "./husbandry";
 import { withLivestockFeedPeriod } from "./livestockFeedState";
@@ -207,10 +209,10 @@ describe("husbandry", () => {
       worldContext.populationRate = 1;
       worldContext.pack.cells.maleAdults = Float32Array.from([1]);
       worldContext.pack.cells.femaleAdults = Float32Array.from([0]);
-      // Target 25 cattle need 62.5 ha; 70 workable days herd 70 / (140 / 60) = 30 cattle.
+      // Target 25 cattle need 62.5 ha; 91.25 days herd 91.25 / (365 / 40) = 10 cattle.
       expect(calculateDesiredPastureAreaHectares(worldContext, 0, true, 0)).toBe(0);
-      expect(calculateDesiredPastureAreaHectares(worldContext, 0, true, 35)).toBeCloseTo(15 * CATTLE_HA);
-      expect(calculateDesiredPastureAreaHectares(worldContext, 0, true, 70)).toBeCloseTo(25 * CATTLE_HA);
+      expect(calculateDesiredPastureAreaHectares(worldContext, 0, true, 91.25)).toBeCloseTo(10 * CATTLE_HA);
+      expect(calculateDesiredPastureAreaHectares(worldContext, 0, true, 365)).toBeCloseTo(25 * CATTLE_HA);
       expect(calculateDesiredPastureAreaHectares(worldContext, 0)).toBeCloseTo(25 * CATTLE_HA);
       expect(Object.keys(getOrCreateFaunaStockTable()!)).toHaveLength(0);
     });
@@ -317,6 +319,10 @@ describe("husbandry", () => {
     });
   });
 
+  /** Herders in the field's work years: one watches `heads` animals every day of the year. */
+  const herders = (animals: number, heads: number) =>
+    (animals / heads) * (HERDER_DAYS_PER_YEAR / WORKABLE_DAYS_PER_ADULT);
+
   describe("calculateHusbandryDemand", () => {
     it("returns zero demand when the cell has no population", () => {
       grasslandCellWorld(0);
@@ -334,9 +340,9 @@ describe("husbandry", () => {
       grasslandCellWorld(600);
       setGoods([CATTLE_GOOD] as never);
       // 600 ha of established pasture feed 240 of the 300 target cattle;
-      // requiredWorkers = 240 / 60 (Cattle's dogless baseline) = 4.
+      // a herder watches 40 (Cattle's dogless baseline).
       const demand = calculateHusbandryDemand(worldContext, 0);
-      expect(demand.careWorkers).toBeCloseTo(4, 5);
+      expect(demand.careWorkers).toBeCloseTo(herders(240, 40), 5);
       // The utilization margin leaves summer grass to cut for winter.
       expect(demand.hayWorkers).toBeGreaterThan(0);
       expect(demand.requiredWorkers).toBeCloseTo(demand.careWorkers! + demand.hayWorkers!, 8);
@@ -346,14 +352,14 @@ describe("husbandry", () => {
     it("reduces required workers once Dogs stock provides full team coverage (§10.3 dog multiplier)", () => {
       grasslandCellWorld(600);
       setGoods([CATTLE_GOOD] as never);
-      // landCapacity = 240 (see above); workersNoDogs = 4 -> dogsNeededForFullCoverage =
-      // 4 * DOGS_PER_HERDER_FOR_FULL_COVERAGE(3) = 12.
+      // landCapacity = 240 (see above); workersNoDogs = 6 -> dogsNeededForFullCoverage =
+      // 6 * DOGS_PER_HERDER_FOR_FULL_COVERAGE(3) = 18.
       const withoutDogs = calculateHusbandryDemand(worldContext, 0);
       const table = getOrCreateFaunaStockTable()!;
-      table["0:Dogs"] = { young: 0, breeding: 3, old: 0 }; // coverage = 3/12 = 0.25
-      // effectiveHeadsPerHerder = 60 * (1 + (dogMultiplier(8)-1)*0.25) = 165 -> requiredWorkers = 240/165.
+      table["0:Dogs"] = { young: 0, breeding: 4.5, old: 0 }; // coverage = 4.5/18 = 0.25
+      // effectiveHeadsPerHerder = 40 * (1 + (dogMultiplier(12)-1)*0.25) = 150.
       const demand = calculateHusbandryDemand(worldContext, 0);
-      expect(demand.careWorkers).toBeCloseTo(240 / 165, 5);
+      expect(demand.careWorkers).toBeCloseTo(herders(240, 150), 5);
       expect(demand.hayWorkers).toBe(withoutDogs.hayWorkers);
     });
 
@@ -381,7 +387,7 @@ describe("husbandry", () => {
         const stock = getOrCreateFaunaStockTable()!;
         stock["0:Cattle"] = { young: 20, breeding: 80, old: 20 };
         const demand = calculateHusbandryDemand(worldContext, 0);
-        expect(demand.careWorkers).toBeCloseTo(120 / 60, 8);
+        expect(demand.careWorkers).toBeCloseTo(herders(120, 40), 8);
         expect(demand.monthlyLaborWeights!.reduce((sum, weight) => sum + weight, 0)).toBeCloseTo(1, 8);
         expect(stock["0:Cattle"]).toEqual({ young: 20, breeding: 80, old: 20 });
         if (exclusion !== "no residents") expect(calculateGrazingLandAllocation(worldContext, 0)).toEqual([]);
@@ -394,11 +400,10 @@ describe("husbandry", () => {
       // ceiling = 7,650 ha regardless of population; a small population must NOT be able to claim it.
       grasslandCellWorld(50);
       setGoods([CATTLE_GOOD] as never);
-      // Established pasture is 50 ha -> 20 cattle, requiredWorkers = 20/60, far below what the full
-      // 7,650 ha ceiling would imply (7650*0.5/60 = 63.75).
+      // Established pasture is 50 ha -> 20 cattle, far below what the full 7,650 ha ceiling would imply.
       const demand = calculateHusbandryDemand(worldContext, 0);
-      expect(demand.careWorkers).toBeCloseTo(20 / 60, 5);
-      expect(demand.requiredWorkers).toBeLessThan((7650 * 0.5) / 60);
+      expect(demand.careWorkers).toBeCloseTo(herders(20, 40), 5);
+      expect(demand.requiredWorkers).toBeLessThan(herders(7650 * 0.5, 40));
     });
   });
 
@@ -442,12 +447,15 @@ describe("husbandry", () => {
       setGoods([CATTLE_GOOD, SHEEP_GOOD] as never);
       const sheep = (1980 * 600) / 1575;
       expect(calculateHusbandryDemand(worldContext, 0).careWorkers).toBeCloseTo(
-        (300 * 600) / 1575 / 60 + sheep / 200,
+        herders((300 * 600) / 1575, 40) + herders(sheep, 300),
         8
       );
       const stock = getOrCreateFaunaStockTable()!;
       stock["0:Cattle"] = { young: 100, breeding: 800, old: 100 };
-      expect(calculateHusbandryDemand(worldContext, 0).careWorkers).toBeCloseTo(1000 / 60 + sheep / 200, 8);
+      expect(calculateHusbandryDemand(worldContext, 0).careWorkers).toBeCloseTo(
+        herders(1000, 40) + herders(sheep, 300),
+        8
+      );
       expect(stock["0:Cattle"]).toEqual({ young: 100, breeding: 800, old: 100 });
     });
 
@@ -459,7 +467,10 @@ describe("husbandry", () => {
       const before = structuredClone(stock);
       const capacity = calculateGrazingLandAllocation(worldContext, 0);
       const demand = calculateHusbandryDemand(worldContext, 0);
-      expect(demand.careWorkers).toBeCloseTo(1, 8);
+      expect(demand.careWorkers).toBeCloseTo(herders(60, 40), 8);
+      // The females in milk are milked by hand from March to October, on top of the herding.
+      expect(demand.milkingWorkers! * WORKABLE_DAYS_PER_ADULT).toBeCloseTo(40 * 0.375 * 11.7, 8);
+      expect(demand.requiredWorkers).toBeGreaterThanOrEqual(demand.careWorkers! + demand.milkingWorkers!);
       expect(calculateGrazingLandAllocation(worldContext, 0)).toEqual(capacity);
       expect(stock).toEqual(before);
 

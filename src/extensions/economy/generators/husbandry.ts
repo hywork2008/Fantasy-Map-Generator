@@ -1,6 +1,11 @@
 import { getEconomyRegionProfile } from "@/simulation/economyRegion";
 import { ECONOMY_REGION_DATA } from "@/simulation/economyRegionData";
 import { getCropResidueWorkPlan } from "./cropResidueWorkPlan";
+import {
+  LACTATING_SHARE_OF_BREEDING_COHORT,
+  LACTATION_MONTHS,
+  MILKING_DAYS_PER_LACTATING_FEMALE
+} from "./dairyProductionPolicy";
 import { getHusbandryLaborBudget } from "./husbandryLabor";
 import type { HusbandryDemand } from "./husbandryTypes";
 /**
@@ -34,6 +39,7 @@ import {
   getHusbandryRequiredWorkers,
   getHusbandryWorkers,
   getMarketCellColumn,
+  getMilkingMonthlyWorkDays,
   getOrCreateFaunaStockTable,
   getSimulationContext,
   getWorldContext,
@@ -123,7 +129,7 @@ export function getGrazedStockingDensity(goodName: string): number {
 }
 
 export interface HusbandrySpeciesProfile {
-  /** Heads one full-time herder can manage without dogs (§10.3, user-confirmed 2026-08-06). */
+  /** Heads one herder can watch, every day of the year, without dogs (§10.3; rural-slack-20270101.md §10). */
   readonly baselineHeadsPerHerder: number;
   /** Multiplier at full working-dog coverage (Arnott et al. 2014's reported ceiling where available). */
   readonly dogMultiplier: number;
@@ -162,14 +168,23 @@ const ROUTINE_CARE_MONTHLY_WEIGHTS = [
   1 / 12
 ] as const;
 
+/** Days a year a herd is watched: every day, Sundays and feasts too (docs/plan/rural-work-year.md §2). */
+export const HERDER_DAYS_PER_YEAR = 365;
+
+/** Milking falls evenly on the months in milk. */
+const MILKING_MONTHLY_WEIGHTS = Array.from({ length: 12 }, (_, month) => {
+  const { first, last } = LACTATION_MONTHS;
+  return month + 1 >= first && month + 1 <= last ? 1 / (last - first + 1) : 0;
+});
+
 const HUSBANDRY_SPECIES_PROFILES: Record<string, HusbandrySpeciesProfile> = {
   Sheep: {
-    baselineHeadsPerHerder: 200,
-    dogMultiplier: 10,
+    baselineHeadsPerHerder: 300,
+    dogMultiplier: 20 / 3,
     routineCareMonthlyWeights: ROUTINE_CARE_MONTHLY_WEIGHTS,
     seasonalEventMonths: [5, 9],
     seasonalEventLaborShare: 0.2
-  }, // 200 * 10 = 2,000, matches Arnott's sheep ceiling
+  }, // 300 ewes to a shepherd (Seneschaucy, c.1270); 300 * 20/3 = 2,000, matches Arnott's sheep ceiling
   Goats: {
     baselineHeadsPerHerder: 180,
     dogMultiplier: 10,
@@ -178,12 +193,12 @@ const HUSBANDRY_SPECIES_PROFILES: Record<string, HusbandrySpeciesProfile> = {
     seasonalEventLaborShare: 0.2
   }, // flocking browser, same multiplier class as Sheep
   Cattle: {
-    baselineHeadsPerHerder: 60,
-    dogMultiplier: 8,
+    baselineHeadsPerHerder: 40,
+    dogMultiplier: 12,
     routineCareMonthlyWeights: ROUTINE_CARE_MONTHLY_WEIGHTS,
     seasonalEventMonths: [4, 10],
     seasonalEventLaborShare: 0.2
-  }, // 60 * 8 = 480, ~matches Arnott's 500-head cattle ceiling
+  }, // 29-47 head to a vaccary keeper (Pendle, 1323-27); 40 * 12 = 480, ~matches Arnott's 500-head cattle ceiling
   Horses: {
     baselineHeadsPerHerder: 40,
     dogMultiplier: 8,
@@ -597,7 +612,7 @@ export function calculateDesiredPastureAreaHectares(
   // A first plan without established pasture cannot claim more land than the residual labor can herd.
   const daysPerHa = targets.reduce(
     (sum, [name, heads]) =>
-      sum + (heads / grossHa / HUSBANDRY_SPECIES_PROFILES[name].baselineHeadsPerHerder) * WORKABLE_DAYS_PER_ADULT,
+      sum + (heads / grossHa / HUSBANDRY_SPECIES_PROFILES[name].baselineHeadsPerHerder) * HERDER_DAYS_PER_YEAR,
     0
   );
   return Math.min(ceiling, needHa, daysPerHa > 0 ? Math.max(0, bootstrapLaborDays) / daysPerHa : needHa);
@@ -676,6 +691,7 @@ export function calculateHusbandryDemand(world: Readonly<WorldContext>, cellId: 
   let totalCareHeads = 0;
   let workersNoDogs = 0;
   let weightedValue = 0;
+  let milkingDays = 0;
   let annualFeedNeedKg = 0;
   // Hay is cut for the herd that winters, as the cut target is (docs/plan/hay-plan-herd.md).
   const winteredHay = getMarketSettings().hayPlanHerd !== "current";
@@ -707,6 +723,7 @@ export function calculateHusbandryDemand(world: Readonly<WorldContext>, cellId: 
       winteredHay && herd && good && isGoodEnabled(good) ? Math.max(careHeads, grazedCapacityOf(good)) : careHeads;
     hayFeedNeedKg += winteredHeads * (feedBySpecies[name] ?? 0);
     workersNoDogs += careHeads / profile.baselineHeadsPerHerder;
+    milkingDays += getAnnualMilkingDays(name, herd?.breeding ?? 0);
     weightedValue += careHeads * (goodsByName.get(name)?.value ?? 0);
     perGoodDemand.push({ careHeads, profile });
   }
@@ -722,7 +739,7 @@ export function calculateHusbandryDemand(world: Readonly<WorldContext>, cellId: 
   for (const { careHeads, profile } of perGoodDemand) {
     const effectiveHeadsPerHerder =
       profile.baselineHeadsPerHerder * (1 + (profile.dogMultiplier - 1) * dogCoverageFraction);
-    const speciesWorkers = careHeads / effectiveHeadsPerHerder;
+    const speciesWorkers = (careHeads / effectiveHeadsPerHerder) * (HERDER_DAYS_PER_YEAR / WORKABLE_DAYS_PER_ADULT);
     requiredWorkers += speciesWorkers;
     const weights = getHusbandryMonthlyLaborWeights(profile);
     for (let month = 0; month < 12; month++) weightedMonthlyLabor[month] += speciesWorkers * weights[month];
@@ -741,6 +758,10 @@ export function calculateHusbandryDemand(world: Readonly<WorldContext>, cellId: 
   for (let month = 0; month < 12; month++) weightedMonthlyLabor[month] += hayWorkers * hayPlan.harvestWeights[month];
   const careWorkers = requiredWorkers;
   requiredWorkers += hayWorkers;
+  const milkingWorkers = milkingDays / WORKABLE_DAYS_PER_ADULT;
+  requiredWorkers += milkingWorkers;
+  for (let month = 0; month < 12; month++)
+    weightedMonthlyLabor[month] += milkingWorkers * MILKING_MONTHLY_WEIGHTS[month];
   const slaughterPlan =
     world.options.winterLivestockSlaughter === "experimental-temperate" &&
     world.options.ruralEcosystemDetail !== "simplified"
@@ -775,6 +796,8 @@ export function calculateHusbandryDemand(world: Readonly<WorldContext>, cellId: 
     hayWorkers,
     hayMonthlyLaborWeights: hayPlan.harvestWeights,
     careWorkers,
+    milkingWorkers,
+    milkingMonthlyLaborWeights: MILKING_MONTHLY_WEIGHTS,
     value: weightedValue / totalCareHeads,
     monthlyLaborWeights: normalizeMonthlyWeights(weightedMonthlyLabor)
   };
@@ -812,6 +835,28 @@ export function getHusbandryCareFactor(cellId: number): number {
   if (!calendar.length || calendar.length !== world.pack.cells.i.length * 12) return getHusbandryWorkerFactor(cellId);
   const labor = getHusbandryLaborBudget(cellId, livestockFeedMonth() - 1, calculateHusbandryDemand(world, cellId));
   return labor.careRequiredDays > 0 ? Math.min(1, labor.careDays / labor.careRequiredDays) : 0;
+}
+
+/**
+ * Share of the herd's milking that was done this period. Milking takes the hands the herding and the hay leave
+ * (docs/analytics/rural-slack-20270101.md §13), so a month short of hands loses milk, not the winter's feed.
+ */
+export function getMilkingFactor(cellId: number): number {
+  const calendar = getMilkingMonthlyWorkDays();
+  const month = livestockFeedMonth() - 1;
+  // Without the column (a world saved before it was kept) the milking counts as done.
+  if (!calendar.length || calendar.length !== getHusbandryMonthlyWorkDays().length) return 1;
+  const stock = getOrCreateFaunaStockTable();
+  const annualDays = Object.keys(MILKING_DAYS_PER_LACTATING_FEMALE).reduce(
+    (sum, name) => sum + getAnnualMilkingDays(name, stock?.[`${cellId}:${name}`]?.breeding ?? 0),
+    0
+  );
+  const requiredDays = annualDays * MILKING_MONTHLY_WEIGHTS[month];
+  return requiredDays > 0 ? Math.min(1, calendar[cellId * 12 + month] / requiredDays) : 1;
+}
+
+function getAnnualMilkingDays(name: string, breeding: number): number {
+  return Math.max(0, breeding) * LACTATING_SHARE_OF_BREEDING_COHORT * (MILKING_DAYS_PER_LACTATING_FEMALE[name] ?? 0);
 }
 
 /**

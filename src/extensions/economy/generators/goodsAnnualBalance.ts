@@ -25,6 +25,7 @@ import { getGoods, getMarkets } from "@/extensions/economy/economyContext";
 import { rn } from "@/extensions/hostUtils";
 import type { GoodFlowCategory, GoodFlowDirection, GoodFlowRecord } from "./goodFlowTypes";
 import type { FoodLedger, Market } from "./marketTypes";
+import { recordTownHaulage } from "./townHaulageLedger";
 
 /** Quantity in the good's unit and value at the market price, by entry key. */
 type Amounts = Record<string, [number, number]>;
@@ -327,6 +328,8 @@ export function recordAnnualGranaryFlow(
   // Isolated food-ledger tests run without an economy context, so there is no ledger to add to.
   if (goodId === undefined || !(units > 0) || !isEconomyContextReady()) return;
   addEntry(goodId, `${direction}:${category}`, units, market, marketState(market));
+  const good = getGoods().find(entry => entry.i === goodId);
+  if (good) recordTownHaulage(market, good, { direction, category, goodId, units, marketId: market.i });
 }
 
 /** Adds a flow in or out of a cell's farm store (larder, cell food reserve), booked to the cell's market. */

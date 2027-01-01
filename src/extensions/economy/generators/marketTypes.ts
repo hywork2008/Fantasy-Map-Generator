@@ -8,6 +8,7 @@ import type { MonthlyMillingRecord } from "./millCapacity";
 import type { ContainerCirculation } from "./returnableContainers";
 import type { RuralTextileProduction } from "./ruralTextileProductionTypes";
 import type { StapleCropInventory } from "./stapleCropInventoryTypes";
+import type { TownHaulageMonth } from "./townHaulageLedger";
 
 export interface Market {
   /**
@@ -88,6 +89,8 @@ export interface Market {
     cash: number;
     credit: number;
   };
+  /** What the market's towns had carried and sold them, by month (townHaulageLedger.ts). */
+  townHaulage?: TownHaulageMonth[];
   /** Town hearth ash bought for the market and its monthly Ash use (hearthAsh.ts). */
   hearthAshLedger?: HearthAshLedger;
   /** The market's forest glasshouses and its monthly Glass draw (forestGlasshouses.ts). */

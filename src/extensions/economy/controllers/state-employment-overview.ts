@@ -4,10 +4,12 @@ import {
   getHuntingWorkers,
   getHusbandryWorkers,
   getMigratableAdults,
+  getRuralOffFieldWorkDays,
   getVillageMillerWorkers,
   getViticultureWorkers,
   getWorldContext
 } from "@/extensions/economy/economyContext";
+import { WORKABLE_DAYS_PER_ADULT } from "@/extensions/economy/generators/agriculturalLandUse";
 import { getBurgEmploymentComposition } from "@/extensions/economy/generators/burgEmploymentComposition";
 import { getBasicWorkersBreakdownByBurg } from "@/extensions/economy/generators/craftWorkforce";
 import {
@@ -39,6 +41,7 @@ interface StateAccumulator {
   husbandryWorkers: number;
   millingWorkers: number;
   ruralSurplus: number;
+  ruralOffFieldDays: number;
   urbanPopulation: number;
   householdCare: number;
   administration: number;
@@ -61,6 +64,7 @@ function emptyAccumulator(): StateAccumulator {
     husbandryWorkers: 0,
     millingWorkers: 0,
     ruralSurplus: 0,
+    ruralOffFieldDays: 0,
     urbanPopulation: 0,
     householdCare: 0,
     administration: 0,
@@ -99,6 +103,7 @@ export function refreshStateEmploymentOverview(): void {
   if (cells?.i && cells.state) {
     const farmLaborRequired = getFarmLaborRequired();
     const migratableAdults = getMigratableAdults();
+    const offFieldWorkDays = getRuralOffFieldWorkDays();
     const huntingWorkers = getHuntingWorkers();
     const fishingWorkers = getFishingWorkers();
     const viticultureWorkers = getViticultureWorkers();
@@ -114,6 +119,7 @@ export function refreshStateEmploymentOverview(): void {
       accumulator.ruralPopulation += (maleAdults + femaleAdults) * populationRate;
       accumulator.ruralEmployed += (farmLaborRequired[cellId] ?? 0) * populationRate;
       accumulator.ruralSurplus += (migratableAdults[cellId] ?? 0) * populationRate;
+      accumulator.ruralOffFieldDays += offFieldWorkDays[cellId] ?? 0;
       accumulator.huntingWorkers += huntingWorkers[cellId] ?? 0;
       accumulator.fishingWorkers += fishingWorkers[cellId] ?? 0;
       accumulator.viticultureWorkers += viticultureWorkers[cellId] ?? 0;
@@ -129,18 +135,20 @@ export function refreshStateEmploymentOverview(): void {
     const composition = getBurgEmploymentComposition(burg.i, basicByBurg);
     if (!composition) continue;
     const accumulator = getAccumulator(burg.state);
-    accumulator.urbanPopulation += composition.marketLaborForce;
-    accumulator.householdCare += composition.householdCare;
-    accumulator.administration += composition.administration;
-    accumulator.mining += composition.mining;
-    accumulator.smelting += composition.smelting;
+    // The burg ledger counts population points; the rural ledger above counts people. Both must be people before they
+    // are added, or the towns all but vanish from the totals. Trade and strategic industry are indices, not workers.
+    accumulator.urbanPopulation += composition.marketLaborForce * populationRate;
+    accumulator.householdCare += composition.householdCare * populationRate;
+    accumulator.administration += composition.administration * populationRate;
+    accumulator.mining += composition.mining * populationRate;
+    accumulator.smelting += composition.smelting * populationRate;
     accumulator.trade += composition.trade;
     accumulator.strategicIndustry += composition.strategicIndustry;
-    accumulator.craft += composition.craft;
-    accumulator.construction += composition.construction;
+    accumulator.craft += composition.craft * populationRate;
+    accumulator.construction += composition.construction * populationRate;
     // Clamp per-Burg, matching Employment Overview's "sum of positive labor residual" total —
     // a negative residual means over-assigned/possible double-counting, not negative unemployment.
-    accumulator.urbanSurplus += Math.max(0, composition.residual);
+    accumulator.urbanSurplus += Math.max(0, composition.residual) * populationRate;
   }
 
   const rows: StateEmploymentOverviewRow[] = [];
@@ -165,6 +173,14 @@ export function refreshStateEmploymentOverview(): void {
       husbandryWorkers: rn(accumulator.husbandryWorkers, 1),
       millingWorkers: rn(accumulator.millingWorkers, 1),
       ruralSurplus: rn(accumulator.ruralSurplus, 1),
+      ruralWorkDaysPerAdult:
+        accumulator.ruralPopulation > 0
+          ? rn(
+              (accumulator.ruralEmployed * WORKABLE_DAYS_PER_ADULT + accumulator.ruralOffFieldDays) /
+                accumulator.ruralPopulation,
+              0
+            )
+          : 0,
       urbanPopulation: rn(accumulator.urbanPopulation, 1),
       householdCare: rn(accumulator.householdCare, 1),
       administration: rn(accumulator.administration, 1),

@@ -18,7 +18,7 @@ import { rn } from "@/extensions/hostUtils";
 import { getMarketSettings } from "@/simulation/marketSettings";
 import { getPerPersonNeeds } from "@/simulation/regionalNeeds";
 import { postMarketCash } from "./accounts";
-import { isGoodEnabled } from "./goods-generator";
+import { type Good, isGoodEnabled } from "./goods-generator";
 import { recordGoodFlow } from "./goodsBalanceLedger";
 import { type CellLivestockSodium, getCellLivestockSodium, settleLivestockSaltDeficit } from "./livestockSodium";
 import { readClaim, writeClaim } from "./marketClaims";
@@ -47,6 +47,7 @@ import { getSaltworksOperator } from "./saltOwnership";
 import { settleSaltResistance, updateSaltPolicies } from "./saltPolicy";
 import { createSaltProductionBudget } from "./saltProduction";
 import { postStock, setStock } from "./stockMoves";
+import { recordTownHaulage } from "./townHaulageLedger";
 
 /** The normalized physical quantity represented by Salt's `bag` Good unit. */
 export const SALT_KILOGRAMS_PER_BAG = 60;
@@ -476,6 +477,25 @@ function advanceShipments(
   return { inTransit, delivered };
 }
 
+/** The porters' work of a load of salt sent from one market to another: loaded there and landed here. */
+function recordSaltHaulage(source: Market, destination: Market, salt: Good, bags: number): void {
+  if (source.i === destination.i) return;
+  recordTownHaulage(source, salt, {
+    direction: "sink",
+    category: "exportDeparture",
+    goodId: salt.i,
+    units: bags,
+    marketId: source.i
+  });
+  recordTownHaulage(destination, salt, {
+    direction: "source",
+    category: "importArrival",
+    goodId: salt.i,
+    units: bags,
+    marketId: destination.i
+  });
+}
+
 /**
  * Annual Salt each producing state's works must make: its own provision plus the whole provision of
  * every landlocked state contracted to it (the nearest producer by travel time).
@@ -895,6 +915,7 @@ export class SaltLogisticsModule {
           if (bags <= 0) continue;
           if (isFar) farOrderLimit -= bags;
           postStock(sourceGood, salt.i, -bags, "salt.dispatch", 4);
+          recordSaltHaulage(source, demand.market, salt, bags);
           remaining -= bags;
           dispatched += bags;
           const payment = paySaltWholesale(operation, source, demand.market, stateId, bags, quote, freight, false);
@@ -1020,6 +1041,7 @@ export class SaltLogisticsModule {
           });
 
           postStock(sourceGood, salt.i, -output, "salt.dispatch", 4);
+          recordSaltHaulage(source, demand.market, salt, output);
           remainingCapacityBySaltworksId.set(operation.i, Math.max(0, remainingCapacity - output));
           remaining -= output;
           if (isFar) farOrderLimit -= output;

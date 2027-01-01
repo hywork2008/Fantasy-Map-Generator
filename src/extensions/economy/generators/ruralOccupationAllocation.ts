@@ -134,6 +134,8 @@ export interface RuralOccupationAllocation {
   readonly husbandryWorkers: Float32Array;
   readonly husbandryRequiredWorkers: Float32Array;
   readonly husbandryMonthlyWorkDays: Float32Array;
+  /** The milking within husbandryMonthlyWorkDays, `cellId * 12 + month`. Calendar path only. */
+  readonly milkingMonthlyWorkDays?: Float32Array;
   /** Handcraft capacity reserved after existing occupations, in real worker-months per month. */
   readonly householdTextileWorkers: Float32Array;
   /** Village millers at work, real headcount by farm cell (grain-milling-methods.md §19). Calendar path only. */
@@ -152,6 +154,8 @@ export interface RuralOccupationAllocation {
   readonly hayCatchUpDays?: Float32Array;
   /** Off-field days left on rest days only, cell * 12 + month (docs/plan/livestock-feed-shortfall.md §9). */
   readonly restDayHayDays?: Float32Array;
+  /** Adults' days a year outside the field calendar: herding, milking, hay, home textiles. Real days by cell. */
+  readonly offFieldWorkDays?: Float32Array;
 }
 
 type RuralLaborPlan = Pick<
@@ -242,6 +246,7 @@ export const CHILD_HAYMAKING_SHARE = 0.3;
 /** Routine, year-round share of herding work; matches the species profiles' seasonal event share. */
 const HUSBANDRY_SEASONAL_EVENT_SHARE = 0.2;
 
+/** Rural people who are not adults: the children, and the elders, who mind the animals with them. */
 function getRuralChildren(cells: WorldContext["pack"]["cells"], cellId: number): number {
   const adults = Math.max(0, cells.maleAdults?.[cellId] ?? 0) + Math.max(0, cells.femaleAdults?.[cellId] ?? 0);
   return Math.max(0, (cells.pop[cellId] ?? 0) - adults);
@@ -431,6 +436,7 @@ function allocateRuralOccupationsFromCalendar(
   const husbandryWorkers = new Float32Array(count);
   const husbandryRequiredWorkers = new Float32Array(count);
   const husbandryMonthlyWorkDays = new Float32Array(count * 12);
+  const milkingMonthlyWorkDays = new Float32Array(count * 12);
   const haymakingShortfallDays = new Float32Array(count * 12);
   const householdTextileWorkers = new Float32Array(count);
   const villageMillerWorkers = new Float32Array(count);
@@ -546,6 +552,7 @@ function allocateRuralOccupationsFromCalendar(
         // These are month-local household tasks. One busy crop month must not cancel
         // care and seasonal work in every other month, or spend another month's slack.
         let annualAssignedDays = 0;
+        let unmilkedDays = 0;
         const hayOnRestDays = getFeedShortfallResponse(cellId) === "work";
         // Children watch the flocks and herds day to day; adults take the seasonal work.
         const childDaysPerMonth =
@@ -553,8 +560,14 @@ function allocateRuralOccupationsFromCalendar(
         const routineCareDaysPerMonth =
           ((husbandryDemand.careWorkers ?? 0) * WORKABLE_DAYS_PER_ADULT * (1 - HUSBANDRY_SEASONAL_EVENT_SHARE)) / 12;
         for (let month = 0; month < 12; month++) {
-          const requestedDays =
-            candidate.requiredWorkers * WORKABLE_DAYS_PER_ADULT * (candidate.monthlyWeights[month] ?? 0);
+          const milkingDays =
+            (husbandryDemand.milkingWorkers ?? 0) *
+            WORKABLE_DAYS_PER_ADULT *
+            (husbandryDemand.milkingMonthlyLaborWeights?.[month] ?? 0);
+          const requestedDays = Math.max(
+            0,
+            candidate.requiredWorkers * WORKABLE_DAYS_PER_ADULT * (candidate.monthlyWeights[month] ?? 0) - milkingDays
+          );
           const careChildDays = Math.min(childDaysPerMonth, routineCareDaysPerMonth, requestedDays);
           const hayDays =
             (husbandryDemand.hayWorkers ?? 0) *
@@ -579,9 +592,33 @@ function allocateRuralOccupationsFromCalendar(
           // Only the days taken from the field calendar count against the fields, migration and release.
           currentDays[month] += adultDays - offFieldDays;
           minimumDays[month] += adultDays - offFieldDays;
-          annualAssignedDays += assignedDays;
+          // The cows are milked with the hands the hay leaves: milk lost in a busy month is a month's food, hay lost
+          // is the herd's winter (docs/analytics/rural-slack-20270101.md §12). Every day of the week, as care.
+          const offFieldMilking = spendOffField(offField, cellId * 12 + month, milkingDays, false);
+          const fieldMilking = Math.min(
+            milkingDays - offFieldMilking,
+            Math.max(0, residentAdults * workDaysPerAdult[month] - currentDays[month])
+          );
+          // What the adults could not milk falls to the children and elders not herding, raking hay or out reaping.
+          const helperMilking = Math.min(
+            milkingDays - offFieldMilking - fieldMilking,
+            getSpareHelperDays({
+              days: childDaysPerMonth - childDays,
+              fieldShortageDays: currentDays[month] - residentAdults * workDaysPerAdult[month],
+              harvestHelperDays: getHouseholdHarvestHelperDays(cells, cellId, populationRate, workDaysPerAdult[month])
+            })
+          );
+          const milkedDays = offFieldMilking + fieldMilking + helperMilking;
+          currentDays[month] += fieldMilking;
+          minimumDays[month] += fieldMilking;
+          milkingMonthlyWorkDays[cellId * 12 + month] = milkedDays;
+          husbandryMonthlyWorkDays[cellId * 12 + month] += milkedDays;
+          unmilkedDays += milkingDays - milkedDays;
+          annualAssignedDays += assignedDays + milkedDays;
         }
         husbandryWorkers[cellId] = annualAssignedDays / WORKABLE_DAYS_PER_ADULT;
+        // Cows left unmilked are no want of herders, which would shrink the pasture (getHusbandryWorkerFactor).
+        husbandryRequiredWorkers[cellId] -= unmilkedDays / WORKABLE_DAYS_PER_ADULT;
         continue;
       }
       const factor = getMaximumAssignableFactor(
@@ -746,6 +783,7 @@ function allocateRuralOccupationsFromCalendar(
     husbandryWorkers,
     husbandryRequiredWorkers,
     husbandryMonthlyWorkDays,
+    milkingMonthlyWorkDays,
     householdTextileWorkers,
     villageMillerWorkers,
     farmLaborRequired,
@@ -756,6 +794,9 @@ function allocateRuralOccupationsFromCalendar(
     hayCatchUpDays,
     restDayHayDays: Float32Array.from(offField.cap, (_, index) =>
       Math.max(0, getOffFieldLeft(offField, index, false) - getOffFieldLeft(offField, index))
+    ),
+    offFieldWorkDays: Float32Array.from({ length: count }, (_, cellId) =>
+      offField.used.subarray(cellId * 12, cellId * 12 + 12).reduce((sum, days) => sum + days, 0)
     )
   };
 }
@@ -770,6 +811,20 @@ function writeMonthlyDays(target: Float32Array, cellId: number, days: readonly n
 
 function copyStoredMonthlyDays(source: Float32Array, cellId: number): number[] {
   return copyMonthlyDays(source, cellId);
+}
+
+/**
+ * Days a cell's children and elders have left for the milking: a harvest month short of adults takes them to the
+ * fields first (getHouseholdHarvestHelperDays), and the share of that help in use is not theirs to give twice.
+ */
+export function getSpareHelperDays(helpers: {
+  readonly days: number;
+  readonly fieldShortageDays: number;
+  readonly harvestHelperDays: number;
+}): number {
+  const { days, fieldShortageDays, harvestHelperDays } = helpers;
+  if (!(fieldShortageDays > 0)) return Math.max(0, days);
+  return harvestHelperDays > 0 ? Math.max(0, days) * (1 - Math.min(1, fieldShortageDays / harvestHelperDays)) : 0;
 }
 
 function getHouseholdHarvestHelperDays(
