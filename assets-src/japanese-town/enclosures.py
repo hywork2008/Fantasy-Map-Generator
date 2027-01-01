@@ -204,3 +204,46 @@ def ridge_gate(lod, seed=83):
                    {"material": BARK, "soffit": TIMBER, "soffit_color": scaled(BEAM, 0.8), "thickness": 0.16, "sag": 0.1, "color": (1.25, 1.2, 1.15)})
     h._ridge_box(part, half + 0.7, 3.6, BARK, height=0.2, width=0.13)
     return part
+
+
+KIDO_HALF = 2.65
+
+
+def wicket_gate(lod, seed=87):
+    """The gate at the end of a town's street (kido): two stout posts tied by a head beam and a rail, with no roof, stayed by
+    lesser posts behind, and two barred leaves standing open into the town. After the kugi-nuki gates of the dictionaries
+    (two rails through the heads of two posts, the leaves below); the sizes are interpretive."""
+    part, half = Build(lod, seed), KIDO_HALF
+    wood = part.loose(TIMBER)
+    for s in (-1, 1):
+        part.loose(ISHIGAKI).box(s * half - 0.34, s * half + 0.34, -0.8, 0.1, -0.34, 0.34, STONE)
+        wood.box(s * half - 0.17, s * half + 0.17, 0.06, 3.5, -0.17, 0.17, part.tone(POST), upright=True)
+        if lod < 2:
+            # A cap of board keeps the rain out of the end grain.
+            wood.box(s * half - 0.22, s * half + 0.22, 3.5, 3.56, -0.22, 0.22, part.tone(SILVERED))
+            wood.box(s * half - 0.1, s * half + 0.1, -0.6, 2.3, -1.5, -1.3, part.tone(POST), upright=True)
+            for y in (0.75, 1.95):
+                wood.box(s * half - 0.05, s * half + 0.05, y, y + 0.15, -1.6, 0.26, part.tone(BEAM))
+    wood.box(-half - 0.6, half + 0.6, 2.98, 3.24, -0.13, 0.13, part.tone(BEAM))
+    wood.box(-half - 0.35, half + 0.35, 2.58, 2.74, -0.07, 0.07, part.tone(BEAM))
+    if lod == 2:
+        return part
+    length, top = 2.4, 2.4
+    for s in (-1, 1):
+        x = s * (half - 0.25)
+        a, b = x - 0.035, x + 0.035
+        z0, z1 = -0.2 - length, -0.2
+        for z in (z0, z1 - 0.12):
+            wood.box(a - 0.02, b + 0.02, 0.16, top, z, z + 0.12, part.tone(BEAM), upright=True)
+        for y in (0.2, 0.95, 1.6, top - 0.16):
+            wood.box(a, b, y, y + 0.13, z0, z1, part.tone(BEAM))
+        # Boards to the knee, bars over them.
+        part.loose(WALL_BOARDS).box(a + 0.015, b - 0.015, 0.3, 0.98, z0 + 0.1, z1 - 0.1, scaled(part.tone(PLANK), 1.2), upright=True)
+        bars = 11 if lod == 0 else 6
+        for k in range(bars):
+            z = z0 + 0.12 + (length - 0.24) * (k + 0.5) / bars
+            wood.box(a + 0.01, b - 0.01, 1.0, top - 0.1, z - 0.035, z + 0.035, part.tone(SILVERED, 0.12), upright=True)
+        if lod == 0:
+            for y in (0.5, 2.0):
+                wood.box(a - 0.03, b + 0.03, y, y + 0.07, z1 - 0.45, z1 + 0.06, IRON)
+    return part

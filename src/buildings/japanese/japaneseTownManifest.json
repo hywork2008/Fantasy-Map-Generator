@@ -1812,6 +1812,84 @@
       "sha256": "201e900e4388df5c1170961c9a9963bbdcfa480215d286ea2f0bf49b06f8d7b7"
     },
     {
+      "id": "jp.kido",
+      "file": "jp.kido.glb",
+      "kind": "town-gate",
+      "size": [
+        5.3,
+        3.56,
+        2.8
+      ],
+      "lods": [
+        {
+          "name": "lod0",
+          "triangles": 648,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.kido.lod0.ishigaki",
+              "triangles": 24
+            },
+            "itakabe": {
+              "node": "jp.kido.lod0.itakabe",
+              "triangles": 24
+            },
+            "timber": {
+              "node": "jp.kido.lod0.timber",
+              "triangles": 600
+            }
+          }
+        },
+        {
+          "name": "lod1",
+          "triangles": 480,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.kido.lod1.ishigaki",
+              "triangles": 24
+            },
+            "itakabe": {
+              "node": "jp.kido.lod1.itakabe",
+              "triangles": 24
+            },
+            "timber": {
+              "node": "jp.kido.lod1.timber",
+              "triangles": 432
+            }
+          }
+        },
+        {
+          "name": "lod2",
+          "triangles": 72,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.kido.lod2.ishigaki",
+              "triangles": 24
+            },
+            "timber": {
+              "node": "jp.kido.lod2.timber",
+              "triangles": 48
+            }
+          }
+        }
+      ],
+      "bounds": {
+        "min": [
+          -3.25,
+          -0.8,
+          -2.6
+        ],
+        "max": [
+          3.25,
+          3.56,
+          0.34
+        ]
+      },
+      "blender": "5.3.1",
+      "seed": 1,
+      "bytes": 57132,
+      "sha256": "033623351a28ebee748b4f4af12a2638497b92a8c7b12f5251fc3124e91a9ff9"
+    },
+    {
       "id": "jp.lantern",
       "file": "jp.lantern.glb",
       "kind": "lantern",

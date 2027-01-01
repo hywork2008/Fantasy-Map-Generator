@@ -115,6 +115,8 @@ export interface VectorRenderData {
   /** The Blender-built pieces of the walls of a capital's blocks, or of the hedges round plots, drawn in 3D for their
    * surfaces; `slope`: metres up per metre along the piece. */
   streetWalls?: { model: JapaneseModel; elevationMeters: number; slope?: number }[];
+  /** The banks along a Japanese town's moat, drawn in 3D for their surfaces: cross-sections of x, y and elevation. */
+  earthBanks?: { id: string; sections: [number, number, number][][] }[];
   /** The ground under all else, for 3D; the 2D map draws its own (`baseGroundLayer`). */
   baseGround?: BaseGround;
   terrain?: { points: [number, number, number][]; indices: number[]; colors?: number[] };

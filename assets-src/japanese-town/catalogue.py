@@ -121,6 +121,8 @@ add("plot-fence.earth", "plot-fence", (enclosures.RUN, 2, 0.84), enclosures.eart
 add("plot-fence.boards", "plot-fence", (enclosures.RUN, 1.86, 0.22), enclosures.board_fence)
 add("mansion-gate.yakui", "mansion-gate", (5.5, 5.1, 3), enclosures.physician_gate)
 add("mansion-gate.muna", "mansion-gate", (3.6, 3.8, 1.6), enclosures.ridge_gate)
+# The gate where a road leaves through a town's bank and moat.
+add("kido", "town-gate", (2 * enclosures.KIDO_HALF, 3.56, 2.8), enclosures.wicket_gate)
 add("mansion-hall", "mansion-hall", (17, 10.2, 11), partial(h.mansion_hall, width=17, depth=11, seed=44))
 
 # The hedges round homesteads and the compounds of a lord's men (hedges.py): runs to be laid end to end, and their ends.

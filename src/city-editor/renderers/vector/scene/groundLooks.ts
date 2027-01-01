@@ -249,6 +249,12 @@ export function paddyBankLook(land: VectorLandUseClass, winter: number): GroundL
   return { earth, grass, turf: 0.8, patches: 0.6 };
 }
 
+/** An earth bank: rough grass over its sides, the earth showing where it is trodden and washed. */
+export function bankLook(land: VectorLandUseClass, winter: number): GroundLook {
+  const { grass, earth, growth } = seasonedTones(land, winter);
+  return { earth, grass, turf: 0.8 * growth, patches: 0.9 };
+}
+
 /** The top of a terrace on relief, by the colour it is given; undefined for stone. */
 export function capLookOf(color: string, land: VectorLandUseClass, winter: number): SurfaceLook | undefined {
   const as = (featureKind: string, pieceRole: string) =>

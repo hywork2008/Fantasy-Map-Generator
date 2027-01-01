@@ -29,6 +29,7 @@ import { drawnBridge } from "./bridgeSpan";
 import { placeCastleWorks } from "./castleSurfaces";
 import { vectorCommerceSurfaces } from "./commerce";
 import { vectorDefenseSurfaces } from "./defense";
+import { type EarthBank, earthBanks } from "./earthBanks";
 import { addFabricSurfaces } from "./fabricSurfaces";
 import { vectorFerryBoat, vectorFerryPiers, vectorFerrySurfaces } from "./ferry";
 import { createFinishedGround, vectorReliefStreets } from "./finishedGround";
@@ -69,7 +70,6 @@ import { templeTrees } from "./templeTrees";
 import { vectorTerrainMesh } from "./terrainMesh";
 import { townFlora } from "./townFlora";
 import { vectorVillageProfile } from "./villageHouses";
-import { sogamaeBank, villageMoatBank } from "./villageMoatBank";
 import { vectorWatermillSurfaces } from "./watermill";
 
 /** The parts of a water gate the plan shows; a grate and its windlass lie within their bay. */
@@ -224,7 +224,9 @@ export function vectorRenderData(
       elevationMeters: p.role === "wall" ? 0.1 : 0.08
     });
   }
-  for (const bank of [...villageMoatBank(doc), ...sogamaeBank(doc)]) add(bank);
+  const earthworks = earthBanks(doc);
+  for (const piece of earthworks.surfaces) add(piece);
+  streetWalls.push(...earthworks.gates);
   const structures = vectorStructures(doc);
   for (const g of Object.values(doc.connections.gates)) {
     if (g.kind !== "water" || hidden.has(g.wallPathId) || defenseWalls.has(g.wallPathId)) continue;
@@ -436,6 +438,7 @@ export function vectorRenderData(
     ...(workshops ? { japaneseWorkshops: workshops } : {}),
     ...(shrines.length ? { shrines } : {}),
     ...(japaneseModelFabric(doc) ? { japaneseModels: true as const } : {}),
+    ...(earthworks.banks.length ? { earthBanks: earthworks.banks.map(bank => raisedBank(bank, groundAt)) } : {}),
     ...(streetWalls.length && japaneseModelFabric(doc)
       ? { streetWalls: streetWalls.map(model => standingWall(model, groundAt)) }
       : {}),
@@ -581,6 +584,14 @@ function vectorWallProfile(doc: VectorCityDocument): BuildingAppearanceProfile {
 }
 
 /** A piece of a wall or hedge on its ground, sloping with it where the piece follows it. */
+/** A bank's cross-sections as they stand on the ground. */
+const raisedBank = ({ id, sections }: EarthBank, groundAt: (p: Point) => number) => ({
+  id,
+  sections: sections.map(({ points, heights }) =>
+    points.map((p, i): [number, number, number] => [p[0], p[1], groundAt(p) + heights[i]])
+  )
+});
+
 function standingWall(
   model: JapaneseModel,
   groundAt: (p: Point) => number

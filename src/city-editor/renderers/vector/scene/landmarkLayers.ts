@@ -10,6 +10,7 @@ import { townMonasterySteps } from "@/city3d/three/friaryMeshes";
 import type { CityStructureMeshes } from "@/city3d/three/structureMeshes";
 import { createTownWells } from "@/city3d/three/wellMeshes";
 import type { VectorRenderSurface } from "../renderDataTypes";
+import { addEarthBanks } from "./bankLayers";
 import { addJapaneseWalls, addJapaneseWells, drawsStreetWalls } from "./japaneseLayers";
 import { layLater } from "./laterModels";
 import type { SceneContext, VectorSceneLayer } from "./sceneContext";
@@ -220,6 +221,7 @@ export function addStockade(ctx: SceneContext): void {
 
 /** The walls, fences and gates of a capital's blocks. */
 export function addStreetWalls(ctx: SceneContext): void {
+  addEarthBanks(ctx);
   if (drawsStreetWalls(ctx.data)) addJapaneseWalls(ctx, ctx.data.streetWalls!);
 }
 

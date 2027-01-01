@@ -42,6 +42,7 @@ export const JAPANESE_TOWN_KINDS = [
   "street-wall-corner",
   "plot-fence",
   "mansion-gate",
+  "town-gate",
   "hedge",
   "hedge-end",
   "mansion-hall"

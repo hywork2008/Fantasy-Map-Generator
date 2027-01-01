@@ -106,7 +106,7 @@ describe("Japanese towns of the second stage (docs/plan/ce-meshless-japanese-plo
       );
       expect(regionsOverlap(plots, water, 0.05)).toBe(false);
       const surfaces = vectorRenderData(doc).surfaces;
-      expect(surfaces.some(s => s.id.endsWith("~bank") && s.polygons.length)).toBe(true);
+      expect(surfaces.some(s => s.pieceRole === "moat-bank" && s.polygons.length)).toBe(true);
       expect(surfaces.some(s => s.id.startsWith("sogamae-kido:"))).toBe(true);
       const temple = doc.placements["civic:church"];
       expect(temple && japaneseFacilityKind(temple.modelId)).toBe(
