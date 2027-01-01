@@ -22,15 +22,17 @@ import type { VectorCityDocument, VectorPath } from "@/city-editor/types/vector/
 import type { VectorFabricLines } from "@/city-editor/types/vector/fabric";
 import type { VectorPolygon } from "@/city-editor/types/vector/generation";
 import type { VectorLandscapeTree } from "@/city-editor/types/vector/landscape";
-import { capitalWalls, mansionGardenTrees, mansionGround } from "./capitalWalls";
+import { capitalWalls, isMansionFront, mansionGardenTrees, mansionGround } from "./capitalWalls";
 import type { DrawnTerrain } from "./finishedGround";
+import { gardenTrees } from "./gardenTrees";
 import { vectorHouseAppearance } from "./houseAppearance";
 import { vectorJapaneseHouse } from "./japaneseHouses";
 import { type JapaneseModel, japaneseHouseModel, japaneseModelFabric } from "./japaneseModels";
 import { type HedgeStyle, plotHedges } from "./plotHedges";
-import { burgagePlotSurfaces, burgageYardTrees, plotDoorOf, tenementDoorOf, treeCrowns } from "./plotSurfaces";
+import { burgagePlotSurfaces, COMPOUND_LEAST_METERS, plotDoorOf, tenementDoorOf } from "./plotSurfaces";
 import type { VectorRenderSurface } from "./renderDataTypes";
 import { STREET_REACH_METERS, type SurfacePlacer } from "./surfacePlacer";
+import type { TownFlora } from "./townFlora";
 import { vectorVillageProfile, villageHouse3d } from "./villageHouses";
 
 /** Storey height of generated houses. */
@@ -47,6 +49,8 @@ const PLOT_ENCLOSURES: Partial<Record<PlotFabric, "ditch" | "hedge" | "earthwork
 };
 /** The hedges that stand for these in the 3D view of a town of Japanese models. */
 const PLOT_HEDGES: Partial<Record<PlotFabric, HedgeStyle>> = { "jp-moated-village": "plain", "jp-castle-town": "bank" };
+/** How far a garden's trees keep from what bounds its plot, which these lay within it. */
+const GARDEN_EDGE_METERS = { ditch: 2.4, hedge: 1.8, earthwork: 2.6, wall: 0.9, none: 0.9 } as const;
 const plotEnclosure = (fabric: PlotFabric | undefined) => (fabric && PLOT_ENCLOSURES[fabric]) ?? "wall";
 
 /** The generated districts: streets and lanes, plots with their yard trees, and the houses of each street block. */
@@ -59,6 +63,7 @@ export function addFabricSurfaces({
   extent,
   houses: drawHouses,
   warnings,
+  flora,
   yardTrees,
   streetWalls
 }: {
@@ -71,6 +76,8 @@ export function addFabricSurfaces({
   /** Whether the drawn stage has its houses. */
   houses: boolean;
   warnings: string[];
+  /** The trees of the gardens; none where no trees grow. */
+  flora: TownFlora | undefined;
   yardTrees: VectorLandscapeTree[];
   /** Takes the pieces of the walls of a capital's blocks, and of the hedges round plots. */
   streetWalls: JapaneseModel[];
@@ -199,11 +206,20 @@ export function addFabricSurfaces({
         walls.surfaces.forEach(add);
         streetWalls.push(...walls.models);
       }
-      // Fruit trees in the yards' back halves, clear of every house and of every facility's whole site (B5).
+      // The gardens' trees, clear of every house and of every facility's whole site (B5).
       const houseRings = Array.from({ length: cellHouseCount(cell) }, (_, i) => cellHouseRing(cell, i)),
-        trees = (capital ? mansionGardenTrees : burgageYardTrees)(cell, [...houseRings, ...facilitySites]);
-      yardTrees.push(...trees);
-      if (trees.length) add(treeCrowns(`${cell.id}~trees`, trees));
+        blocked = [...houseRings, ...facilitySites],
+        enclosure = plotEnclosure(doc.urban?.settings.plotFabric);
+      if (capital) yardTrees.push(...mansionGardenTrees(cell, blocked));
+      if (flora)
+        yardTrees.push(
+          ...gardenTrees(cell, blocked, flora, {
+            // The small plots of a castle town have no earth wall.
+            edgeMeters: frontage =>
+              GARDEN_EDGE_METERS[enclosure === "earthwork" && frontage < COMPOUND_LEAST_METERS ? "none" : enclosure],
+            skip: front => capital && isMansionFront(front)
+          })
+        );
     }
     if (!drawHouses) continue;
     // One surface per street block: 2D draws it as one path, 3D batches it by storeys.

@@ -106,6 +106,8 @@ export interface VectorRenderData {
   cliffHachures?: [Point, Point][];
   groundCutouts?: VectorPolygon[];
   landscapeTrees?: (VectorLandscapeTree & { elevationMeters: number })[];
+  /** Those among them that are the town's own: in its gardens and on ground nobody has built on. */
+  townTrees?: VectorLandscapeTree[];
   /** Wells and public basins drawn as the mesh editor's BV waterworks in 3D. */
   wells?: { id: string; point: Point; kind: "well" | "publicBasin"; elevationMeters: number }[];
   /** Whether the town's buildings take the Japanese models: its wells do too. */

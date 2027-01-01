@@ -9,8 +9,6 @@ import { regionBoolean } from "@/city-editor/generators/vector/geometry/regions"
 import type { Point } from "@/city-editor/types/primitives";
 import type { VectorFabricCell } from "@/city-editor/types/vector/fabric";
 import type { VectorPolygon } from "@/city-editor/types/vector/generation";
-import type { VectorLandscapeTree } from "@/city-editor/types/vector/landscape";
-import { growthRandom } from "@/utils/urbanMorphology";
 import type { VectorRenderSurface } from "./renderDataTypes";
 
 /** A castle town's plot at least this wide is a compound; its gate and its wall's height are hypotheses. */
@@ -379,87 +377,6 @@ export function tenementDoorOf(cell: VectorFabricCell): (ring: Point[]) => [Poin
         .slice(0, 2)
         .sort((a, b) => b.room - a.room);
     return sides[0] && [sides[0].middle, sides[0].out];
-  };
-}
-
-/** Fruit trees of burgage yards (plan §5.4, B5): an apple or a pear in the back half of a deep plot, two in a vacant
- * one. Placed from the plot's own geometry, so a redraw puts them back where they were. */
-export function burgageYardTrees(cell: VectorFabricCell, blocked: Point[][]): VectorLandscapeTree[] {
-  const plots = cell.plots;
-  if (!plots || plots.venelles?.widths.length) return [];
-  const trees: VectorLandscapeTree[] = [];
-  const near = blocked.filter(r => r.some(p => Math.hypot(p[0] - cell.origin[0], p[1] - cell.origin[1]) < 400));
-  const rings = plots.offsets.map((start, i) =>
-      unpackPoints(plots.coords, cell.origin, start, plots.offsets[i + 1] ?? plots.coords.length / 2)
-    ),
-    built = builtPlots(cell, rings);
-  plots.offsets.forEach((_, i) => {
-    // Only a yard keeps fruit trees.
-    if (!built[i]) return;
-    const ring = rings[i],
-      [a, b] = unpackPoints(plots.fronts, cell.origin, i * 2, i * 2 + 2),
-      frontage = Math.hypot(b[0] - a[0], b[1] - a[1]);
-    if (frontage < 3) return;
-    const u: Point = [(b[0] - a[0]) / frontage, (b[1] - a[1]) / frontage],
-      c = ring.reduce((n, p) => [n[0] + p[0] / ring.length, n[1] + p[1] / ring.length] as Point, [0, 0] as Point);
-    let v: Point = [-u[1], u[0]];
-    if ((c[0] - a[0]) * v[0] + (c[1] - a[1]) * v[1] < 0) v = [-v[0], -v[1]];
-    const depth = Math.max(...ring.map(p => (p[0] - a[0]) * v[0] + (p[1] - a[1]) * v[1]));
-    if (depth < YARD_TREE_MIN_DEPTH) return;
-    const hash = growthRandom(`${cell.id}:yard-tree:${i}`),
-      vacant = !near.some(r => pointInPolygon(c, r) || r.some(p => pointInPolygon(p, ring)));
-    const at = vacant ? [0.55, 0.85] : hash < 0.6 ? [0.8] : [];
-    at.forEach((share, k) => {
-      const side = (k % 2 ? -1 : 1) * (hash - 0.5) * frontage * 0.4,
-        radius = 2 + hash * 1,
-        point: Point = [
-          a[0] + u[0] * (frontage / 2 + side) + v[0] * depth * share,
-          a[1] + u[1] * (frontage / 2 + side) + v[1] * depth * share
-        ];
-      // Clear of the plot's own sides and of every building.
-      if (!pointInPolygon(point, ring)) return;
-      if (ring.some((p, j) => nearestOnPolyline(point, [p, ring[(j + 1) % ring.length]]).dist < radius * 0.7)) return;
-      if (
-        near.some(r => pointInPolygon(point, r) || r.some(p => Math.hypot(p[0] - point[0], p[1] - point[1]) < radius))
-      )
-        return;
-      trees.push({
-        id: `${cell.id}~tree${i}.${k}`,
-        ownerId: cell.id,
-        point,
-        radiusMeters: radius,
-        heightMeters: 4.5 + hash * 2.5,
-        angleRadians: hash * Math.PI * 2,
-        species: (hash + k * 0.37) % 1 < 0.6 ? "domestic_apple" : "european_pear"
-      });
-    });
-  });
-  return trees;
-}
-
-/** Plots shallower than this keep no tree behind their house. */
-const YARD_TREE_MIN_DEPTH = 20;
-
-/** The 2D crowns of trees; 3D draws their species models instead. */
-export function treeCrowns(id: string, trees: VectorLandscapeTree[]): VectorRenderSurface {
-  return {
-    id,
-    kind: "feature",
-    featureKind: "burgage",
-    pieceRole: "landscape-tree",
-    polygons: trees.map(t => ({
-      outer: Array.from(
-        { length: 10 },
-        (_, k): Point => [
-          t.point[0] + Math.cos((k / 10) * Math.PI * 2) * t.radiusMeters,
-          t.point[1] + Math.sin((k / 10) * Math.PI * 2) * t.radiusMeters
-        ]
-      ),
-      holes: []
-    })),
-    color: "#6f9455",
-    heightMeters: 0,
-    elevationMeters: 0.06
   };
 }
 

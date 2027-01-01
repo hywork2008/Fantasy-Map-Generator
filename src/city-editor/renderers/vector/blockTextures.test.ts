@@ -86,7 +86,7 @@ describe("blockTextures", () => {
     expect(resolveBlockGroundStyle(modern, reachableBlock, makeDistrict({ ward: "craftsmen" })).style).toBe("concrete");
   });
 
-  it("emits ground patterns and urban tree layer in serialized SVG", () => {
+  it("emits ground patterns and town tree layer in serialized SVG", () => {
     const doc = parseVectorDocument(JSON.stringify(saved))!;
     const svg = serializeVectorSvg(doc, "housing");
     const parsed = new DOMParser().parseFromString(svg, "image/svg+xml");
@@ -98,18 +98,16 @@ describe("blockTextures", () => {
       expect(block.getAttribute("fill")).toMatch(/^url\(#ce-vector-ground-/);
       expect(block.getAttribute("data-vector-ground-style")).toMatch(/^(cobble|concrete|packed-earth|earth-weeds)$/);
     }
-    const treeLayer = parsed.querySelector("[data-vector-urban-trees]");
-    expect(treeLayer).not.toBeNull();
-    const uses = Array.from(treeLayer!.querySelectorAll("use"));
-    expect(uses.length).toBeGreaterThan(0);
-    const data = vectorRenderData(doc, "housing");
+    const data = vectorRenderData(doc, "housing"),
+      trees = data.townTrees ?? [];
+    expect(trees.length).toBeGreaterThan(0);
+    expect(parsed.querySelector("[data-vector-town-trees]")?.getAttribute("data-vector-town-trees")).toBe(
+      String(trees.length)
+    );
     const blocked = data.surfaces
       .filter(s => s.kind === "building" || s.kind === "river" || s.kind === "wall")
       .flatMap(s => s.polygons);
-    for (const el of uses) {
-      const m = /translate\(([-\d.]+)\s+([-\d.]+)\)/.exec(el.getAttribute("transform") ?? "");
-      expect(m).not.toBeNull();
-      const pt: [number, number] = [Number(m![1]), -Number(m![2])];
+    for (const { point: pt } of trees) {
       for (const poly of blocked) {
         const inside = pointInPolygon(pt, poly.outer) && !poly.holes.some(h => pointInPolygon(pt, h));
         expect(inside).toBe(false);

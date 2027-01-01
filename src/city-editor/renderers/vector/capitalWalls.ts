@@ -75,6 +75,10 @@ interface Plot {
   mansion: boolean;
 }
 
+/** Whether a plot this wide is a mansion's. */
+export const isMansionFront = ([a, b]: readonly Point[]): boolean =>
+  length(a, b) >= JP_CAPITAL_TOWN_PROFILE.mansionFrontageMeters;
+
 /** The plots that a house stands on. */
 function plotsOf(cell: VectorFabricCell): { plots: Plot[]; houses: Point[][] } {
   const packed = cell.plots;
@@ -87,7 +91,7 @@ function plotsOf(cell: VectorFabricCell): { plots: Plot[]; houses: Point[][] } {
       .map((start, i): Plot => {
         const ring = unpackPoints(packed.coords, cell.origin, start, packed.offsets[i + 1] ?? packed.coords.length / 2),
           front = unpackPoints(packed.fronts, cell.origin, i * 2, i * 2 + 2) as [Point, Point];
-        return { ring, front, mansion: length(...front) >= JP_CAPITAL_TOWN_PROFILE.mansionFrontageMeters };
+        return { ring, front, mansion: isMansionFront(front) };
       })
       .filter(({ ring }) => houses.some(h => pointInPolygon(middle(h[0], h[2] ?? h[1]), ring)));
   return { plots, houses };

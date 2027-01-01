@@ -32,6 +32,7 @@ import { vectorDefenseSurfaces } from "./defense";
 import { addFabricSurfaces } from "./fabricSurfaces";
 import { vectorFerryBoat, vectorFerryPiers, vectorFerrySurfaces } from "./ferry";
 import { createFinishedGround, vectorReliefStreets } from "./finishedGround";
+import { shopGardenTrees } from "./gardenTrees";
 import {
   grassland,
   landUseSurfaces,
@@ -49,6 +50,7 @@ import { type JapaneseModel, japaneseModelFabric } from "./japaneseModels";
 import { vectorOpenLandmarkSurfaces } from "./landmark";
 import { vectorLandscapeSurfaces } from "./landscape";
 import { vectorMonasterySurfaces } from "./monastery";
+import { openGroundTrees } from "./openGroundTrees";
 import { vectorOpenSpaces } from "./openSpaces";
 import { outsideStairPrisms } from "./outsideStairs";
 import { addFacilityPlinths, addFeatureSurfaces, addPlacementSurfaces } from "./placementSurfaces";
@@ -63,6 +65,7 @@ import { shrinePrecincts } from "./shrinePrecincts";
 import { vectorStructures } from "./structureMassing";
 import { createSurfacePlacer } from "./surfacePlacer";
 import { vectorTerrainMesh } from "./terrainMesh";
+import { townFlora } from "./townFlora";
 import { vectorVillageProfile } from "./villageHouses";
 import { sogamaeBank, villageMoatBank } from "./villageMoatBank";
 import { vectorWatermillSurfaces } from "./watermill";
@@ -105,7 +108,8 @@ export function vectorRenderData(
       holes: []
     },
     warnings: string[] = [];
-  /** Yard trees of burgage plots (B5): derived from the plots when drawn, never saved. */
+  /** Trees of the burgage plots' gardens (B5): derived from the plots when drawn, never saved. */
+  const flora = townFlora(doc);
   const yardTrees: VectorLandscapeTree[] = [];
   const streetWalls: JapaneseModel[] = [];
   const terrain = withRiverBanks(vectorTerrain(doc));
@@ -297,6 +301,7 @@ export function vectorRenderData(
       extent,
       houses: !urban || stage === "housing",
       warnings,
+      flora,
       yardTrees,
       streetWalls
     });
@@ -381,7 +386,25 @@ export function vectorRenderData(
   const baseGround = vectorBaseGround(doc);
   const villageProfile = vectorVillageProfile(doc),
     workshops = japaneseWorkshops(doc, surfaces, groundAt),
-    shrines = shrinePrecincts(doc, workshops);
+    shrines = shrinePrecincts(doc, workshops),
+    shopTrees =
+      flora && stage === "housing"
+        ? shopGardenTrees(doc, new Set(surfaces.flatMap(s => (s.kind === "building" ? [s.id] : []))), flora)
+        : [],
+    gardens = [...yardTrees, ...shopTrees],
+    // The houses must stand before what they leave open is known.
+    openTrees =
+      flora && urban && stage === "housing"
+        ? openGroundTrees({
+            doc,
+            surfaces,
+            paths,
+            flora,
+            standing: [...(doc.environment?.landscape?.trees ?? []), ...gardens, ...shrines.flatMap(s => s.trees)],
+            frame: { center, extent }
+          })
+        : [],
+    townTrees = [...gardens, ...openTrees];
   return {
     water,
     ...(baseGround ? { baseGround } : {}),
@@ -468,12 +491,13 @@ export function vectorRenderData(
       ...Object.values(doc.environment?.defenses ?? {}).flatMap(p => p.ditches.flatMap(d => d.region)),
       ...(doc.environment?.harbor?.navigation.water ?? [])
     ],
-    landscapeTrees: [...(doc.environment?.landscape?.trees ?? []), ...yardTrees, ...shrines.flatMap(s => s.trees)].map(
+    landscapeTrees: [...(doc.environment?.landscape?.trees ?? []), ...townTrees, ...shrines.flatMap(s => s.trees)].map(
       tree => ({
         ...tree,
         elevationMeters: groundAt(tree.point)
       })
     ),
+    ...(townTrees.length ? { townTrees } : {}),
     // Wells and the plaza basin as the mesh editor's BV waterworks (P2d-1); cisterns (a curbed ring) and ponds stay
     // surfaces.
     wells: shownWaterPoints(doc).flatMap(w =>
