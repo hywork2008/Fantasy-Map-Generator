@@ -418,7 +418,7 @@ const buildGoodDemandCalibrations = (needs: PerPersonNeeds): readonly GoodDemand
     inlandShare: 0.3,
     portShare: 0.3,
     provenances: ["householdPerCapita"],
-    // 0.03 kg a person a year, bronze or iron (docs/plan/iron-uses-1300.md §7.1).
+    // The iron cookware a person a year by region, bronze or iron (docs/analytics/farm-ironware-20270101.md §4).
     annualLotsPerPerson: needs.cauldrons.amount / 100,
     fixtureLotsPerMonth: 0.03,
     // Not used: the setting `smithIronLaborDaysPerKg` × the lot's kg sets this good's labour
@@ -427,7 +427,7 @@ const buildGoodDemandCalibrations = (needs: PerPersonNeeds): readonly GoodDemand
     residualWeight: 0,
     typicalRecipeIndex: 0,
     sources: [
-      "model value: 0.03 kg a person a year, docs/plan/iron-uses-1300.md §7.1 (not yet checked against a source)"
+      "provisional: the iron of the household inventories over 25 years, docs/analytics/farm-ironware-20270101.md §4; Japan 0.03 kg, docs/plan/iron-uses-1300.md §7.1"
     ]
   },
   {

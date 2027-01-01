@@ -61,8 +61,8 @@
 
 | 必要 | 量 | 誰の分 | 変わり方 | 作る・扱う人 | 場所 |
 | --- | --- | --- | --- | --- | --- |
-| 道具 | 0.8 kg | 町の人 | — | 鍛冶（Tools） | `townToolsKgPerPerson`（市場の設定） |
-| 鍋・炉の鉄 | 0.03 kg | 全員 | — | 鍛冶（Cauldrons） | `GOOD_DEMAND_CALIBRATION`。史料で確かめていない |
+| 道具 | 0.3 kg（2027-01-02 まで0.8 kg） | 町の人 | — | 鍛冶（Tools） | `townToolsKgPerPerson`（市場の設定） |
+| 鍋・炉の鉄 | 0.01 kg（2027-01-02 まで0.03 kg。[farm-ironware-20270101.md](../analytics/farm-ironware-20270101.md) §4.1） | 全員 | — | 鍛冶（Cauldrons） | `GOOD_DEMAND_CALIBRATION`。史料で確かめていない |
 | 釘 | 0.05 kg | 町 | 造船の注文が上に乗る | 鍛冶（Nails） | 同上。史料で確かめていない |
 | 白鑞の器 | 0.02 kg | 町の人 | — | 白鑞の職人 | `townPewterKgPerPerson` |
 | 鉛 | 0.1 kg | 町の人 | — | 鉛の職人 | `townLeadKgPerPerson` |

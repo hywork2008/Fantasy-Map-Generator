@@ -291,22 +291,24 @@ export const PER_PERSON_NEEDS = {
   // Tools, vessels and ironware
   townTools: {
     goods: ["Tools"],
-    amount: 0.8,
+    // What about 0.2 kg of iron a head leaves the craftsmen after the farms' tools, nails, pots and the horses' iron.
+    amount: 0.3,
     unit: "kg",
     per: "person",
     whose: "town",
     certainty: "model",
     setting: "townToolsKgPerPerson",
-    reference: "tools-iron-1300.md"
+    reference: "tools-iron-1300.md; docs/analytics/farm-ironware-20270101.md §4"
   },
+  // Iron pans, trivets and gridirons only: the pots were mostly copper alloy, recast, whose new metal is bronzeCastings.
   cauldrons: {
     goods: ["Cauldrons"],
-    amount: 0.03,
+    amount: 0.01,
     unit: "kg",
     per: "person",
     whose: "market",
     certainty: "provisional",
-    reference: "iron-uses-1300.md §7.1"
+    reference: "the iron of the escheators' inventories over 25 years; docs/analytics/farm-ironware-20270101.md §4"
   },
   nails: {
     goods: ["Nails"],

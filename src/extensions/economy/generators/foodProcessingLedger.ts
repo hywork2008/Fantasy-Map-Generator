@@ -863,7 +863,9 @@ export type HouseholdGoodsPurses = {
  */
 export function getHouseholdGoodsPurses(
   market: Market,
-  known?: { towns: readonly Burg[]; ruralPeople: number }
+  known?: { towns: readonly Burg[]; ruralPeople: number },
+  /** For an iron good: with what the farm families hold back for those (farmIronwareBudget.ts). */
+  ironware = false
 ): HouseholdGoodsPurses {
   const world = getWorldContext();
   const towns = (
@@ -875,7 +877,7 @@ export function getHouseholdGoodsPurses(
   }));
   return {
     towns,
-    rural: openRuralTownBudget(market),
+    rural: openRuralTownBudget(market, ironware),
     ruralPeople: known ? known.ruralPeople : getMarketRuralPopulation(world, market.i)
   };
 }
@@ -886,7 +888,7 @@ export function getHouseholdGoodsPurses(
  * (farmToolsOrder.ts, docs/plan/iron-distribution.md §5 J-1.7).
  */
 export function getRuralGoodsBudgetLeft(market: Market): number {
-  return peekRuralTownGoodsBudget(market);
+  return peekRuralTownGoodsBudget(market, true);
 }
 
 /**

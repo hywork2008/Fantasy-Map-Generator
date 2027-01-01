@@ -24,13 +24,12 @@ it("does not let a sale push the crops gathered once a year, priced from a year 
   expect(isPricedByHouseholdDemand({ name: "Kermes" })).toBe(false);
 });
 
-it("does not let a sale push bar iron and charcoal in Japan, where their stock prices them, but does in Europe", () => {
+it("does not let a sale push bar iron and charcoal in either region: their stock prices them", () => {
   const options = worldContext.options;
-  const pricedByStock = (economyRegionProfile: EconomyRegionProfile) => {
+  for (const economyRegionProfile of ["japanSengoku", "europe1300"] as EconomyRegionProfile[]) {
     worldContext.options = { economyRegionProfile } as typeof options;
-    return ["Iron Ingot", "Charcoal"].map(name => isPricedByHouseholdDemand({ name }));
-  };
-  expect(pricedByStock("japanSengoku")).toEqual([true, true]);
-  expect(pricedByStock("europe1300")).toEqual([false, false]);
+    for (const name of ["Iron Ingot", "Charcoal"]) expect(isPricedByHouseholdDemand({ name })).toBe(true);
+    expect(isPricedByHouseholdDemand({ name: "Copper Ingot" })).toBe(false);
+  }
   worldContext.options = options;
 });

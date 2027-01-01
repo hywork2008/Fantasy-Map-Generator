@@ -477,25 +477,38 @@ export function getRuralTownSpend(market: Market): number {
  * goods' part. The goods take at most `1 − ruralTownPaymentShare` of the budget: bought first from
  * the whole of it, they left nothing for the towns where the purse was thin, and the payments to the
  * towns are most of the town households' income (docs/plan/rural-town-payment-share.md).
+ * `ironware` reads it with what is held for the iron goods (holdRuralTownBudget), for the buyers of those.
  */
-export function openRuralTownBudget(market: Market): number {
+export function openRuralTownBudget(market: Market, ironware = false): number {
   const ledger = market.foodLedger;
   if (ledger && ledger.ruralTownBudget === undefined && getMarketSettings().ruralTownSpending === "need") {
     ledger.ruralTownBudget = getRuralTownSpend(market);
     ledger.ruralTownGoodsPaid = 0;
   }
-  return peekRuralTownGoodsBudget(market);
+  return peekRuralTownGoodsBudget(market, ironware);
+}
+
+/** Opens the month's town budget and keeps `amount` of it for the farms' iron goods, which are bought last. */
+export function holdRuralTownBudget(market: Market, amount: number): void {
+  openRuralTownBudget(market);
+  if (market.foodLedger?.ruralTownBudget !== undefined)
+    market.foodLedger.ruralTownIronwareHeld = rn(Math.max(0, amount), 2);
 }
 
 /**
  * What openRuralTownBudget would return now, without opening the month's budget: for an estimate made before the
  * households buy, such as the farms' tools in the smiths' floor (farmToolsDemand.ts).
  */
-export function peekRuralTownGoodsBudget(market: Market): number {
+export function peekRuralTownGoodsBudget(market: Market, ironware = false): number {
   const ledger = market.foodLedger;
   const goodsShare = 1 - getMarketSettings().ruralTownPaymentShare;
   if (ledger?.ruralTownBudget !== undefined)
-    return Math.max(0, ledger.ruralTownBudget * goodsShare - (ledger.ruralTownGoodsPaid ?? 0));
+    return Math.max(
+      0,
+      ledger.ruralTownBudget * goodsShare -
+        (ledger.ruralTownGoodsPaid ?? 0) -
+        (ironware ? 0 : (ledger.ruralTownIronwareHeld ?? 0))
+    );
   const budget = getRuralTownSpend(market);
   return ledger && getMarketSettings().ruralTownSpending === "need" ? budget * goodsShare : budget;
 }
@@ -513,6 +526,7 @@ function takeRuralTownBudgetLeft(market: Market): number {
   const left = Math.max(0, budget - (ledger.ruralTownGoodsPaid ?? 0));
   delete ledger.ruralTownBudget;
   delete ledger.ruralTownGoodsPaid;
+  delete ledger.ruralTownIronwareHeld;
   return left;
 }
 

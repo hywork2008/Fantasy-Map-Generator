@@ -100,6 +100,7 @@ const PRODUCTION_ORDER = [
   "finishCycle/settleByproductExport",
   "finishCycle/settleSaltpeterImport",
   "finishCycle/settleLivestockFeed",
+  "finishCycle/holdFarmIronwareBudgets",
   "finishCycle/fillBurgsDemand",
   "finishCycle/settleMarketMaintenance",
   "finishCycle/settleArmsTheft",

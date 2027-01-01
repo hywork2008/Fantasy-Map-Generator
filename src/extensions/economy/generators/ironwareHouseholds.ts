@@ -132,10 +132,14 @@ export function settleIronwareHouseholds(): void {
       const units = Math.min(requested, Math.max(0, marketGood?.stock ?? 0));
       if (!marketGood || !(units > 0) || !(marketGood.price > 0)) continue;
       // The households pay the market's price, as for their foods, each purse as far as it holds.
-      const purses = getHouseholdGoodsPurses(market, {
-        towns: townsByMarket.get(market.i) ?? [],
-        ruralPeople: (ruralPoints.get(market.i) ?? 0) * (world.populationRate ?? 1000)
-      });
+      const purses = getHouseholdGoodsPurses(
+        market,
+        {
+          towns: townsByMarket.get(market.i) ?? [],
+          ruralPeople: (ruralPoints.get(market.i) ?? 0) * (world.populationRate ?? 1000)
+        },
+        true
+      );
       const bought = payForHouseholdGoods(market, purses, units, marketGood.price, false, good.i);
       recordPayableShare(market, good.i, units, bought);
       if (!(bought > 0)) continue;

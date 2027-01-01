@@ -43,8 +43,8 @@ import { Markets } from "./markets-generator";
 import { getLordPurses } from "./rightsOwnership";
 
 const CAULDRONS_ID = 1;
-/** 1,000 town people and 3,000 farm people at 0.03 kg (0.0003 lots) a person a year: 0.1 lots a month. */
-const MONTHLY_LOTS = (4000 * 0.0003) / 12;
+/** 1,000 town people and 3,000 farm people at 0.01 kg (0.0001 lots) a person a year: 0.033 lots a month. */
+const MONTHLY_LOTS = (4000 * 0.0001) / 12;
 
 describe("ironwareHouseholds cauldrons", () => {
   beforeEach(() => {

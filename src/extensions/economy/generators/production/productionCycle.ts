@@ -30,6 +30,7 @@ import { settleCourtPainters } from "../courtPainters";
 import { getBasicWorkersByBurg, getChildLabourEquivalent } from "../craftWorkforce";
 import { settleCropResiduePreparation } from "../cropResidueSettlement";
 import { ExportStaging } from "../exportStaging";
+import { holdFarmIronwareBudgets } from "../farmIronwareBudget";
 import { refreshAleHouseholdDemand, settleFoodProcessingHouseholds } from "../foodProcessingLedger";
 import { type Good, Goods, isGoodEnabled } from "../goods-generator";
 import type { CraftDomainEmploymentRecord } from "../guildKnowledgeTypes";
@@ -588,6 +589,13 @@ export const PRODUCTION_CYCLE_STEPS: readonly CycleEntry[] = [
         moves: ["goods", "granary", "market", "ruralHousehold"],
         tick: "production:livestockFeed",
         run: () => settleLivestockFeed()
+      },
+      // Before the footwear: the farm families keep the month's money for their tools, nails and pots.
+      {
+        id: "holdFarmIronwareBudgets",
+        moves: ["ruralHousehold"],
+        tick: "production:farmIronwareBudget",
+        run: () => holdFarmIronwareBudgets()
       },
       {
         id: "fillBurgsDemand",

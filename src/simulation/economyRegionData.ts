@@ -173,7 +173,10 @@ export const ECONOMY_REGION_DATA: Readonly<Record<EconomyRegionProfile, EconomyR
     picturesResaleFrom: 1460,
     // 0.2 kg of iron a head at a yield of 0.8, from mines that dig about 0.78 of what they could: England about 1300
     // made 0.17-0.22 kg and imported more (docs/analytics/iron-price-europe-20261226.md §4, iron-price-2104-20261227.md §9).
-    ironOreKgPerPerson: 0.32
+    ironOreKgPerPerson: 0.32,
+    // The greatest iron town sold its iron at 1.9 times the value on five months' stock, and its price plus the
+    // carriage was the least the towns without furnaces paid (docs/analytics/iron-supply-20270102.md).
+    pricedByStock: ["Iron Ingot", "Charcoal"]
   },
   japanSengoku: {
     marketSettings: {
@@ -262,6 +265,12 @@ export const ECONOMY_REGION_DATA: Readonly<Record<EconomyRegionProfile, EconomyR
       },
       townSoap: NOT_USED,
       horseshoes: NOT_USED,
+      // Pots and kettles were cast iron; the amount is not yet checked against a source.
+      cauldrons: {
+        amount: 0.03,
+        certainty: "provisional",
+        reference: "iron-uses-1300.md §7.1; tools-iron-japan.md §6"
+      },
       // What the 0.165 kg of iron a head leaves the craftsmen after the farms' tools, nails, pots and arms.
       townTools: {
         amount: 0.3,

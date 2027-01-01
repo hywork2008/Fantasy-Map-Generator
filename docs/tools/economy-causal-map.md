@@ -89,13 +89,13 @@ flowchart LR
 3. 塩（家の分と家畜の分。家畜の分は財布の5%まで）
 4. 地代と十分の一税
 5. 家畜の餌
-6. **町の予算（`openRuralTownBudget()`）から** 靴・革の品・蜜蝋の蝋燭。予算が足りなければ、比率で分ける。獣脂の蝋燭は、既定では農家が自分で作る（`ruralTallowCandles`、既定 `homeDip`）
+6. **町の予算（`openRuralTownBudget()`）から** 鉄の品（農具・釘・鍋・武具・青銅）の代金を取り置き（`holdFarmIronwareBudgets()`）、残りで靴・革の品・蜜蝋の蝋燭。予算が足りなければ、比率で分ける。獣脂の蝋燭は、既定では農家が自分で作る（`ruralTallowCandles`、既定 `homeDip`）
 7. 衣服と毛布。町の予算とは別の枠で、財布の5%まで。衣服が先、毛布は残り
-8. **町の予算から** チーズ・飲み物・石鹸 → 鍋と武具 → 釘と道具
+8. **町の予算から** チーズ・飲み物・石鹸。鍋と武具 → 釘と道具は、6で取り置いた分も使う
 9. 売った薪の代金が入る（農家は自分の薪を切る）
 10. 町への払い、最後に税
 
-町の予算は、7割までしか品に使えない（`ruralTownPaymentShare`、既定0.3を町への払いに残す）。だから、靴や革の品の代金を増やすと、同じ予算で後から買うチーズ・鍋・釘が減る。
+町の予算は、7割までしか品に使えない（`ruralTownPaymentShare`、既定0.3を町への払いに残す）。だから、靴や革の品の代金を増やすと、同じ予算で後から買うチーズなどが減る。鉄の品は取り置くので減らない（2027-01-02）。
 
 ### 町の家（`urbanHousehold`）と町の金庫（`burg`）
 
@@ -142,6 +142,7 @@ flowchart LR
 | M6 | 陸の運賃（`landFreightPercentPerKm`、既定0.25） | 鉄の無い市場の `Iron Ingot` と鉄の品 | ↑で値段↑。運ぶ費用が値段の下限になる（`collectLandedCostFloors()`） | 数か月 | コード、[ingot-gap](../analytics/ingot-gap-20261220.md) |
 | M7 | `Copper Ingot` の余り | `Silver Ingot`・`Gold Ingot`、お金の量 | 同じ鉱床から採れるので、銅で人を減らすと銀と金も減る | 1〜3年 | 見込み、[bronze-castings](../analytics/bronze-castings-20261222.md) |
 | M8 | 鉱山と炉の人手 | 鉱山の町の家のお金 | 人手↑で賃金↑（`MineOperations.produceMonth`） | 毎月 | コード |
+| M9 | 延べ棒と木炭の値段の決まり（`pricedByStock`。日本と、2027-01-02 からヨーロッパ） | `Iron Ingot`・`Charcoal`・`Nails`・`Tools` の値段、鉱山の人手、輸入 | 売れるごとに上げる形から在庫で決める形にすると、値段↓・人手↑。基準の月数（`smelterHiringStockMonths`、既定2）を1にすると値段は更に↓、鉱石の買値↓で人手↓・輸入↑ | 1〜3年 | [iron-supply](../analytics/iron-supply-20270102.md) |
 
 ### 木材と燃料
 
@@ -192,7 +193,7 @@ flowchart LR
 
 | 番号 | 変えるもの | 動くもの | 向き・仕組み | いつ | 証拠 |
 | --- | --- | --- | --- | --- | --- |
-| P1 | `Boots`・`Candles`・`Leather Goods` の量か値段 | お互いと、後で買う `Cheese`・`Cauldrons`・`Nails` | ↑で↓。農家の町の予算を分け合う。記録は、獣脂の蝋燭を農家が買っていた時のもの。今の既定では、蝋燭は蜜蝋だけがこの予算を使う | 同じ月 | [candle-demand](../analytics/candle-demand-20261111.md)、[rural-goods-budget](../analytics/rural-goods-budget-20261112.md) |
+| P1 | `Boots`・`Candles`・`Leather Goods` の量か値段 | お互いと、後で買う `Cheese` | ↑で↓。農家の町の予算を分け合う。鉄の品（`Tools`・`Nails`・`Cauldrons`）は代金を先に取り置くので減らない（2027-01-02）。記録は、獣脂の蝋燭を農家が買っていた時のもの。今の既定では、蝋燭は蜜蝋だけがこの予算を使う | 同じ月 | [candle-demand](../analytics/candle-demand-20261111.md)、[rural-goods-budget](../analytics/rural-goods-budget-20261112.md) |
 | P2 | 市場が農家から買う量（どの品でも） | 農家のお金 → 町のお金 → 町の食料と全ての品 | 使わない品の買い取りでも、お金を農家へ戻す道になっている。**止める時は、減る代金の大きさを先に見る** | 1〜2年 | [fodder-purchase](../analytics/fodder-purchase-demand-cap-20261030.md) |
 | P3 | 賃金（`wageSubsistenceMultiple`、既定5） | 工房のもうけ、鉱山と塩の費用、町の家のお金 | ↑で、手間の多い品から作られなくなる。町の家の収入は増える | 同じ月 | コード |
 | P9 | 鉱山と炉の品の値（`Iron Ingot` の `value`） | 鉱山と炉の人手、鉄の品 | 値だけ↑で、生産↓。値段と値の比で人を雇うため | 数か月 | §6.2 |

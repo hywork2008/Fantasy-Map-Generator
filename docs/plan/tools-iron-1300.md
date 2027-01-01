@@ -8,6 +8,8 @@
   - 延べ棒の値段の需要は月1,183 t から207 t、値段は基準の2.46倍から1.55倍になった。史料に対しては2.3〜2.5倍から **1.68〜1.82倍**で、基準の幅に入る。
 - `src/simulation/__golden__/node.json` を更新した。browser.json は未更新。
 
+- 2027-01-02、§3と同じ出し方で0.3 kg に出し直した（既定は1.4 → 0.8 → 0.3）。農家が農具を買えるようになり、農具・釘・鍋・蹄鉄を引いた残りが小さくなったため（[farm-ironware-20270101.md](../analytics/farm-ironware-20270101.md) §4.3）。
+
 ## 1. 今の決まりと問題
 
 - 町の鍛冶は、道具（Tools）を町の人1人・年0.02組の目標で作る（`craftDemandCalibration.ts`、根拠「0.02 set/person/year replacement」）。延べ棒の値段の需要にも、この目標の材料を足す（`addCalibratedMetalInputDemand`）。

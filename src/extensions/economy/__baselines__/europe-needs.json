@@ -293,24 +293,24 @@
       "goods": [
         "Tools"
       ],
-      "amount": 0.8,
+      "amount": 0.3,
       "unit": "kg",
       "per": "person",
       "whose": "town",
       "certainty": "model",
       "setting": "townToolsKgPerPerson",
-      "reference": "tools-iron-1300.md"
+      "reference": "tools-iron-1300.md; docs/analytics/farm-ironware-20270101.md §4"
     },
     "cauldrons": {
       "goods": [
         "Cauldrons"
       ],
-      "amount": 0.03,
+      "amount": 0.01,
       "unit": "kg",
       "per": "person",
       "whose": "market",
       "certainty": "provisional",
-      "reference": "iron-uses-1300.md §7.1"
+      "reference": "the iron of the escheators' inventories over 25 years; docs/analytics/farm-ironware-20270101.md §4"
     },
     "nails": {
       "goods": [

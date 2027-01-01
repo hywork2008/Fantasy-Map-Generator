@@ -45,7 +45,7 @@
     "farmToolKgPerHectare": 0.1,
     "ironToolsKnownDemandShare": 0.1,
     "ironToolsDemonstratedDemandShare": 0.35,
-    "townToolsKgPerPerson": 0.8,
+    "townToolsKgPerPerson": 0.3,
     "townToolShortfallLabour": 0.5,
     "townToolShortfallTechnique": 0.5,
     "startToolsStockMonths": 12,

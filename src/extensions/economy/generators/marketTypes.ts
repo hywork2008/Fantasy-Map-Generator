@@ -752,6 +752,8 @@ export interface FoodLedger {
   ruralTownBudget?: number;
   /** What of `ruralTownBudget` the household goods took. */
   ruralTownGoodsPaid?: number;
+  /** What of `ruralTownBudget` is kept for the farms' iron goods (farmIronwareBudget.ts). */
+  ruralTownIronwareHeld?: number;
   /** What came into the farm purse since the month was last closed (closeRuralIncomeMonth). */
   ruralIncomeThisMonth?: number;
   /** What came into the farm purse in each of the last twelve months, oldest first: the base of their credit. */
