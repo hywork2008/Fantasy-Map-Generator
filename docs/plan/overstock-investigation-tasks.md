@@ -2,7 +2,7 @@
 
 2026-12-28 作成。在庫が余った時に作る量・買い取る量を減らす仕組みが無い品と、仕組みはあるが基準が大きすぎる品を調べた。直した品は §2、残りは §3 のタスクとする。
 
-状態: §2 は実装・計測済み（[overstock-limits-20261228.md](../analytics/overstock-limits-20261228.md)）。§3 は T0 と T16 が終わった。T1〜T3（[wine-buyers.md](wine-buyers.md)）と T4（[field-crop-stock-20261228.md](../analytics/field-crop-stock-20261228.md)）も終わった。T5 も終わった（[indigo-stock-20261229.md](../analytics/indigo-stock-20261229.md)）。T6 も終わった（[ceramics-buyers-20261229.md](../analytics/ceramics-buyers-20261229.md)）。T7 も終わった（[wool-cloth-stock-20261229.md](../analytics/wool-cloth-stock-20261229.md)）。T24 も終わった（[town-blankets-20261229.md](../analytics/town-blankets-20261229.md)）。T25 も終わった（[weaver-craft-cap-20261229.md](../analytics/weaver-craft-cap-20261229.md)）。T23 も終わり、T21 も同じ直しで解けた（[town-linen-20261230.md](../analytics/town-linen-20261230.md)）。T27 も終わった（[living-shortfall-p4-20261230.md](../analytics/living-shortfall-p4-20261230.md)）。T17 も終わった（[woad-fields-20261231.md](../analytics/woad-fields-20261231.md)）。T28 も終わった（[indigo-price-20270101.md](../analytics/indigo-price-20270101.md)）。T11 も終わった（[art-stock-20270101.md](../analytics/art-stock-20270101.md)）。T30 も終わった（[ramie-dyeing-20270101.md](../analytics/ramie-dyeing-20270101.md)）。T29 も終わった（[madder-fields-20270101.md](../analytics/madder-fields-20270101.md)）。T18 も終わった（[waterworks-materials-20270101.md](../analytics/waterworks-materials-20270101.md)）。
+状態: §2 は実装・計測済み（[overstock-limits-20261228.md](../analytics/overstock-limits-20261228.md)）。§3 は T0 と T16 が終わった。T1〜T3（[wine-buyers.md](wine-buyers.md)）と T4（[field-crop-stock-20261228.md](../analytics/field-crop-stock-20261228.md)）も終わった。T5 も終わった（[indigo-stock-20261229.md](../analytics/indigo-stock-20261229.md)）。T6 も終わった（[ceramics-buyers-20261229.md](../analytics/ceramics-buyers-20261229.md)）。T7 も終わった（[wool-cloth-stock-20261229.md](../analytics/wool-cloth-stock-20261229.md)）。T24 も終わった（[town-blankets-20261229.md](../analytics/town-blankets-20261229.md)）。T25 も終わった（[weaver-craft-cap-20261229.md](../analytics/weaver-craft-cap-20261229.md)）。T23 も終わり、T21 も同じ直しで解けた（[town-linen-20261230.md](../analytics/town-linen-20261230.md)）。T27 も終わった（[living-shortfall-p4-20261230.md](../analytics/living-shortfall-p4-20261230.md)）。T17 も終わった（[woad-fields-20261231.md](../analytics/woad-fields-20261231.md)）。T28 も終わった（[indigo-price-20270101.md](../analytics/indigo-price-20270101.md)）。T11 も終わった（[art-stock-20270101.md](../analytics/art-stock-20270101.md)）。T30 も終わった（[ramie-dyeing-20270101.md](../analytics/ramie-dyeing-20270101.md)）。T29 も終わった（[madder-fields-20270101.md](../analytics/madder-fields-20270101.md)）。T18 も終わった（[waterworks-materials-20270101.md](../analytics/waterworks-materials-20270101.md)）。T31 も終わった（[timber-sawyers-20270101.md](../analytics/timber-sawyers-20270101.md)）。
 
 2027-01-01、働き手の補正（`feature/town-employment`）を取り込んだ。直した品の結果は保たれ、残りのタスクの前提も変わらない。林檎酒の減りを T32 に足し、T31 に例を足した（[town-employment-merge-20270101.md](../analytics/town-employment-merge-20270101.md)）。
 
@@ -66,10 +66,16 @@
   - 調べた結果（2027-01-01、[waterworks-materials-20270101.md](../analytics/waterworks-materials-20270101.md)）: 全て市場に無いためで、払えない例は無かった。ヨーロッパは石（石切場の無い市場）、日本は木材（在庫の上限が年1回の使用に足りない）。
   - 直し: 石が足りない分は同じ体積の木材で造り、木材の備えを使用の3か月分 → 12か月分にした。36か月目の不足は `2101` で29 → 3、`2104` で42 → 11、`4103` で21 → 7、`4106` で20 → 5か所。
   - 残り: T31。
-- [ ] **T31. 木材が値段で止まる市場**: 在庫が増えると値段が値の半分を下回り、治水の年1回の使用に足りる前に作るのをやめる（`4103` の市場3）。年1回の使用を値段の要る量に入れるか、在庫の上限のある品をこの決まりから外すかを決める。木材を全く作らない市場（`2101` の市場13）の理由も調べる。
+- [x] **T31. 木材が値段で止まる市場**: 在庫が増えると値段が値の半分を下回り、治水の年1回の使用に足りる前に作るのをやめる（`4103` の市場3）。年1回の使用を値段の要る量に入れるか、在庫の上限のある品をこの決まりから外すかを決める。木材を全く作らない市場（`2101` の市場13）の理由も調べる。
   - 働き手の補正を取り込んだ後（2027-01-01）、`4106` の36か月目の不足が5 → 11か所に増えた。市場3が値段で作るのをやめ（値の0.49倍）、そこから買っていた市場4に木材が届かなくなった。作る市場だけでなく、買う市場の不足にもなる。
+  - 調べた結果（2027-01-01、[timber-sawyers-20270101.md](../analytics/timber-sawyers-20270101.md)）: 主な理由は順番だった。町が1か月に品を選べる回数に上限があり、もうけの少ない製材は、回数が余った月にだけ作られていた。人手は約9割が余っていた。値段は、1年分の備えを1か月の要る量と比べるので、備えるほど下がっていた。
+  - 直し: 要る分を町の人口の割合で、もうけの順位の前に作る。値段は1年分どうしで比べる。36か月目の不足は4枚の合計で32 → 3か所になった。校正の行の判定は変わらない。
+  - 残り: 1年目の不足は10 → 21か所に増えた。新しくできる所の分は前もって用意できない。
 - [ ] **T32. 果樹園の手の不足**: 林檎の果樹園は要る手の約半分しか得られず、収穫は3年で約3割減る。働き手の補正の後、林檎酒はさらに8〜14%減った（[town-employment-merge-20270101.md](../analytics/town-employment-merge-20270101.md) §3）。家畜の仕事が先に手を取り、一番足りない月に合わせて1年分の収穫が縮むためである。
   - 決める: 果樹園の手を月ごとに割り当て、足りない月の仕事の分だけ収穫を減らすか。搾乳より果樹園の収穫を先にするか。T2 の林檎酒の在庫と、ぶどう（T1）・大青（T17）にも効くので一緒に見る。
+- [ ] **T33. 仕事を選ぶ回数の上限**: 町が1か月に品を選んで作れる回数は、人口約1,000人に1回まで（`maxSteps`、`runWorkerLoop()`）。計算を終わらせるための値で、史料は無い。多くの町が人手を残したまま回数を使い切る（[timber-sawyers-20270101.md](../analytics/timber-sawyers-20270101.md) §2.1）。
+  - 調べた結果（2027-01-01、[step-limit-20270101.md](../analytics/step-limit-20270101.md)）: 上限を10倍にしても、使われる人手は増えない（`2101` で8.3% → 8.3%、`4106` で7.0% → 6.8%）。人手が余るのは、要る量が少ないためである。
+  - 決める: 上限を今のままとするか（推奨）。要るのに順番で作られない品は、製材（T31）のように品ごとに直す。
 
 ### 優先度 高: 毎年大きく増える品
 

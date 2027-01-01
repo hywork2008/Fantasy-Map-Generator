@@ -1032,6 +1032,52 @@ describe("runWorkerLoop steps (port-freight-queue-and-warehouses.md §10.23)", (
     expect(Math.max(...plans)).toBeLessThanOrEqual(LOCAL_STAGE_PLAN_LOTS);
   });
 
+  it("saws the town's share of the year's beams before the profit ranking", () => {
+    setEconomyCalibrationState({ applyCalibration: true });
+    worldContext.populationRate = 1000;
+    worldContext.options = { ...worldContext.options, historicalPeriod: "highMedieval" };
+    const timber = good(1, "Timber");
+    const perfume = good(2, "Perfume");
+    const burg = { i: 1, cell: 0, state: 0, market: 1, population: 5 } as unknown as Burg;
+    worldContext.pack.burgs = [{ i: 0 } as Burg, burg, { ...burg, i: 2, population: 15 } as Burg];
+    const production = new ProductionModule() as unknown as LoopHarness;
+    const inventory: Record<number, number> = {};
+    const made: { name: string; lots: number }[] = [];
+    production.makeProductionDecision = (...args: unknown[]) => {
+      const candidates = args[7] as Good[];
+      const goal = candidates.includes(perfume) ? perfume : candidates[0];
+      return goal ? { action: { good: goal }, candidates: [], goalGoodId: goal.i, laborProductivity: 1 } : null;
+    };
+    production.executeManufacture = (...args: unknown[]) => {
+      const action = (args[2] as { action: { good: Good } }).action;
+      const labor = args[3] as number;
+      const lots = labor / laborPointsForLots(action.good.name, 1, 1000);
+      inventory[action.good.i] = (inventory[action.good.i] ?? 0) + lots;
+      made.push({ name: action.good.name, lots });
+      return { yieldLots: lots, laborUsed: labor };
+    };
+    runWorkerLoop(
+      production as never,
+      { priorityGoods: [], productiveGoods: [perfume, timber] },
+      {
+        burg,
+        // 24 beams a year, 4 in stock: a quarter of the market's townspeople saw 5 of the 20.
+        market: { i: 1, goods: { 1: { stock: 4, price: 1 } }, clothUse: { 1: { month: 0, past: [24] } } },
+        inventory,
+        population: 5,
+        workforce: 1,
+        activeGoalGoodId: null,
+        strategicDemandByGood: new Map(),
+        remainingCalibratedLots: new Map(),
+        orderedCalibratedLots: new Map(),
+        demandTargets: [],
+        demandCoverage: []
+      }
+    );
+    expect(made[0].name).toBe("Timber");
+    expect(made.filter(entry => entry.name === "Timber").reduce((sum, entry) => sum + entry.lots, 0)).toBeCloseTo(5, 6);
+  });
+
   it("makes the farm families' Boots with the village shoemakers, outside the town's workforce (labor-per-good.md §8)", () => {
     setEconomyCalibrationState({ applyCalibration: true });
     worldContext.populationRate = 1000;

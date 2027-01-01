@@ -4,6 +4,7 @@ import {
   getHarvestYearNeed,
   getHarvestYearRoom,
   getStockRoom,
+  getYearlyWorksUse,
   isCountedUse,
   recordClothUse,
   takeMeanClothUse
@@ -72,6 +73,18 @@ describe("clothUse", () => {
     expect(getStockRoom(market, HONEY, 0)).toBe(14);
     expect(market.clothUse?.[2]).toBeUndefined();
     expect(getStockRoom({ ...market, clothUse: { 1: { month: 0, past: [0] } } }, { i: 1, name: "Timber" }, 0)).toBe(8);
+  });
+
+  it("reads the use of the yearly works as a year's sum, from the first month of it known", () => {
+    const TIMBER = { i: 1, name: "Timber" };
+    const market = (past: number[], stock: number) =>
+      ({ i: 1, goods: { 1: { stock } }, clothUse: { 1: { month: 0, past } } }) as unknown as Market;
+    expect(getYearlyWorksUse(market([], 0), TIMBER)).toBeUndefined();
+    expect(getYearlyWorksUse(market([24], 0), LINEN)).toBeUndefined();
+    // The first month's 24 beams are the year's, not every month's.
+    expect(getYearlyWorksUse(market([24], 0), TIMBER)).toBe(2);
+    expect(getStockRoom(market([24], 4), TIMBER, 0)).toBe(20);
+    expect(getStockRoom(market([24, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], 4), TIMBER, 0)).toBe(20);
   });
 
   it("lays in a harvest year of a yearly crop, from its use or its demand where that is more", () => {

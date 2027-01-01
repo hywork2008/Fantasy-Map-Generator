@@ -26,6 +26,8 @@ export const WORKS_OF_ART = ["Artworks", "Sculptures", "Tapestries"] as const;
  * - Timber, Volcanic Ash: nothing looked at the stock (docs/plan/overstock-investigation-tasks.md §2). The dams and
  *   levees take a year's beams at once, two or three each, so Timber keeps a year: on three months, with twelve beams
  *   where the works asked up to 43, most of Japan's levees went without (docs/analytics/waterworks-materials-20270101.md).
+ *   Its use falls in one month of the year, so it is read as the year's sum (`onceAYear`): a mean over the months known
+ *   so far took the first month's draw for every month's and asked for twelve years of it.
  * - Honey: over its value the market bought every lot, and the towns pay for a fraction of what they would eat
  *   (docs/plan/wine-buyers.md §8).
  * - Volcanic Ash keeps a year: a few markets supply all the others, and on three months the ash they sent out, their own
@@ -38,11 +40,16 @@ export const WORKS_OF_ART = ["Artworks", "Sculptures", "Tapestries"] as const;
  * - Bread, Egg, Slaked Lime, Spinning Wheel, Vinegar: little or no use from a market. The towns' baking is paid as a
  *   service (tradeServiceWork.ts), the rest wait for buyers the model lacks before its later periods.
  */
-const STOCK_LIMITED_GOODS: ReadonlyMap<string, { readonly leastUse: number; readonly months: number }> = new Map([
+interface StockLimit {
+  readonly leastUse: number;
+  readonly months: number;
+  readonly onceAYear?: boolean;
+}
+const STOCK_LIMITED_GOODS: ReadonlyMap<string, StockLimit> = new Map<string, StockLimit>([
   ["Linen", { leastUse: 1, months: CALIBRATED_RESERVE_MONTHS }],
   ["Wool Cloth", { leastUse: 0.05, months: CALIBRATED_RESERVE_MONTHS }],
   ["Undyed Wool Cloth", { leastUse: 0.05, months: CALIBRATED_RESERVE_MONTHS }],
-  ["Timber", { leastUse: 1, months: 12 }],
+  ["Timber", { leastUse: 1, months: 12, onceAYear: true }],
   ["Honey", { leastUse: 1, months: CALIBRATED_RESERVE_MONTHS }],
   ["Volcanic Ash", { leastUse: 1, months: 12 }],
   ...WORKS_OF_ART.map(name => [name, { leastUse: 0.1, months: CALIBRATED_RESERVE_MONTHS }] as const),
@@ -168,6 +175,28 @@ export function getHarvestYearRoom(
   return Math.max(0, need * HARVEST_YEAR_MONTHS - Math.max(0, market.goods[good.i]?.stock ?? 0));
 }
 
+/** Units a month a market uses of a good with a stock limit, its least use at the least. */
+const getLimitedUse = (limit: StockLimit, past: readonly number[]): number =>
+  Math.max(
+    limit.leastUse,
+    limit.onceAYear ? past.reduce((sum, units) => sum + units, 0) / CLOTH_USE_MONTHS : mean(past)
+  );
+
+/**
+ * A month's share of what a market uses of a good the works take once a year (Timber), to weigh in its price against the
+ * same share of its stock (getHarvestYearMonthlyStock()): a year's beams weighed against a month's use sank to half their
+ * value as they were laid in, and the sawyers stopped (docs/analytics/timber-sawyers-20270101.md). Undefined for other
+ * goods and before a month of use is known.
+ */
+export function getYearlyWorksUse(
+  market: Pick<Market, "clothUse">,
+  good: { i: number; name: string }
+): number | undefined {
+  const limit = STOCK_LIMITED_GOODS.get(good.name);
+  const past = market.clothUse?.[good.i]?.past;
+  return limit?.onceAYear && past?.length ? getLimitedUse(limit, past) : undefined;
+}
+
 /**
  * Units of a good a market still has room for: the good's months of its mean use, less its stock and the maker's
  * own shelf. Infinity for other goods and before a month of use is known.
@@ -181,5 +210,5 @@ export function getStockRoom(
   const past = limit && market.clothUse?.[good.i]?.past;
   if (!limit || !past?.length) return Number.POSITIVE_INFINITY;
   const stock = Math.max(0, market.goods[good.i]?.stock ?? 0) + Math.max(0, localInventory);
-  return Math.max(0, Math.max(limit.leastUse, mean(past)) * limit.months - stock);
+  return Math.max(0, getLimitedUse(limit, past) * limit.months - stock);
 }

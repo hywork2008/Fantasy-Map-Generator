@@ -3,7 +3,13 @@ import { getEconomyCalibrationState } from "@/extensions/economy/state/economyCa
 import { minmax, rn } from "@/extensions/hostUtils";
 import { getMarketSettings } from "@/simulation/marketSettings";
 import { getWoolBarterExportDemand } from "../byproductExport";
-import { closeStockLimitedUse, getHarvestYearMonthlyStock, getHarvestYearNeed, takeMeanClothUse } from "../clothUse";
+import {
+  closeStockLimitedUse,
+  getHarvestYearMonthlyStock,
+  getHarvestYearNeed,
+  getYearlyWorksUse,
+  takeMeanClothUse
+} from "../clothUse";
 import { getGoodDemandCalibration } from "../craftDemandCalibration";
 import { getMarketPriceLevel, getMoneyPriceLevelForMarket } from "../currencySufficiency";
 import { isOrchardDrink } from "../foodLots";
@@ -455,7 +461,9 @@ export function initializeMarketPrices(network: MarketNetwork): void {
               );
       // The yards' coming month of sails, ropes and tar: no household asks for them, so without it
       // their price stayed at cost on an empty stock (shipyard-material-pricing.md).
+      const yearlyUse = getYearlyWorksUse(market, good);
       const demand = Math.max(
+        yearlyUse ?? 0,
         householdDemand +
           (ShipyardPriceDemand.getMonthlyDrawByGood(market.i).get(good.i) ?? 0) +
           (ironwareDemand.get(market.i)?.get(good.i) ?? 0) * getPayableShare(market, good.i) +
@@ -471,7 +479,10 @@ export function initializeMarketPrices(network: MarketNetwork): void {
         (isOrchardDrink(good.name) || isPricedByHouseholdDemand(good))
       )
         market.ruralPriceTerms[good.i] = [avgMarketCost, baseMarkup, demand];
-      const supply = getPricedSupply(market, good.name, marketGood.stock, demand);
+      const supply =
+        yearlyUse === undefined
+          ? getPricedSupply(market, good.name, marketGood.stock, demand)
+          : getHarvestYearMonthlyStock(marketGood.stock);
       const supplyRatio = (demand + LAPLACE_PRICE_SMOOTHING) / (supply + LAPLACE_PRICE_SMOOTHING);
       const demandMarkup = baseMarkup * minmax(supplyRatio, PRICE_FLOOR_FACTOR, PRICE_CEILING_FACTOR);
 

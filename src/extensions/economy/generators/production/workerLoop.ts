@@ -34,6 +34,7 @@ import { SMITH_REPAIR_SHARE } from "./burgProductionState";
 import { beginRankingPhase } from "./productionObservers";
 import type { ProductionStages } from "./productionStages";
 import type { BurgProductionState, CraftWorkerUsage, ProductionDecision, ProductionIndex } from "./productionTypes";
+import { getYearlyWorksLots } from "./stockLimitedLots";
 
 /**
  * Guaranteed labor share for goods with outstanding Metallurg/strategic-procurement demand
@@ -292,6 +293,15 @@ export function runWorkerLoop(
           crew
         );
       }
+    }
+
+    // The sawyers cut the beams of the year's works (stockLimitedLots.ts). They follow the crafts that take the same Wood.
+    const timber = index.productiveGoods.find(good => good.name === "Timber");
+    const timberLots = timber ? getYearlyWorksLots(state, timber) : 0;
+    if (timber && timberLots > 0.001) {
+      const start = state.inventory[timber.i] || 0;
+      state.activeGoalGoodId = null;
+      runLocalAttempts(timber, true, () => timberLots - ((state.inventory[timber.i] || 0) - start));
     }
 
     // Repair (§3 decision 4): the smiths mend a share of the Tools the town could not forge. It

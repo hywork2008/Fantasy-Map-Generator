@@ -13,6 +13,7 @@ import { isBrewedDrink } from "../brewedDrinks";
 import { getDiscontentLaborMultiplier } from "../burgDiscontent";
 import { creditHouseholdWealth } from "../burgMarketLedgers";
 import { getByproductAuxNeeds } from "../byproductAuxUses";
+import { getYearlyWorksUse } from "../clothUse";
 import { recordCraftSpend } from "../craftCredit";
 import { getGoodDemandCalibration, laborPointsForLots } from "../craftDemandCalibration";
 import { hasCraftMoneyObserver, observeCraftMoney } from "../craftMoneyObserver";
@@ -162,8 +163,13 @@ export function executeManufacture(
   // A good with neither a calibrated floor nor a ceiling of its own makes at most a lot a point
   // of labor offered, as it did when such a lot cost a whole point. Its real work time is far less
   // (craftDemandCalibration.ts), and with nothing else to stop it Tar and Spinning Wheels ran to
-  // thousands of lots a month (urban-craft-staffing.md §10.2, §10.3).
-  if (applyCalibration && !getGoodDemandCalibration(good.name) && !Number.isFinite(foodHeadroom))
+  // thousands of lots a month (urban-craft-staffing.md §10.2, §10.3). The sawyers stop at the beams of a year's works.
+  if (
+    applyCalibration &&
+    !getGoodDemandCalibration(good.name) &&
+    !Number.isFinite(foodHeadroom) &&
+    getYearlyWorksUse(state.market, good) === undefined
+  )
     actualYield = Math.min(actualYield, laborBudget + undone);
 
   // Cap production by what the Burg (or State military fund) can actually afford. Without this,
