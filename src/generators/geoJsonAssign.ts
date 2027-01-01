@@ -4,6 +4,7 @@
  */
 import FlatQueue from "flatqueue";
 import { HeightThreshold } from "@/data/constants";
+import { MIN_NAVIGABLE_FLUX } from "@/data/waterNavigation";
 import { lakeCanHostPorts } from "@/services/lakePorts";
 import type {
   AreaIssue,
@@ -39,7 +40,7 @@ export const DEFAULT_STATE_IMPORT_OPTIONS: StateImportOptions = {
 export type CanOwn = (cell: number, area: number) => boolean;
 const anyCell: CanOwn = () => true;
 
-const isLand = (pack: PackedGraph, cell: number) => pack.cells.h[cell] >= HeightThreshold.WATER_MAX_HEIGHT;
+export const isLand = (pack: PackedGraph, cell: number) => pack.cells.h[cell] >= HeightThreshold.WATER_MAX_HEIGHT;
 
 /**
  * Gives each land cell whose centre lies in a polygon to an area; 0 for none, else the area's index + 1.
@@ -149,6 +150,9 @@ export function portFeature(pack: PackedGraph, cell: number): number {
   return feature?.type === "lake" && lakeCanHostPorts(feature, cells.i.length) ? id : 0;
 }
 
+const isOnNavigableRiver = ({ cells }: PackedGraph, cell: number) =>
+  Boolean(cells.r?.[cell]) && cells.fl?.[cell] >= MIN_NAVIGABLE_FLUX;
+
 /** For each area the town that is its capital, or -1; the other claimants are ordinary towns. */
 function chooseCapitals(towns: readonly ImportTown[], areaCount: number): { capitals: number[]; others: number[] } {
   const capitals = new Array<number>(areaCount).fill(-1);
@@ -180,7 +184,8 @@ interface TownWork {
 
 /**
  * The cell for one town. Its own cell if that is free land, of its state, and on a shore for a port; else the
- * best within the snap distance: first of its state, then on a shore if it wants one, then the nearest.
+ * best within the snap distance: first of its state, then on a shore if it wants one, then the nearest. A port on
+ * a navigable river stays there: Bordeaux is not moved to the sea.
  */
 function findTownCell(work: TownWork, town: ImportTown): { cell: number; origin: number } | TownIssue {
   const { pack, owner, occupied } = work;
@@ -196,7 +201,8 @@ function findTownCell(work: TownWork, town: ImportTown): { cell: number; origin:
   const state = town.area === undefined ? owner[origin] : town.area + 1;
   const mayClaim = (cell: number) => town.area === undefined || canClaim(work, cell, town.area);
   const penalty = (cell: number) =>
-    (state && owner[cell] !== state ? 2 : 0) + (wantsShore && !portFeature(pack, cell) ? 1 : 0);
+    (state && owner[cell] !== state ? 2 : 0) +
+    (wantsShore && !portFeature(pack, cell) && (atSea || !isOnNavigableRiver(pack, cell)) ? 1 : 0);
 
   let best: { cell: number; penalty: number; distance: number } | null = null;
   const nearby = findAllCellsInRadius(x, y, work.maxSnapKm / work.kmPerPixel, pack);
@@ -248,7 +254,8 @@ function placeTowns(
     if (town.area !== undefined) owner[cell] = town.area + 1;
     const [x, y] = cell === origin ? town.point : pack.cells.p[cell];
     const shore = portFeature(pack, cell);
-    if (town.port && !shore) issues.push({ town: index, issue: "no-shore" });
+    const riverPort = Boolean(town.port && !shore && isOnNavigableRiver(pack, cell));
+    if (town.port && !shore && !riverPort) issues.push({ town: index, issue: "no-shore" });
     placed.push({
       town: index,
       cell,
@@ -256,6 +263,7 @@ function placeTowns(
       y,
       capital: isCapital.has(index),
       port: town.port ? shore : 0,
+      riverPort,
       movedKm: cell === origin ? 0 : Math.hypot(x - town.point[0], y - town.point[1]) * work.kmPerPixel
     });
   }

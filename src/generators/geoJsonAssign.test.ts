@@ -1,53 +1,10 @@
 import { describe, expect, it } from "vitest";
+import { createDrawnPack, DRAWN_CELL_SIZE as STEP } from "@/test-support/drawnPack";
 import type { ImportArea, ImportTown, PolygonRings } from "@/types/geoJsonImport";
-import type { PackedGraph } from "@/types/PackedGraph";
 import { assignAreas, buildStateImport, DEFAULT_STATE_IMPORT_OPTIONS, fillUnassigned } from "./geoJsonAssign";
 import { projectParts } from "./geoJsonProjection";
 
 const plain = { mode: "fit-bounds", kmPerPixel: 1, toMap: (x: number, y: number): [number, number] => [x, y] } as const;
-const STEP = 10;
-
-/** A map drawn with characters, a cell of 10 × 10 px (1 px = 1 km) each: `~` sea, `o` lake, the rest land. */
-function createPack(rows: string[]): PackedGraph {
-  const width = rows[0].length;
-  const chars = rows.join("");
-  const at = (x: number, y: number) => (x >= 0 && x < width && y >= 0 && y < rows.length ? y * width + x : -1);
-  const c = [...chars].map((_, i) => {
-    const [x, y] = [i % width, Math.floor(i / width)];
-    return [at(x - 1, y), at(x + 1, y), at(x, y - 1), at(x, y + 1)].filter(cell => cell >= 0);
-  });
-  const kind = (i: number) => (chars[i] === "~" || chars[i] === "o" ? chars[i] : "#");
-  const f = new Uint16Array(chars.length);
-  const features: unknown[] = [0];
-  for (let start = 0; start < chars.length; start++) {
-    if (f[start]) continue;
-    const id = features.length;
-    const stack = [start];
-    f[start] = id;
-    let cells = 0;
-    for (let cell = stack.pop(); cell !== undefined; cell = stack.pop()) {
-      cells++;
-      for (const next of c[cell]) {
-        if (f[next] || kind(next) !== kind(start)) continue;
-        f[next] = id;
-        stack.push(next);
-      }
-    }
-    features.push({ i: id, type: { "~": "ocean", o: "lake", "#": "island" }[kind(start)], cells });
-  }
-  return {
-    cells: {
-      i: Uint32Array.from(chars, (_, i) => i),
-      c,
-      p: [...chars].map((_, i) => [(i % width) * STEP + 5, Math.floor(i / width) * STEP + 5]),
-      h: Uint8Array.from(chars, (_, i) => (kind(i) === "#" ? 30 : 10)),
-      f,
-      haven: Uint32Array.from(chars, (_, i) => (kind(i) === "#" ? (c[i].find(n => kind(n) !== "#") ?? 0) : 0))
-    },
-    features
-  } as unknown as PackedGraph;
-}
-
 /** A rectangle given in cells. */
 const box = (x: number, y: number, w: number, h: number): PolygonRings => {
   const [x0, y0, x1, y1] = [x, y, x + w, y + h].map(value => value * STEP);
@@ -71,14 +28,14 @@ const draw = (owner: Uint16Array, rows: string[]) =>
 const center = (x: number, y: number): [number, number] => [x * STEP + 5, y * STEP + 5];
 
 function build(rows: string[], states: ImportArea[], towns: ImportTown[] = [], options = {}) {
-  const map = { pack: createPack(rows), width: rows[0].length * STEP, height: rows.length * STEP, kmPerPixel: 1 };
+  const map = { pack: createDrawnPack(rows), width: rows[0].length * STEP, height: rows.length * STEP, kmPerPixel: 1 };
   const result = buildStateImport(map, states, towns, { ...DEFAULT_STATE_IMPORT_OPTIONS, ...options });
   return { ...result, drawn: draw(result.owner, rows) };
 }
 
 describe("assignAreas", () => {
   const rows = ["######", "######", "~~####"];
-  const pack = createPack(rows);
+  const pack = createDrawnPack(rows);
 
   it("gives overlaps to the smaller part, so an exclave of a large realm survives", () => {
     const realm = area([box(0, 0, 4, 3), box(5, 0, 1, 1)]);
@@ -105,7 +62,7 @@ describe("fillUnassigned", () => {
   const left = area([box(0, 0, 2, 2)]);
 
   it("spreads over its own landmass up to the distance and never across a strait", () => {
-    const pack = createPack(rows);
+    const pack = createDrawnPack(rows);
     const owner = assignAreas(pack, [left]);
     const fill = { ...DEFAULT_STATE_IMPORT_OPTIONS.fill, maxCoastFillKm: 30, fillIsolatedIslands: false };
     fillUnassigned(pack, [left], owner, 1, fill);
@@ -113,7 +70,7 @@ describe("fillUnassigned", () => {
   });
 
   it("gives an unreached island to the nearest polygon within the distance", () => {
-    const pack = createPack(rows);
+    const pack = createDrawnPack(rows);
     const owner = assignAreas(pack, [left]);
     const fill = { ...DEFAULT_STATE_IMPORT_OPTIONS.fill, maxCoastFillKm: 10, maxIslandFillKm: 20 };
     fillUnassigned(pack, [left], owner, 1, fill);
@@ -174,6 +131,18 @@ describe("buildStateImport towns", () => {
         [4, "outside-map"]
       ])
     );
+  });
+
+  it("keeps a port on a navigable river instead of moving it to the sea", () => {
+    const pack = createDrawnPack(rows);
+    const river = center(4, 1);
+    Object.assign(pack.cells, { r: new Uint8Array(24), fl: new Uint16Array(24) });
+    pack.cells.r[12] = 1;
+    pack.cells.fl[12] = 1000;
+    const map = { pack, width: 80, height: 30, kmPerPixel: 1 };
+    const { towns, townIssues } = buildStateImport(map, [whole], [{ point: river, port: true }]);
+    expect(towns).toMatchObject([{ cell: 12, port: 0, riverPort: true, movedKm: 0 }]);
+    expect(townIssues).toEqual([]);
   });
 
   it("reports a port without a shore and places the town", () => {

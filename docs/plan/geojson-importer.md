@@ -457,7 +457,17 @@ $$\text{実人口（人）} = \text{Burg.population} \times \text{worldContext.p
     - `earth-region` モードと `georefMapToLonLat()` / `mapPointToLonLat()` の往復一致
     - `map-coordinates` モードと `saveGeoJsonCells()` 出力（[`src/io/export.ts`](../../src/io/export.ts)）の往復一致
     - `fit-bounds` のアスペクト維持変換、穴あき `Polygon`、`MultiPolygon` 飛び地の個別パート正味面積優先、海峡を跨がない沿岸補間 BFS、小島救済、海セル・湖岸区別を含む都市スナップと 1 セル衝突退避。
-- **Phase G1：GeoJSON パーサ・属性マッピング・ドライラン**
+- **Phase G1：GeoJSON パーサ・属性マッピング・ドライラン**（済、2027-01-02）
+  - 読み込みは `src/io/geoJsonImport.ts`（国名と政体の読み取りは `geoJsonFeatureNames.ts`）、取り込む前の見込みは `src/generators/geoJsonPlan.ts` の `planGeoJsonImport()`。G2 はこの計画をそのまま適用する。
+  - 使えない地物は除いて `issues` に理由を記録し、残りを読む。文化・宗教の領域は第 2 弾なので、`unsupported-layer` として除く（§9.1 の案 A）。
+  - 実データで決めた点（Cliopatria の 1337 年、ヨーロッパの 107 件）：
+    - `POLITY` の中にも `(Kingdom of France)` のような、構成国を足し合わせたレコードがある。`Type` の絞り込みだけでは国が二重になるので、`Components` が空でないものを除く（`skipComposites`）。
+    - `MemberOf` が指す王国と同じ名前の国を宗主とし、`Vassal` の関係を作る（`memberOfAsVassal`）。1337 年はフランスに 12 国、イングランドに 1 国が付く。神聖ローマ帝国は代表の国が無いので作らない。シナリオの `diplomacy` が優先する。
+    - `Kingdom of England` は、名前 `England`、`formName` `Kingdom`、`fullName` に分ける。
+    - 年を持つデータに年の指定が無いと、全ての年代が重なる。`year-needed` と報告する。
+    - ボルドーやロンドンは川港なので、航行できる川（`MIN_NAVIGABLE_FLUX` 以上）に面したセルは、港を指定しても海岸へ動かさない（`TownPlacement.riverPort`）。
+  - 確認：`europe.bin` の陸地に 1337 年の 96 国と 42 都市が全て置けた（32,384 セルで 0.2 秒）。
+  - データの注意：アキテーヌはイングランドではなくフランスの構成国として入っている。ブルゴーニュ公領は無く、ディジョンは `Kingdom of Arles` に入る。G4 のシナリオで補正する。全期間のファイルは展開後 177 MB あるので、年と範囲で切り出したファイルを使う。
   - `src/io/geoJsonImport.ts` を実装（混在／複数ファイル、年フィルタ、Cliopatria 等のプロパティエイリアス、外交配列パース、ドライランサマリー生成）。
   - 単体テスト：正常系・異常系（不正 JSON、不正ジオメトリ、範囲外座標、重複首都、0 セル国家、不正 `form` 正規化）。
 - **Phase H：百年戦争の年表（最初に作る。G1 のうち年表に要る読み込みだけを含む）**

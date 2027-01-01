@@ -1,4 +1,5 @@
-/** Types of the GeoJSON importer's geometry core (docs/plan/geojson-importer.md §5). */
+/** Types of the GeoJSON importer (docs/plan/geojson-importer.md): geometry (§5), the file read (§4), the plan. */
+import type { HistoricalPeriod } from "./historicalPeriod";
 
 /** `[lon, lat]` in degrees (WGS84), or `[x, y]` on the map once projected. */
 export type GeoPosition = readonly [number, number];
@@ -77,8 +78,10 @@ export interface TownPlacement {
   readonly x: number;
   readonly y: number;
   readonly capital: boolean;
-  /** Water feature of the port; 0 when the town has none. */
+  /** Sea or lake of the port; 0 when the town has none there. */
   readonly port: number;
+  /** The port is on a navigable river and on no sea or lake. */
+  readonly riverPort: boolean;
   /** Distance from the town's own point, 0 when it was not moved. */
   readonly movedKm: number;
 }
@@ -92,7 +95,7 @@ export type TownIssue =
   | "cell-occupied"
   /** Placed as an ordinary town: its state has another capital. */
   | "duplicate-capital"
-  /** Placed without a port: no shore within the snap distance. */
+  /** Placed without a port: no shore or navigable river within the snap distance. */
   | "no-shore";
 
 export type AreaIssue = "no-cells" | "below-min-cells";
@@ -119,4 +122,183 @@ export interface StateImportResult {
   /** Land cells no polygon covered, and how many of them stayed unclaimed after filling. */
   readonly uncovered: number;
   readonly unclaimed: number;
+}
+
+// ─── The file, read ───────────────────────────────────────────────────────────
+
+export const GEO_JSON_LAYERS = ["state", "province", "burg", "culture", "religion", "marker"] as const;
+export type GeoJsonLayer = (typeof GEO_JSON_LAYERS)[number];
+
+export const STATE_FORMS = ["Monarchy", "Republic", "Theocracy", "Union", "Anarchy"] as const;
+export type StateForm = (typeof STATE_FORMS)[number];
+
+/** Property names tried in turn for a field; the importer's own name comes first. */
+export type GeoJsonField = "name" | "fromYear" | "toYear" | "population" | "stateKey";
+
+export interface GeoJsonImportMapping {
+  /** Keeps the features whose years include it. Default: the scenario's own year. */
+  readonly targetYear?: number;
+  /** Tried before the built-in names. */
+  readonly aliases?: Partial<Readonly<Record<GeoJsonField, readonly string[]>>>;
+  /** Keeps the features with one of the values. Default: all but Cliopatria's `Type: "RELATION"`. */
+  readonly typeFilter?: { readonly field: string; readonly values: readonly string[] };
+  /** Features of one name are one state or province. Default true. */
+  readonly mergeByName?: boolean;
+  /** Leaves out records that only sum up others (Cliopatria's `Components`). Default true. */
+  readonly skipComposites?: boolean;
+  /** Makes the members of a realm (Cliopatria's `MemberOf`) vassals of the state it is named after. Default true. */
+  readonly memberOfAsVassal?: boolean;
+}
+
+export interface GeoJsonImportFile {
+  readonly name: string;
+  readonly text: string;
+  /** Layer of the features that do not name one. Default: polygons are states, points are towns. */
+  readonly layer?: GeoJsonLayer;
+}
+
+interface ParsedFeature {
+  readonly key: string;
+  readonly name: string;
+  readonly priority?: number;
+}
+
+interface ParsedArea extends ParsedFeature {
+  readonly polygons: readonly PolygonRings[];
+  readonly fullName?: string;
+  readonly formName?: string;
+  readonly color?: string;
+  /** Index of the capital in the towns. */
+  readonly capital?: number;
+}
+
+export interface ParsedState extends ParsedArea {
+  readonly form: StateForm;
+  readonly type?: string;
+  readonly cultureKey?: string;
+  readonly religionKey?: string;
+  readonly expansionism?: number;
+  readonly lock?: boolean;
+}
+
+export interface ParsedProvince extends ParsedArea {
+  /** Index of its state; absent when the file names none that exists. */
+  readonly state?: number;
+}
+
+export const TOWN_FACILITIES = ["walls", "citadel", "temple", "plaza", "shanty"] as const;
+export type TownFacility = (typeof TOWN_FACILITIES)[number];
+
+export interface ParsedTown extends ParsedFeature {
+  readonly position: GeoPosition;
+  readonly state?: number;
+  readonly province?: number;
+  readonly capital?: boolean;
+  readonly port?: boolean;
+  /** People. */
+  readonly population?: number;
+  /** The map's own population value, used as it is. */
+  readonly fmgPopulation?: number;
+  readonly cultureKey?: string;
+  readonly type?: string;
+  readonly group?: string;
+  readonly facilities: Partial<Readonly<Record<TownFacility, boolean>>>;
+}
+
+export interface ParsedMarker extends ParsedFeature {
+  readonly position: GeoPosition;
+  readonly type?: string;
+  readonly icon?: string;
+  readonly legend?: string;
+}
+
+/** Relation of `a` to `b`, both indices of states. The other side follows from it. */
+export interface ParsedRelation {
+  readonly a: number;
+  readonly b: number;
+  readonly relation: string;
+}
+
+export type GeoJsonIssueCode =
+  | "invalid-geometry"
+  | "unsupported-geometry"
+  | "unsupported-layer"
+  | "missing-name"
+  | "duplicate-key"
+  | "unknown-state"
+  | "unknown-province"
+  | "unknown-capital"
+  | "invalid-property"
+  | "invalid-scenario"
+  /** The file has several years and none was asked for, so all of them lie over one another. */
+  | "year-needed";
+
+export interface GeoJsonIssue {
+  readonly code: GeoJsonIssueCode;
+  readonly file: string;
+  /** Index in the file's features; absent for the file as a whole. */
+  readonly feature?: number;
+  /** The feature's name, or the field at fault. */
+  readonly detail?: string;
+}
+
+export interface GeoJsonDocument {
+  readonly year?: number;
+  readonly historicalPeriod?: HistoricalPeriod;
+  readonly targetRegionId?: string;
+  readonly attribution?: string;
+  readonly states: readonly ParsedState[];
+  readonly provinces: readonly ParsedProvince[];
+  readonly towns: readonly ParsedTown[];
+  readonly markers: readonly ParsedMarker[];
+  readonly relations: readonly ParsedRelation[];
+  /** Features left out on purpose: other years, relations and summing records. */
+  readonly filtered: { readonly year: number; readonly type: number; readonly composite: number };
+  readonly issues: readonly GeoJsonIssue[];
+}
+
+export type GeoJsonParseError = "invalid-json" | "not-geojson" | "unsupported-crs";
+
+export type GeoJsonParseResult =
+  | { readonly ok: true; readonly document: GeoJsonDocument }
+  | { readonly ok: false; readonly error: GeoJsonParseError; readonly file: string };
+
+// ─── What importing it would do ───────────────────────────────────────────────
+
+export interface GeoJsonImportReport {
+  readonly mode: GeoJsonCoordinateMode;
+  /** The file is meant for another Earth region than the map's. */
+  readonly otherRegion: boolean;
+  /** The climate window was moved, so the weather is another place's. */
+  readonly climateMoved: boolean;
+  readonly states: {
+    readonly placed: number;
+    /** Wholly off the map. */
+    readonly outside: number;
+    readonly leftOut: readonly { readonly name: string; readonly issue: AreaIssue }[];
+  };
+  readonly provinces: { readonly placed: number; readonly outside: number; readonly leftOut: readonly string[] };
+  readonly towns: {
+    readonly placed: number;
+    readonly outside: number;
+    readonly moved: readonly { readonly name: string; readonly km: number }[];
+    readonly issues: readonly { readonly name: string; readonly issue: TownIssue }[];
+  };
+  readonly markers: { readonly placed: number; readonly outside: number };
+  readonly land: number;
+  readonly uncovered: number;
+  readonly unclaimed: number;
+}
+
+export interface GeoJsonImportPlan {
+  readonly states: StateImportResult;
+  readonly provinces: {
+    /** For each cell, the index of its province + 1, or 0. */
+    readonly owner: Uint16Array;
+    /** For each province, the index of its state, or -1. */
+    readonly states: readonly number[];
+  };
+  /** For each marker, its cell and place, or null off the map. */
+  readonly markers: readonly ({ readonly cell: number; readonly x: number; readonly y: number } | null)[];
+  readonly report: GeoJsonImportReport;
 }
