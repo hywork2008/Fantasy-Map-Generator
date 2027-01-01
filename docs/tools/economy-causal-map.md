@@ -143,6 +143,7 @@ flowchart LR
 | M7 | `Copper Ingot` の余り | `Silver Ingot`・`Gold Ingot`、お金の量 | 同じ鉱床から採れるので、銅で人を減らすと銀と金も減る | 1〜3年 | 見込み、[bronze-castings](../analytics/bronze-castings-20261222.md) |
 | M8 | 鉱山と炉の人手 | 鉱山の町の家のお金 | 人手↑で賃金↑（`MineOperations.produceMonth`） | 毎月 | コード |
 | M9 | 延べ棒と木炭の値段の決まり（`pricedByStock`。日本と、2027-01-02 からヨーロッパ） | `Iron Ingot`・`Charcoal`・`Nails`・`Tools` の値段、鉱山の人手、輸入 | 売れるごとに上げる形から在庫で決める形にすると、値段↓・人手↑。基準の月数（`smelterHiringStockMonths`、既定2）を1にすると値段は更に↓、鉱石の買値↓で人手↓・輸入↑ | 1〜3年 | [iron-supply](../analytics/iron-supply-20270102.md) |
+| M10 | `Tools` の値段の決まり（`getPricedSupply()`・`isPricedByHouseholdDemand()`） | `Tools` の値段、鍛冶の作る量、市場の間の道具の運び | 売り切れを品薄と見なくすると値段↓。売るたびの下げを残すと下がりすぎて、作る量↓ | 数か月 | [tools-supply](../analytics/tools-supply-20270102.md) |
 
 ### 木材と燃料
 

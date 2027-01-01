@@ -127,7 +127,11 @@ const HOUSEHOLD_DEMAND_PRICED_GOODS: ReadonlySet<string> = new Set([
   "Raisins",
   // Priced from the casks its drinks wear out (getMonthlyHouseholdContainerDemand): at 1% of the value a cask, the
   // thousands a market's coopers sell in a month held them at the floor whatever the demand.
-  "Barrels"
+  "Barrels",
+  // Priced from what the towns and the farms wear out (ironwareTradeDemand.ts): the smiths' sales pushed it down and the
+  // households' purchases never up, to the floor in Japan, where the smiths then made a seventh less
+  // (docs/analytics/tools-supply-20270102.md).
+  "Tools"
 ]);
 
 export function isPricedByHouseholdDemand(good: Pick<Good, "name">): boolean {

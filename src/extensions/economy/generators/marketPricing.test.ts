@@ -33,3 +33,8 @@ it("does not let a sale push bar iron and charcoal in either region: their stock
   }
   worldContext.options = options;
 });
+
+it("does not let the smiths' sales push Tools below what the towns and farms ask for them", () => {
+  expect(isPricedByHouseholdDemand({ name: "Tools" })).toBe(true);
+  expect(isPricedByHouseholdDemand({ name: "Nails" })).toBe(false);
+});

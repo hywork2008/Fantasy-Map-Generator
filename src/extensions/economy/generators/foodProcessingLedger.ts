@@ -601,7 +601,7 @@ export function getMarketDairyDemandPerHead(market: Market, people = getMarketPe
 }
 
 /** Goods used in the month they are made, priced against last month's use as well as their stock (getPricedSupply). */
-const SOLD_AS_MADE_GOODS: ReadonlySet<string> = new Set(["Ceramics", "Linen", "Ramie Cloth"]);
+const SOLD_AS_MADE_GOODS: ReadonlySet<string> = new Set(["Ceramics", "Linen", "Ramie Cloth", "Tools"]);
 
 /**
  * What a month's demand for a good is weighed against when it is priced: its stock, and for a brewed drink what the
@@ -610,7 +610,9 @@ const SOLD_AS_MADE_GOODS: ReadonlySet<string> = new Set(["Ceramics", "Linen", "R
  * (docs/analytics/sake-price-20261225.md). Before the first month they count as served. The towns' pottery sells in the
  * month it is fired just so (docs/analytics/ceramics-buyers-20261229.md), and the linen and the ramie cloth go to the
  * tailors in the month they are woven: by its stock alone linen grew dearer the more of it was sold
- * (docs/analytics/linen-rebalance-20261229.md).
+ * (docs/analytics/linen-rebalance-20261229.md). The smiths make the month's tools and the town and farms buy them all:
+ * as dear where they were served as where they were not, they were carried off from farms still short of them
+ * (docs/analytics/tools-supply-20270102.md).
  */
 export function getPricedSupply(market: Market, goodName: string, stock: number, monthlyDemand: number): number {
   if (SOLD_AS_MADE_GOODS.has(goodName)) {

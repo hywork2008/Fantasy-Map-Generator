@@ -81,9 +81,9 @@ export const isHarvestYearGood = (good: { readonly name: string }): boolean => H
 
 /**
  * Goods whose use is counted for a rule of their own: the drinks pressed in the cells (getFoodProcessingProductionHeadroom)
- * and the towns' pottery, sold in the month it is fired (getPricedSupply).
+ * and the towns' pottery and tools, sold in the month they are made (getPricedSupply).
  */
-const USE_COUNTED_GOODS: ReadonlySet<string> = new Set(["Wine", "Cider", "Perry", "Ceramics"]);
+const USE_COUNTED_GOODS: ReadonlySet<string> = new Set(["Wine", "Cider", "Perry", "Ceramics", "Tools"]);
 
 const isUseBounded = (goodName: string): boolean =>
   STOCK_LIMITED_GOODS.has(goodName) || USE_COUNTED_GOODS.has(goodName) || HARVEST_YEAR_GOODS.has(goodName);
@@ -98,7 +98,8 @@ const NOT_USED_HERE: ReadonlySet<string> = new Set(["navyExport", "stapleExport"
  */
 export function isCountedUse(goodName: string, flow: GoodFlowRecord): boolean {
   if (flow.direction !== "sink" || flow.offMarket || NOT_USED_HERE.has(flow.category)) return false;
-  if (SPUN_CLOTH_GOODS.has(goodName)) return flow.category !== "exportDeparture";
+  // Tools carried off served none of this market's buyers.
+  if (SPUN_CLOTH_GOODS.has(goodName) || goodName === "Tools") return flow.category !== "exportDeparture";
   return isUseBounded(goodName);
 }
 

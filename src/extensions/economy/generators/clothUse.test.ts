@@ -31,6 +31,8 @@ describe("clothUse", () => {
     expect(isCountedUse("Linen", flow({ category: "exportDeparture" }))).toBe(false);
     expect(isCountedUse("Linen", flow({ direction: "source", category: "burgCraft" }))).toBe(false);
     expect(isCountedUse("Linen Garments", flow({}))).toBe(false);
+    expect(isCountedUse("Tools", flow({ category: "householdFood" }))).toBe(true);
+    expect(isCountedUse("Tools", flow({ category: "exportDeparture" }))).toBe(false);
   });
 
   it("prices from the mean of the last twelve months, so one empty month does not end the demand", () => {
