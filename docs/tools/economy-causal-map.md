@@ -171,6 +171,7 @@ flowchart LR
 | T3 | 布の在庫の上限 | 布の値段、`Linen` | 余りが消えると、同じ値でも値段が上がる。余っていた時に決めた値は決め直しになる | 1年 | [linen-rebalance](../analytics/linen-rebalance-20261229.md) |
 | T4 | 毛の布の使用 | `Woad`・`Madder` | ↑で↑。大青の使用は27〜120 → 805〜997袋になった。大青の畑（`woadHectaresPerThousandPeople`、既定0.03）は市場ごとの使用に合わせてあるので、大きく増やす時は出し直す | 1年 | [overstock-investigation-tasks](../plan/overstock-investigation-tasks.md) T17 |
 | T17 | 麻の衣服を染める割合（`dyedLinenWardrobeShare`、新しい地図での既定: 日本0.5、ヨーロッパ0） | `Indigo`（ヨーロッパは `Woad`） | ↑で↑。日本で0.5にすると、使用は年21〜65 → 約8,000袋になった。畑（`woadHectaresPerThousandPeople`、日本0.1）も一緒に変える。衣服の量は動かない | 約8か月から | [ramie-dyeing](../analytics/ramie-dyeing-20270101.md) |
+| T18 | 校正の行の品を使用の月数で止める上限（`STOCK_LIMITED_GOODS`） | その品の使用、`Wool Blankets`・衣服・`Books`・`Iron Ingot` | 家や人物が買う品では、在庫↓で使用も↓（輪になる）。造船所だけが使う `Sails` では使用は減らない | 1〜3年 | [stock-use](../analytics/stock-use-20270101.md) |
 | T6 | 亜麻の衣服の必要量（`linenWardrobesPerAdultYear`、既定0.46） | `Flax`・`Linen`・`Linen Garments`、`Wool Blankets` | 庭の広さ（`gardenFibreSquareMetresPerPerson`、既定25）が足りる間は↑で↑、足りなくなると↓。蓄えがあるので**3年目に出る** | 3年 | [town-linen](../analytics/town-linen-20261230.md) |
 | T7 | 町に出る衣服の量 | `Wool Blankets` | 2026-12-31 より前: ↑で、貧しい町の毛布↓。町の衣服が約25ポイント増え、毛布が11〜16ポイント減った | 同じ月 | [town-linen](../analytics/town-linen-20261230.md) §5 |
 | T8 | 町の衣服と毛布の届き | 寒さ（`coldExposure`）と町の老人・子供の死、`Wool Blankets`・衣服の町の需要 | 届き↓で、持っている割合（`householdTextiles`）が薄くなり、0.75を下回ると寒さ↑。お金が戻ると買い戻しで需要↑ | 衣服は約1年から、毛布は約3年から | [living-shortfall-p2](../analytics/living-shortfall-p2-20261230.md) |

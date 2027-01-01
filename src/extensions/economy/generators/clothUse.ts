@@ -37,6 +37,10 @@ export const WORKS_OF_ART = ["Artworks", "Sculptures", "Tapestries"] as const;
  *   that stops the workshops where the cloth or paper was dear: Japan's towns made up to ten times the pictures its
  *   lords took. Painters worked to a patron's order and kept few pieces for sale, so the orders the lords' households
  *   could not fill count as use (recordUnfilledOrder; docs/plan/artworks-patronage.md §2).
+ * - Sails: bought only by the shipyards, whose orders are made on top of the room. The floor is a guess at what the towns
+ *   might make, and its three months were laid in where no yard took any, and laid in again as the trade carried them
+ *   off. The other rows stay on months of their floor: bounded by their use, goods the households buy lost the use with
+ *   the stock, and all rows at once left the towns short of blankets (docs/analytics/stock-use-20270101.md).
  * - Bread, Egg, Slaked Lime, Spinning Wheel, Vinegar: little or no use from a market. The towns' baking is paid as a
  *   service (tradeServiceWork.ts), the rest wait for buyers the model lacks before its later periods.
  */
@@ -52,6 +56,7 @@ const STOCK_LIMITED_GOODS: ReadonlyMap<string, StockLimit> = new Map<string, Sto
   ["Timber", { leastUse: 1, months: 12, onceAYear: true }],
   ["Honey", { leastUse: 1, months: CALIBRATED_RESERVE_MONTHS }],
   ["Volcanic Ash", { leastUse: 1, months: 12 }],
+  ["Sails", { leastUse: 0.1, months: CALIBRATED_RESERVE_MONTHS }],
   ...WORKS_OF_ART.map(name => [name, { leastUse: 0.1, months: CALIBRATED_RESERVE_MONTHS }] as const),
   ...["Bread", "Egg", "Slaked Lime", "Spinning Wheel", "Vinegar"].map(
     name => [name, { leastUse: 1, months: CALIBRATED_RESERVE_MONTHS }] as const

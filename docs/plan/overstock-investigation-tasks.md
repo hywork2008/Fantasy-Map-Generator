@@ -2,7 +2,7 @@
 
 2026-12-28 作成。在庫が余った時に作る量・買い取る量を減らす仕組みが無い品と、仕組みはあるが基準が大きすぎる品を調べた。直した品は §2、残りは §3 のタスクとする。
 
-状態: §2 は実装・計測済み（[overstock-limits-20261228.md](../analytics/overstock-limits-20261228.md)）。§3 は T0 と T16 が終わった。T1〜T3（[wine-buyers.md](wine-buyers.md)）と T4（[field-crop-stock-20261228.md](../analytics/field-crop-stock-20261228.md)）も終わった。T5 も終わった（[indigo-stock-20261229.md](../analytics/indigo-stock-20261229.md)）。T6 も終わった（[ceramics-buyers-20261229.md](../analytics/ceramics-buyers-20261229.md)）。T7 も終わった（[wool-cloth-stock-20261229.md](../analytics/wool-cloth-stock-20261229.md)）。T24 も終わった（[town-blankets-20261229.md](../analytics/town-blankets-20261229.md)）。T25 も終わった（[weaver-craft-cap-20261229.md](../analytics/weaver-craft-cap-20261229.md)）。T23 も終わり、T21 も同じ直しで解けた（[town-linen-20261230.md](../analytics/town-linen-20261230.md)）。T27 も終わった（[living-shortfall-p4-20261230.md](../analytics/living-shortfall-p4-20261230.md)）。T17 も終わった（[woad-fields-20261231.md](../analytics/woad-fields-20261231.md)）。T28 も終わった（[indigo-price-20270101.md](../analytics/indigo-price-20270101.md)）。T11 も終わった（[art-stock-20270101.md](../analytics/art-stock-20270101.md)）。T30 も終わった（[ramie-dyeing-20270101.md](../analytics/ramie-dyeing-20270101.md)）。T29 も終わった（[madder-fields-20270101.md](../analytics/madder-fields-20270101.md)）。T18 も終わった（[waterworks-materials-20270101.md](../analytics/waterworks-materials-20270101.md)）。T31 も終わった（[timber-sawyers-20270101.md](../analytics/timber-sawyers-20270101.md)）。T32 も終わった（[orchard-hands-20270101.md](../analytics/orchard-hands-20270101.md)）。T33 は上限を変えないと決めた（[step-limit-20270101.md](../analytics/step-limit-20270101.md)）。T19 も終わった（[chestnuts-eaten-20270101.md](../analytics/chestnuts-eaten-20270101.md)）。T20 は直さないと決めた（[perfume-20270101.md](../analytics/perfume-20270101.md)）。T35 も直さないと決めた（[oil-trade-20270101.md](../analytics/oil-trade-20270101.md)）。T9 は調べ終え、直しは T10 と T36 に分けた（[flat-stock-20270101.md](../analytics/flat-stock-20270101.md)）。T8 も終わった（[paper-ink-20270101.md](../analytics/paper-ink-20270101.md)）。T37 も終わった（[rounding-loss-20270101.md](../analytics/rounding-loss-20270101.md)）。
+状態: §2 は実装・計測済み（[overstock-limits-20261228.md](../analytics/overstock-limits-20261228.md)）。§3 は T0 と T16 が終わった。T1〜T3（[wine-buyers.md](wine-buyers.md)）と T4（[field-crop-stock-20261228.md](../analytics/field-crop-stock-20261228.md)）も終わった。T5 も終わった（[indigo-stock-20261229.md](../analytics/indigo-stock-20261229.md)）。T6 も終わった（[ceramics-buyers-20261229.md](../analytics/ceramics-buyers-20261229.md)）。T7 も終わった（[wool-cloth-stock-20261229.md](../analytics/wool-cloth-stock-20261229.md)）。T24 も終わった（[town-blankets-20261229.md](../analytics/town-blankets-20261229.md)）。T25 も終わった（[weaver-craft-cap-20261229.md](../analytics/weaver-craft-cap-20261229.md)）。T23 も終わり、T21 も同じ直しで解けた（[town-linen-20261230.md](../analytics/town-linen-20261230.md)）。T27 も終わった（[living-shortfall-p4-20261230.md](../analytics/living-shortfall-p4-20261230.md)）。T17 も終わった（[woad-fields-20261231.md](../analytics/woad-fields-20261231.md)）。T28 も終わった（[indigo-price-20270101.md](../analytics/indigo-price-20270101.md)）。T11 も終わった（[art-stock-20270101.md](../analytics/art-stock-20270101.md)）。T30 も終わった（[ramie-dyeing-20270101.md](../analytics/ramie-dyeing-20270101.md)）。T29 も終わった（[madder-fields-20270101.md](../analytics/madder-fields-20270101.md)）。T18 も終わった（[waterworks-materials-20270101.md](../analytics/waterworks-materials-20270101.md)）。T31 も終わった（[timber-sawyers-20270101.md](../analytics/timber-sawyers-20270101.md)）。T32 も終わった（[orchard-hands-20270101.md](../analytics/orchard-hands-20270101.md)）。T33 は上限を変えないと決めた（[step-limit-20270101.md](../analytics/step-limit-20270101.md)）。T19 も終わった（[chestnuts-eaten-20270101.md](../analytics/chestnuts-eaten-20270101.md)）。T20 は直さないと決めた（[perfume-20270101.md](../analytics/perfume-20270101.md)）。T35 も直さないと決めた（[oil-trade-20270101.md](../analytics/oil-trade-20270101.md)）。T9 は調べ終え、直しは T10 と T36 に分けた（[flat-stock-20270101.md](../analytics/flat-stock-20270101.md)）。T8 も終わった（[paper-ink-20270101.md](../analytics/paper-ink-20270101.md)）。T37 も終わった（[rounding-loss-20270101.md](../analytics/rounding-loss-20270101.md)）。T10 も終わった（[stock-use-20270101.md](../analytics/stock-use-20270101.md)）。
 
 2027-01-01、働き手の補正（`feature/town-employment`）を取り込んだ。直した品の結果は保たれ、残りのタスクの前提も変わらない。林檎酒の減りを T32 に足し、T31 に例を足した（[town-employment-merge-20270101.md](../analytics/town-employment-merge-20270101.md)）。
 
@@ -161,9 +161,14 @@
   - 残り: T36。
 - [ ] **T36. 農家が鍋と釘をほとんど買えない**: `2101` の3年目、家が買った鍋は必要量の約3%、釘はほぼ町の金庫の分だけだった。代金は靴の2%未満だが、予算を使い切った後に順番が来る（[flat-stock-20270101.md](../analytics/flat-stock-20270101.md) §3）。
   - 決める: 鉄の品を先に買うか、代金の比で分けるか（T27 と同じ形）。全員が買うと鉄が約3分の1多く要るので、先に必要量（仮の値）と材料（史料では鍋は銅合金が主）を史料で決め直す。鉄の値段の行と一緒に測る。
-- [ ] **T10. 目標の月数で数える仕組みそのもの**: `calibratedReserveFactor()` の基準を、全ての校正の行で「使用の月数」に替えるかを決める。
+- [x] **T10. 目標の月数で数える仕組みそのもの**: `calibratedReserveFactor()` の基準を、全ての校正の行で「使用の月数」に替えるかを決める。
   - 注意: 使用で数えると、品切れの月に作る量が縮む恐れがある。延べ棒では、在庫で止めると3年目に鉄が高くなり、採らなかった（[settled-questions.md](settled-questions.md)）。T6〜T9 の後に判断する。
   - T9 で分かったこと: 鍋・釘・帆・上等の布など6品の在庫は、目標の3か月分のまま残る。使用で数えれば大きく減る見込みだが、鍋と釘は値段が上がり、農家の買える量がさらに減る恐れがある（T36）。
+  - 調べた結果（2027-01-01、[stock-use-20270101.md](../analytics/stock-use-20270101.md)）: 全ての行を替えると、町の毛布が95 → 80%（`2101`）、町の衣服が99 → 81%（`4106`）に減った。積み上がっていた10品だけを替えても、鍋・緋の布・上等の衣服などは在庫と一緒に使用も減った。
+  - 直し: 帆（`Sails`）だけを使用の3か月分で止める。3年目の在庫は `2101` で118 → 46組、`4106` で82 → 6組。造船所の待ちは無い。ほかの行は目標の月数のまま残す。
+  - 残り: T36、T38。
+- [ ] **T38. 日本の本（`Books`）の作りすぎ**: `4106` の3年目に549冊を作り、値段は値の0.36倍。目標は人口から出した仮の値である（[stock-use-20270101.md](../analytics/stock-use-20270101.md) §5）。
+  - 決める: 目標を、買う人（人物・領主・寺社など）の数から出すか。紙とインクの目標も一緒に見る。
 
 ### 優先度 低: 量か金額が小さい品
 
@@ -195,6 +200,7 @@
 - 始める前に `npm run economy:impact -- <品>` で影響先を引き、一緒に見る品をタスクに書く（[economy-causal-map.md](../tools/economy-causal-map.md)）。
 - 1つのタスクごとに直し、2枚を12か月で前後比べしてから、4枚を36か月で校正の表と比べる。
 - 直さないと決めた品は、理由を [settled-questions.md](settled-questions.md) に書き、ここの印を付ける。
+- 家や人物が買う品は、使用で止めると使用も一緒に減る（T10）。止めてよいのは、注文でだけ使われる品か、前後比べで使用が減らないと確かめた品。
 - 使用で止める形にする時は、`clothUse.ts` の `STOCK_LIMITED_GOODS` に足せば、町の加工品には効く。農家から買う品は `buyRuralGood()` で同じ表を見る。
 
 ## 5. 範囲の外

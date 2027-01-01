@@ -75,6 +75,14 @@ describe("clothUse", () => {
     expect(getStockRoom({ ...market, clothUse: { 1: { month: 0, past: [0] } } }, { i: 1, name: "Timber" }, 0)).toBe(8);
   });
 
+  it("lays in few sails where no yard takes any, and leaves the household goods to their floor", () => {
+    const market = { i: 1, goods: { 1: { stock: 0.1 } }, clothUse: { 1: { month: 0, past: [0, 0] } } };
+    expect(getStockRoom(market as unknown as Market, { i: 1, name: "Sails" }, 0)).toBeCloseTo(0.2, 9);
+    // Bounded by their use, they lost it with the stock (docs/analytics/stock-use-20270101.md).
+    for (const name of ["Cauldrons", "Nails", "Paper", "Fine Wool Garments"])
+      expect(getStockRoom(market as unknown as Market, { i: 1, name }, 0)).toBe(Number.POSITIVE_INFINITY);
+  });
+
   it("reads the use of the yearly works as a year's sum, from the first month of it known", () => {
     const TIMBER = { i: 1, name: "Timber" };
     const market = (past: number[], stock: number) =>
