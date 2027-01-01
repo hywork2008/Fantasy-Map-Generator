@@ -441,7 +441,17 @@ $$\text{実人口（人）} = \text{Burg.population} \times \text{worldContext.p
 
 ### 8.1 段階計画（Phase G0〜G4）
 
-- **Phase G0：型定義・投影・幾何コア**
+- **Phase G0：型定義・投影・幾何コア**（済、2027-01-02）
+  - 結果は国と都市を「入力の何番目か」で返す。FMG の番号を振るのは G2 で行う。外交の対称配列と `Province` の必須項目の組み立ても、番号が要るので G2 に移した。
+  - 実装で決めた点：
+    - 距離は `distanceScale` ではなく、座標変換の緯度幅から求める（`GeoJsonProjection.kmPerPixel`）。`distanceScale` は利用者が変えられ、単位も km とは限らない。
+    - 沿岸の補間は、段数ではなく距離の近い順に広げる。
+    - 小島の上限は 20 セル（`maxIslandCells`）。最も近いポリゴンの縁までの距離で決める。
+    - 国を指定した都市は、首都でなくても同じ規則にする。50 km 以内に自国の空きセルがあればそこへ移し、無ければそのセルを自国にする（カレーのような飛び地を残すため）。
+    - 港の指定があるのに 50 km 以内に海岸も大きな湖も無い都市は、港なしで置いて `no-shore` と報告する。
+    - 首都も都市も無い極小の国は、最大のポリゴンの中心のセルを 1 つ取る。
+    - `minStateCells` で除いた国の土地は、隣の国の補間に回す。
+  - 計測：`europe.bin` の陸地、国 200（各 2,000 頂点）、都市 1,000 で、9,894 セルは 0.3 秒、32,384 セルは 1.1 秒。
   - `src/types/geoJsonImport.ts`、`src/generators/geoJsonProjection.ts`、`src/generators/geoJsonAssign.ts` を実装。
   - 単体テスト：
     - `earth-region` モードと `georefMapToLonLat()` / `mapPointToLonLat()` の往復一致
