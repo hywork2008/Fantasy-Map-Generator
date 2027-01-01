@@ -2,11 +2,17 @@ import { pointInPolygon, polygonCentroid } from "@/city-editor/generators/geom";
 import { featureReservations } from "@/city-editor/generators/vector/environmentState";
 import { townSiteLand } from "@/city-editor/generators/vector/generation/villageMoatLand";
 import { pathIsClosed } from "@/city-editor/generators/vector/geometry/curves";
-import { regionArea, regionBoolean, regionProbe } from "@/city-editor/generators/vector/geometry/regions";
+import {
+  offsetSimpleRing,
+  regionArea,
+  regionBoolean,
+  regionProbe
+} from "@/city-editor/generators/vector/geometry/regions";
 import { samplePath } from "@/city-editor/generators/vector/geometry/sampling";
 import { simpleContour } from "@/city-editor/generators/vector/geometry/surfaces";
-import { allVectorWater } from "@/city-editor/generators/vector/geometry/water";
+import { allVectorWater, vectorWaterSurfaces } from "@/city-editor/generators/vector/geometry/water";
 import { validateVectorLandUse } from "@/city-editor/generators/vector/landUse";
+import { bandBeside, sogamaeStretches } from "@/city-editor/generators/vector/sogamaeGround";
 import { townWallPaths } from "@/city-editor/generators/vector/townWalls";
 import { plotRegionOf } from "@/city-editor/types/contracts/burgage";
 import type { Point } from "@/city-editor/types/primitives";
@@ -292,6 +298,32 @@ function splitWallGround(
   }
 }
 
+/** A Japanese field keeps this far from a moat or any narrow water: its stony edge, and a path along the ridge (aze). A
+ * river's gravel is wider: this share of the river, before the path. */
+const WATERSIDE_PATH_METERS = 3;
+const GRAVEL = { share: 0.3, mostMeters: 12, pathMeters: 1.5 };
+
+/** The waters and dry moats with the path along them. */
+function waterBanks(doc: VectorCityDocument): VectorPolygon[] {
+  const beds: { outer: Point[]; gap: number }[] = [
+    ...[...vectorWaterSurfaces(doc)].map(([id, { outer }]) => {
+      const path = doc.paths[id],
+        width = path && isNaturalRiverPath(path) ? path.width.leftMeters + path.width.rightMeters : 0;
+      return {
+        outer,
+        gap: Math.max(WATERSIDE_PATH_METERS, Math.min(GRAVEL.mostMeters, width * GRAVEL.share) + GRAVEL.pathMeters)
+      };
+    }),
+    ...sogamaeStretches(doc)
+      .filter(s => s.dry)
+      .map(({ line, halfWidth }) => ({ outer: bandBeside(line, -halfWidth, halfWidth), gap: WATERSIDE_PATH_METERS }))
+  ];
+  return beds.flatMap(({ outer, gap }) => {
+    const grown = offsetSimpleRing(outer, gap);
+    return grown ? [{ outer: grown, holes: [] }] : [];
+  });
+}
+
 /**
  * The open land beyond the town split by use (pre-acceptance U5b): hay meadow on the river's flood plain, arable
  * round the town and out along its roads, pasture beyond, and wild ground past that, each as far as the town's biome
@@ -406,27 +438,19 @@ export function raiseVectorLandUse(
     }))
   };
   const roadLines = roads.map(r => r.points),
+    banks = japan ? waterBanks(doc) : [],
+    /** What the fields leave along the water stays the grass of their zone. */
+    tilled = (kind: "arable" | "paddy") => {
+      const regions = zones.get(kind) ?? [];
+      return regions.length && banks.length ? clean(regionBoolean(regions, banks, "difference"), split) : regions;
+    },
     furlongs =
       options.furlongs === false
         ? []
         : japan
           ? [
-              ...vectorJapaneseFields(
-                "dry",
-                zones.get("arable") ?? [],
-                roadLines,
-                doc.recipe.seed,
-                townCentre(doc),
-                slope
-              ),
-              ...vectorJapaneseFields(
-                "paddy",
-                zones.get("paddy") ?? [],
-                roadLines,
-                doc.recipe.seed,
-                townCentre(doc),
-                slope
-              )
+              ...vectorJapaneseFields("dry", tilled("arable"), roadLines, doc.recipe.seed, townCentre(doc), slope),
+              ...vectorJapaneseFields("paddy", tilled("paddy"), roadLines, doc.recipe.seed, townCentre(doc), slope)
             ]
           : vectorFurlongs(
               zones.get("arable") ?? [],

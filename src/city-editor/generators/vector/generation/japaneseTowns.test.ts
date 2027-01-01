@@ -5,9 +5,10 @@ import { nearestOnPolyline, polygonArea } from "@/city-editor/generators/geom";
 import { japaneseFacilityKind } from "@/city-editor/generators/japaneseFacilities";
 import { defaultPopulationSettings } from "@/city-editor/generators/populationPlan";
 import { cellHouseCount, cellHouseRing, unpackPoints } from "@/city-editor/generators/vector/fabric/pack";
-import { regionsOverlap } from "@/city-editor/generators/vector/geometry/regions";
+import { offsetSimpleRing, regionsOverlap } from "@/city-editor/generators/vector/geometry/regions";
 import { samplePath } from "@/city-editor/generators/vector/geometry/sampling";
 import { pathSurface } from "@/city-editor/generators/vector/geometry/surfaces";
+import { vectorWaterSurfaces } from "@/city-editor/generators/vector/geometry/water";
 import {
   bandBeside,
   SOGAMAE_DITCH_PREFIX,
@@ -26,6 +27,7 @@ import { defaultVectorCityChoices, vectorCityRequest } from "./editorCity";
 import { planGridTown, TEMPLE_TOWN_GRID } from "./gridTown";
 import { hasSogamae } from "./sogamae";
 import { ditchBand } from "./townMoat";
+import { vectorUrbanLandUse } from "./urban";
 
 function town(
   plotFabric: PlotFabric,
@@ -117,7 +119,7 @@ describe("Japanese towns of the second stage (docs/plan/ce-meshless-japanese-plo
   );
 
   it("stands a castle town's castle in a block of its streets, within its own water and the town's bank", () => {
-    const doc = town("jp-castle-town", 3000, "d", { citadel: true });
+    const doc = town("jp-castle-town", 3000, "d", { citadel: true, sogamae: "ring" });
     sound(doc, "vector-urban-v80");
     const castle = doc.environment!.features["feature:castle"],
       streets = roads(doc)
@@ -136,12 +138,29 @@ describe("Japanese towns of the second stage (docs/plan/ce-meshless-japanese-plo
     // The bank lies on the town's side of its moat.
     const [cx, cy] = doc.site!.center,
       far = ([x, y]: readonly number[]) => Math.hypot(x - cx, y - cy);
+    expect(sogamaeStretches(doc).length).toBeGreaterThan(0);
     for (const { line, halfWidth } of sogamaeStretches(doc)) {
       const band = bandBeside(line, halfWidth, halfWidth + 3);
       expect(band.reduce((n, p) => n + far(p), 0) / band.length).toBeLessThan(
         line.reduce((n, p) => n + far(p), 0) / line.length
       );
     }
+  }, 60000);
+
+  it("leaves a path between the fields and the moats and rivers", () => {
+    const doc = town("jp-castle-town", 1500, "d", { citadel: true, river: true, sogamae: "ring" }),
+      fields = vectorUrbanLandUse(doc)!.furlongs!.flatMap(f => f.strips),
+      stretches = sogamaeStretches(doc),
+      waters = [
+        ...[...vectorWaterSurfaces(doc).values()].map(({ outer }) => outer),
+        ...stretches.map(({ line, halfWidth }) => bandBeside(line, -halfWidth, halfWidth))
+      ].flatMap(outer => {
+        const bank = offsetSimpleRing(outer, 2);
+        return bank ? [{ outer: bank, holes: [] }] : [];
+      });
+    expect(stretches.length).toBeGreaterThan(0);
+    expect(fields.length).toBeGreaterThan(100);
+    expect(regionsOverlap(fields, waters, 0.05)).toBe(false);
   }, 60000);
 
   it("digs a dry one on the raised ground of a castle's hill, and none where it is turned off", () => {
