@@ -8,7 +8,7 @@ import { sampledClosedRing } from "@/city-editor/generators/vector/geometry/rout
 import { samplePath } from "@/city-editor/generators/vector/geometry/sampling";
 import { simpleContour } from "@/city-editor/generators/vector/geometry/surfaces";
 import { vectorShipFootprint } from "@/city-editor/generators/vector/harbor";
-import { gallowsMound, leperHospitalYard, windmillGround } from "@/city-editor/generators/vector/landmark";
+import { gallowsGround, leperHospitalYard, windmillGround } from "@/city-editor/generators/vector/landmark";
 import { townCircuits, townWallPaths } from "@/city-editor/generators/vector/townWalls";
 import type { Point } from "@/city-editor/types/primitives";
 import type { CurveAnchor, VectorCityDocument, VectorPath, VectorSegment } from "@/city-editor/types/vector/document";
@@ -591,11 +591,11 @@ export function cropVectorCityToMap(input: VectorCityDocument): VectorCityDocume
     // A millhouse stands on the site's land, which ends at the map's edge.
     if (env.watermills)
       env.watermills = env.watermills.filter(w => doc.paths[w.riverId] && w.millhousePolygon.every(inside));
-    // A mill's sweep and the gallows' mound stand whole on the map, as they are sited.
+    // A mill's sweep and the gallows' yard stand whole on the map, as they are sited.
     if (env.landmarks)
       env.landmarks = {
         windmills: env.landmarks.windmills.filter(m => windmillGround(m).every(inside) && (m.way ?? []).every(inside)),
-        gallows: env.landmarks.gallows.filter(g => gallowsMound(g).every(inside)),
+        gallows: env.landmarks.gallows.filter(g => gallowsGround(g).every(inside)),
         ...(env.landmarks.leperHospitals
           ? { leperHospitals: env.landmarks.leperHospitals.filter(h => leperHospitalYard(h).every(inside)) }
           : {})

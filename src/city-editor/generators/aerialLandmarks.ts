@@ -1219,6 +1219,9 @@ function placeGallows(site: Site, input: AerialLandmarkInput, rng: Rng): Gallows
   return placeGallowsOnApproach(site, rng);
 }
 
+/** More than any other merit of a place can make up for. */
+const CROWDED_GALLOWS_PENALTY = 100;
+
 /**
  * The permanent gallows on a mound beside an approach road, 130-520 m beyond the town (best near 250 m), on high
  * ground and preferring a road fork, clear of water, roads, buildings and fields.
@@ -1230,7 +1233,11 @@ export function placeGallowsOnApproach(
    * Why no mound was found: `frame` when no road runs out within the map to the gallows' distance (the map ends
    * first), `no-approach` when no road leaves the town, else the test most mounds failed. Changes nothing placed.
    */
-  why?: (reason: string) => void
+  why?: (reason: string) => void,
+  /** The ground they need round their middle (meshless); the mound alone when omitted. */
+  ground: (center: Point, foot: Point) => Point[] = center => circle(center, 8, 12),
+  /** Whether houses stand, or will, close round a place (meshless): taken only where no other is free. */
+  crowded: (center: Point, foot: Point) => boolean = () => false
 ): Gallows[] {
   if (site.town.length < 3) return [];
   const approach = site.roads.filter(r => r.some(p => !site.insideTown(p) && site.townDistance(p) > 100));
@@ -1259,7 +1266,7 @@ export function placeGallowsOnApproach(
         for (const side of [1, -1]) {
           const off = rng.range(16, 24);
           const center: Point = [foot[0] - t[1] * off * side, foot[1] + t[0] * off * side];
-          const mound = circle(center, 8, 12);
+          const mound = ground(center, foot);
           if (!site.inFrame(mound, 10)) {
             turn("frame");
             continue;
@@ -1286,7 +1293,8 @@ export function placeGallowsOnApproach(
             fork -
             Math.abs(away - 250) * 0.004 -
             site.farmsIn(mound).length * 0.8 +
-            rng() * 0.6;
+            rng() * 0.6 -
+            (crowded(center, foot) ? CROWDED_GALLOWS_PENALTY : 0);
           if (!best || score > best.score) best = { score, center, foot };
         }
       }
@@ -1304,7 +1312,7 @@ export function placeGallowsOnApproach(
     const t = rot + (k * Math.PI * 2) / 3;
     return [center[0] + Math.cos(t) * 2.6, center[1] + Math.sin(t) * 2.6];
   });
-  site.claim(circle(center, 8, 12));
+  site.claim(ground(center, foot));
   return [
     {
       id: "gallows-0",

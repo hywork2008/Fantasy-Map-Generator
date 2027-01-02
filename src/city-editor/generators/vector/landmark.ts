@@ -1,7 +1,7 @@
 import type { Point } from "@/city-editor/types/primitives";
 import type { VectorCityDocument } from "@/city-editor/types/vector/document";
 import type { VectorPolygon } from "@/city-editor/types/vector/generation";
-import type { Windmill } from "@/city-editor/types/vector/landmark";
+import type { Gallows, Windmill } from "@/city-editor/types/vector/landmark";
 import { regionsOverlap } from "./geometry/regions";
 import { allVectorWater } from "./geometry/water";
 
@@ -31,6 +31,8 @@ export function windmillWayStrip([from, to]: Point[]): Point[] {
 }
 /** The gallows mound, as the mesh editor claims it. */
 export const gallowsMound = (gallows: { center: Point }) => disc(gallows.center, 8);
+/** The ground the gallows keep: their yard, else the mound alone. */
+export const gallowsGround = (gallows: Pick<Gallows, "center" | "yard">) => gallows.yard ?? gallowsMound(gallows);
 
 /** The yard of the leper hospital's model, along the road and back from it (assets-src/models/leperhospital.py). */
 export const LEPER_HOSPITAL_METERS = { width: 30, depth: 24 } as const;
@@ -50,13 +52,25 @@ export function leperHospitalYard({ center, angle }: { center: Point; angle: num
   ]);
 }
 
+/** The commons round the gallows, on which nobody builds. */
+export const gallowsCommons = (doc: VectorCityDocument): VectorPolygon[] =>
+  (doc.environment?.landmarks?.gallows ?? []).flatMap(g => (g.common ? [ring(g.common)] : []));
+
+/** How far round the gallows no tree grows, for them to be seen from afar. */
+const GALLOWS_TREELESS_METERS = 45;
+/** The ground kept bare of trees round the gallows: their common, and a circle that reaches across the road too. */
+export const gallowsTreeless = (doc: VectorCityDocument): VectorPolygon[] =>
+  (doc.environment?.landmarks?.gallows ?? []).flatMap(g =>
+    g.common ? [ring(g.common), ring(disc(g.center, GALLOWS_TREELESS_METERS, 24))] : []
+  );
+
 /** Ground the windmills, the gallows and the leper hospital keep. */
 export const openLandmarkReservations = (doc: VectorCityDocument): VectorPolygon[] => {
   const marks = doc.environment?.landmarks;
   return marks
     ? [
         ...marks.windmills.flatMap(m => [ring(windmillGround(m)), ...(m.way ? [ring(windmillWayStrip(m.way))] : [])]),
-        ...marks.gallows.map(g => ring(gallowsMound(g))),
+        ...marks.gallows.map(g => ring(gallowsGround(g))),
         ...(marks.leperHospitals ?? []).map(h => ring(leperHospitalYard(h)))
       ]
     : [];
@@ -110,7 +124,11 @@ export function validateVectorOpenLandmarks(doc: VectorCityDocument): string[] {
           g.pillars.every(point) &&
           Array.isArray(g.path) &&
           g.path.every(point) &&
-          sited(gallowsMound(g))
+          sited(gallowsMound(g)) &&
+          (g.yard === undefined ||
+            (Array.isArray(g.yard) && g.yard.length === 4 && g.yard.every(point) && sited(g.yard))) &&
+          (g.common === undefined ||
+            (Array.isArray(g.common) && g.common.length >= 3 && g.common.length <= 256 && g.common.every(point)))
       );
     return ok ? [] : ["landmarks"];
   } catch {

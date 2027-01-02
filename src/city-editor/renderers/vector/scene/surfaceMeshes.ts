@@ -35,8 +35,9 @@ function isReplacedByModel({ bvOwners, bvKinds }: SceneContext, surface: VectorR
   if (surface.featureKind === "castle") return bvKinds.has("castle") && surface.heightMeters > 0;
   if (surface.featureKind === "stockade") return bvKinds.has("stockade") && surface.heightMeters > 0;
   if (!bvOwners.has(surface.id) && ![...bvOwners].some(id => surface.id.startsWith(`${id}:`))) return false;
-  // Sails, hubs and pillars belong to the model; mounds, yards and courts stay as its ground.
-  return surface.heightMeters > 0 || /sail|^windmill-(post|tower)$/.test(surface.pieceRole ?? "");
+  // Sails, hubs and pillars belong to the model; mounds, yards and courts stay as its ground. The gallows stand on the
+  // grass of their common, with no ground of their own.
+  return surface.heightMeters > 0 || /sail|^windmill-(post|tower)$|^gallows-mound$/.test(surface.pieceRole ?? "");
 }
 
 /** Whether another part of the scene already draws the surface. */

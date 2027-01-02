@@ -15,8 +15,13 @@ import { createVectorScene } from "./scene3d";
 
 describe("meshless facilities and religious houses as the mesh editor's BV models (feature parity P2d-4)", () => {
   it("draws inns, guild halls and yards, windmills, gallows and monasteries as BV, not raised outlines", () => {
-    const d = structuredClone(goth.descriptor) as unknown as BurgSiteDescriptor,
-      doc = generateVectorSkeleton(vectorInputFromDescriptor(d), { ...DEFAULT_VECTOR_GENERATION, seed: "p" }).document,
+    const d = structuredClone(goth.descriptor) as unknown as BurgSiteDescriptor;
+    // Large enough for a gallows of its own.
+    d.burg.population = Math.max(d.burg.population, 6000);
+    const doc = generateVectorSkeleton(vectorInputFromDescriptor(d), {
+        ...DEFAULT_VECTOR_GENERATION,
+        seed: "p"
+      }).document,
       env = doc.environment!,
       data = vectorRenderData(doc, "regions"),
       wanted = [
@@ -27,6 +32,7 @@ describe("meshless facilities and religious houses as the mesh editor's BV model
         ...(env.landmarks?.gallows ?? [])
       ].map(x => x.id);
     expect(wanted.length).toBeGreaterThan(0);
+    expect(env.landmarks!.gallows).toHaveLength(1);
     const scene = createVectorScene(data);
     try {
       const all: THREE.Object3D[] = [];
@@ -41,6 +47,8 @@ describe("meshless facilities and religious houses as the mesh editor's BV model
           !/mound|yard|court|ground/i.test(o.userData.pieceRole)
       );
       expect(raised.map(o => o.userData.id)).toEqual([]);
+      // The gallows stand on the grass round them, not on a patch of their own.
+      expect(all.filter(o => o.userData.pieceRole === "gallows-mound")).toEqual([]);
       if (Object.keys(env.monasteries ?? {}).length) expect(all.some(o => o.name === "ce-monasteries")).toBe(true);
     } finally {
       scene.dispose();

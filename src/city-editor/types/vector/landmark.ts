@@ -26,6 +26,11 @@ export interface Gallows {
   moundRadius: number;
   pillars: Point[];
   path: Point[];
+  /** The untended grass it stands on, the side on the road first (meshless; absent in towns saved before it: the mound
+   * alone). */
+  yard?: Point[];
+  /** The rough common round the yard as far as the road, before roads, water and the town are taken out of it. */
+  common?: Point[];
 }
 
 /** A leper hospital by a road out of the town: its walled yard, the gate to the road. */

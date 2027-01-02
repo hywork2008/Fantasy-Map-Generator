@@ -7,6 +7,7 @@ import { requestedFacilityCounts } from "@/city-editor/generators/facilitySettin
 import { polygonCentroid } from "@/city-editor/generators/geom";
 import { makeRng } from "@/city-editor/generators/prng";
 import { evaluateAnchor } from "@/city-editor/generators/vector/geometry/curves";
+import { regionsOverlap } from "@/city-editor/generators/vector/geometry/regions";
 import { samplePath } from "@/city-editor/generators/vector/geometry/sampling";
 import { leperHospitalYard, validateVectorOpenLandmarks } from "@/city-editor/generators/vector/landmark";
 import { plotRegionOf } from "@/city-editor/types/contracts/burgage";
@@ -16,6 +17,7 @@ import type { VectorBlock } from "@/city-editor/types/vector/generation";
 import type { VectorOpenLandmarks } from "@/city-editor/types/vector/landmark";
 import { HISTORICAL_PERIODS } from "@/types/historicalPeriod";
 import { getUrbanDwellings } from "@/utils/urbanDwellings";
+import { GALLOWS_TO_MILL_METERS, gallowsCommon, gallowsSurroundings, gallowsYard } from "./gallowsWaste";
 import { vectorWorksSite } from "./guilds";
 import { leperHospitalsWanted, placeLeperHospital } from "./leperHospital";
 import { onReachableLand, vectorReachableLand } from "./reachability";
@@ -25,6 +27,8 @@ import { vectorWindmillSiting } from "./windmillSiting";
 
 /** The mesh editor builds no permanent gallows below this many buildings unless a count is set. */
 const GALLOWS_MIN_BUILDINGS = 400;
+/** Town land the surroundings of the gallows may take in before houses count as standing round them. */
+const MOST_TOWN_LAND_M2 = 1;
 
 export interface VectorOpenLandmarksResult {
   document: VectorCityDocument;
@@ -52,7 +56,8 @@ function mainReason(tally: Record<string, number>): string | undefined {
  * tower mills from the late period, in a yard by a road out of the town or by a river
  * (docs/plan/ce-windmill-siting.md §6), as many as the FMG economy's wind-mill capacity or, without one, about one per 1,400 buildings, fewer on a river; all facing into the
  * FMG prevailing wind, or one seeded facing. The gallows mound stands beside an approach road 130-520 m out from a
- * town of 400 buildings or more. They stand on open ground; the urban land is not grown. The site is flat until P8, so elevation scores nothing.
+ * town of 400 buildings or more, in
+ * untended grass with a rough common round it (docs/plan/ce-gallows-waste.md). They stand on open ground; the urban land is not grown. The site is flat until P8, so elevation scores nothing.
  * Neither stands on ground cut off from the town centre by a gateless wall or an unbridged river (U5).
  */
 export function raiseVectorOpenLandmarks(
@@ -120,8 +125,22 @@ export function raiseVectorOpenLandmarks(
   // As in the mesh editor, the gallows claim their mound before the mills look for ground.
   let gallowsReason: string | undefined;
   const gallows = gallowsWanted
-    ? placeGallowsOnApproach(open, makeRng(`${seed}:gallows`), reason => (gallowsReason = reason))
+    ? placeGallowsOnApproach(
+        open,
+        makeRng(`${seed}:gallows`),
+        reason => (gallowsReason = reason),
+        gallowsYard,
+        (center, foot) =>
+          regionsOverlap([{ outer: gallowsSurroundings(center, foot), holes: [] }], site.domain, MOST_TOWN_LAND_M2)
+      ).map(g => ({
+        ...g,
+        yard: gallowsYard(g.center, g.path[0]),
+        common: gallowsCommon(g.center, g.path[0], open.roads, makeRng(`${seed}:gallows-common`))
+      }))
     : [];
+  const standing = resite ? kept.gallows : gallows;
+  // Neither the hospital nor a mill stands on the common round them.
+  for (const { common } of standing) if (common) open.claim(common);
   // The leper hospital next: it needs the road's side, a mill does not.
   let hospitalReason: string | undefined;
   const hospitals = hospitalsWanted
@@ -130,11 +149,11 @@ export function raiseVectorOpenLandmarks(
   for (const hospital of hospitals) open.claim(leperHospitalYard(hospital));
   const millTally: Record<string, number> = {};
   let windmills: VectorOpenLandmarks["windmills"] = [];
-  if (count) {
+  const siteMills = (fits: (center: Point) => boolean) => {
     const rng = makeRng(`${seed}:windmill`);
     // The seeded facing is drawn first, as in the mesh editor (`vectorWindFacing` draws the same one).
     rng.range(0, Math.PI * 2);
-    windmills = placeWindmillsByWays(
+    return placeWindmillsByWays(
       doc,
       open,
       {
@@ -144,7 +163,7 @@ export function raiseVectorOpenLandmarks(
           HISTORICAL_PERIODS.indexOf("lateMedieval"),
         gates,
         facing: siting.facing,
-        accepts: siting.accepts,
+        accepts: (center, kind, lowHouses) => fits(center) && siting.accepts(center, kind, lowHouses),
         hillUpwind: siting.hillUpwind
       },
       rng,
@@ -152,6 +171,15 @@ export function raiseVectorOpenLandmarks(
         millTally[reason] = (millTally[reason] ?? 0) + 1;
       }
     );
+  };
+  if (count) {
+    const apart = (center: Point) =>
+      standing.every(
+        g => !g.common || Math.hypot(center[0] - g.center[0], center[1] - g.center[1]) >= GALLOWS_TO_MILL_METERS
+      );
+    windmills = siteMills(apart);
+    // A mill near the gallows rather than a town without one.
+    if (!windmills.length && standing.some(g => g.common)) windmills = siteMills(() => true);
   }
   const wanted = count + gallowsWanted + hospitalsWanted,
     placed = windmills.length + gallows.length + hospitals.length,

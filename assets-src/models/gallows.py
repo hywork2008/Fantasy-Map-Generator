@@ -9,7 +9,8 @@ Designed from the record, not from any other MV model:
 - The beams were laid across the pillar heads; a ladder was set up against the beam when it was used.
 
 The model is empty: no ropes, people or remains. Three round rubble pillars on a triangle, joined by low walls, the
-oak beams across their heads, a ladder laid against one pillar. Within the earlier model's 8 x 7 x 6 m; CE fits it to
+oak beams across their heads, a ladder laid against one pillar. It has no ground of its own, so the land it stands on
+shows through. Within the earlier model's 8 x 7 x 6 m; CE fits it to
 the gallows mound's square.
 """
 
@@ -28,7 +29,6 @@ RUBBLE = {"rgb": (0.58, 0.55, 0.49), "vary": 0.22, "grime": 0.55, "streak": 0.3,
 CAP = {"rgb": (0.66, 0.62, 0.55), "vary": 0.1, "grime": 0.4, "streak": 0.2, "freq": 4.0}
 OAK = {"rgb": (0.33, 0.26, 0.19), "vary": 0.14, "grime": 0.3, "freq": 6.0}
 IRON = {"rgb": (0.17, 0.16, 0.15), "vary": 0.05, "grime": 0.0}
-TURF = {"rgb": (0.33, 0.38, 0.22), "vary": 0.2, "grime": 0.0, "freq": 6.0}
 
 R = 2.4  # circumradius of the pillars' triangle
 SHIFT = 0.6  # centres the plan on z
@@ -45,10 +45,6 @@ def build(level="high"):
     add = objects.append
     seg = 16 if high else 8
     pts = pillars()
-    # Trodden turf inside the triangle.
-    turf = cylinder("turf", (0, 0, -SHIFT), R * 0.9, 0.04, TURF, segments=seg)
-    turf["bevel"] = False
-    add(turf)
     for i, (x, z) in enumerate(pts):
         add(cylinder(f"pillar{i}-footing", (x, 0, z), PILLAR_R + 0.08, 0.35, RUBBLE, segments=seg))
         p = cylinder(f"pillar{i}", (x, 0.35, z), PILLAR_R, PILLAR_H - 0.55, RUBBLE, segments=seg)

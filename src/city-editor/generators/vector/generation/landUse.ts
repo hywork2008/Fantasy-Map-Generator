@@ -6,7 +6,8 @@ import {
   offsetSimpleRing,
   regionArea,
   regionBoolean,
-  regionProbe
+  regionProbe,
+  regionsOverlap
 } from "@/city-editor/generators/vector/geometry/regions";
 import { samplePath } from "@/city-editor/generators/vector/geometry/sampling";
 import { pathSurface, simpleContour } from "@/city-editor/generators/vector/geometry/surfaces";
@@ -37,6 +38,7 @@ import {
   vectorTreesGrow
 } from "./forest";
 import { vectorFurlongs, vectorJapaneseFields } from "./furlongs";
+import { gallowsWaste } from "./gallowsWaste";
 import { resolveLandCover } from "./landCover";
 import { createLandGrid, type LandGrid } from "./landGrid";
 import { vectorReachableLand } from "./reachability";
@@ -418,6 +420,8 @@ export function raiseVectorLandUse(
     slope = vectorGroundSlope(doc),
     shared = !isFort && cover.kind === "mixed" && cover.farmland !== undefined,
     natural = !isFort && cover.kind === "natural";
+  // Nobody ploughs or plants round the gallows.
+  const waste = gallowsWaste(doc, countryside);
   let groves: VectorPolygon[] = [],
     grid: LandGrid | undefined,
     toil: Float64Array | undefined;
@@ -438,13 +442,21 @@ export function raiseVectorLandUse(
       index => wet.has(index),
       steepness
     );
-    groves = clean(plan.woods, mendedPieces);
+    groves = clean(
+      waste.treeless.length && plan.woods.length ? regionBoolean(plan.woods, waste.treeless, "difference") : plan.woods,
+      mendedPieces
+    );
     toil = plan.toil;
   }
   // Without trees to grow there the woods' ground is the land's own.
   const bare = groves.length && !vectorTreesGrow(doc) ? groves : [],
     reachable = cover.asked && shared ? undefined : vectorReachableLand(doc, townCentre(doc)),
-    farmable = natural ? [] : reachable ? regionBoolean(countryside, reachable, "intersection") : countryside,
+    farmable =
+      natural || (shared && cover.farmland === 0)
+        ? []
+        : reachable
+          ? regionBoolean(countryside, reachable, "intersection")
+          : countryside,
     open = groves.length && farmable.length ? regionBoolean(farmable, groves, "difference") : farmable,
     // Every reach is kept only where it meets the open land (`claim`).
     box = boxOf(open),
@@ -463,8 +475,11 @@ export function raiseVectorLandUse(
       paddy: unploughed,
       pasture: ungrazed
     };
-  let taken: VectorPolygon[] = groves;
+  let taken: VectorPolygon[] = [...groves, ...waste.outline];
   if (groves.length) zones.set("grove", groves);
+  // Rough grazing where the land is grazed at all, else its own bare ground.
+  if (waste.common.length)
+    zones.set(!natural && (shared ? cover.farmland! > 0 : base.pasture > 0) ? "pasture" : "wild", waste.common);
   const claim = (kind: VectorLandUseKind, ground: VectorPolygon[]) => {
     if (!ground.length || !open.length) return;
     const steep = steepFor[kind] ?? [],
@@ -480,7 +495,7 @@ export function raiseVectorLandUse(
   const japan = plotRegionOf(doc.context.requestedSettings?.plotFabric) === "japan",
     round = (radius: number) => reach(town, radius, box, townAll, japan),
     fields = () => [...(r.town > 0 ? round(r.town) : []), ...reach(roads, r.road, box), ...reach(rivers, r.river, box)];
-  if (natural) taken = [];
+  if (natural) taken = waste.outline;
   else if (japan) {
     // Dry fields round the houses and paddies beyond them (a hypothesis), with no meadow or pasture. A wet land's
     // meadows are paddies.
@@ -511,7 +526,7 @@ export function raiseVectorLandUse(
   }
   const left = regionBoolean(countryside, taken, "difference"),
     wild = clean(left, split);
-  if (wild.length) zones.set("wild", wild);
+  if (wild.length) zones.set("wild", [...(zones.get("wild") ?? []), ...wild]);
   const wallGround = splitWallGround(doc, townLand, left);
   for (const kind of ["clearance", "trodden"] as const) if (wallGround[kind].length) zones.set(kind, wallGround[kind]);
   // Corners too steep or too small for a field lie as headland beside it, or as grass where nothing is ploughed.
@@ -547,7 +562,9 @@ export function raiseVectorLandUse(
   // The copses take the corners between the furlongs once these are laid.
   if (grid && toil && cover.farmland! < 100 && vectorTreesGrow(doc)) {
     const fields = (["arable", "paddy"] as const).flatMap(kind => zones.get(kind) ?? []),
-      copses = fieldCopses(grid, toil, furlongs, cover.weights.copses, doc.recipe.seed),
+      copses = fieldCopses(grid, toil, furlongs, cover.weights.copses, doc.recipe.seed).filter(
+        copse => !regionsOverlap([copse], waste.treeless, 1e-3)
+      ),
       placed = copses.length
         ? inFrame(
             regionBoolean(copses, fields, "intersection")

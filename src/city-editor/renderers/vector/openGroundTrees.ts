@@ -4,6 +4,7 @@ import { castleApproachExclusion } from "@/city-editor/generators/vector/generat
 import { regionContains } from "@/city-editor/generators/vector/geometry/regions";
 import { distanceToSegment } from "@/city-editor/generators/vector/geometry/rings";
 import { type PathSample, samplePath } from "@/city-editor/generators/vector/geometry/sampling";
+import { gallowsTreeless } from "@/city-editor/generators/vector/landmark";
 import { vectorSteepGround } from "@/city-editor/generators/vector/terrain/steepGround";
 import { plotRegionOf } from "@/city-editor/types/contracts/burgage";
 import type { Point } from "@/city-editor/types/primitives";
@@ -315,6 +316,8 @@ export function openGroundTrees({
       ),
       [ROOM.site, [...castleApproachExclusion(doc), ...castleGrass(doc)]],
       [ROOM.site, vectorSteepGround(doc)],
+      // The gallows are to be seen from afar.
+      [ROOM.site, gallowsTreeless(doc)],
       [
         ROOM.yard,
         solid(Object.values(doc.placements).flatMap(p => (p.building?.kind === "facility" ? [p.site.outer] : [])))
