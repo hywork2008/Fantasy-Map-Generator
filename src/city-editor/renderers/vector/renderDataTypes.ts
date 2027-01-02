@@ -27,6 +27,7 @@ import type { JapaneseModel } from "./japaneseModels";
 import type { VectorStreetSurface } from "./reliefStreets";
 import type { ReliefPrism } from "./reliefYards";
 import type { vectorRoadRibbons } from "./roadRibbons";
+import type { RoadsideCross } from "./roadsideCrosses";
 import type { ShrinePrecinct } from "./shrinePrecincts";
 import type { vectorStructures } from "./structureMassing";
 
@@ -154,6 +155,8 @@ export interface VectorRenderData {
   japaneseWorkshops?: ReadonlyMap<string, JapaneseWorkshop>;
   /** The shrines among them, with their groves. */
   shrines?: readonly ShrinePrecinct[];
+  /** The crosses and shrines by the roads of a Christian town (`roadsideCrosses.ts`). */
+  roadsideCrosses?: (Omit<RoadsideCross, "ring"> & { elevationMeters: number })[];
   /** Facility plans and religious houses drawn as the mesh editor's BV facilities in 3D (P2d-4). */
   facilities?: FacilityPlans;
   monasteries?: Monastery[];

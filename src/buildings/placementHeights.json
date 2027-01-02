@@ -250,5 +250,11 @@
  "trade-workshop.rear-works.metalwares:high": 4.666771411895752,
  "trade-workshop.rear-works.metalwares:low": 4.666771411895752,
  "village-chapel:high": 7.649400234222412,
- "village-chapel:low": 7.649400234222412
+ "village-chapel:low": 7.649400234222412,
+ "wayside-cross-canopied:high": 5.329999923706055,
+ "wayside-cross-canopied:low": 5.329999923706055,
+ "wayside-cross:high": 4,
+ "wayside-cross:low": 4,
+ "wayside-shrine:high": 3.440000057220459,
+ "wayside-shrine:low": 3.440000057220459
 }

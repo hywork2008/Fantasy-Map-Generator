@@ -60,10 +60,11 @@ import { churchyardTrees, monasteryTrees } from "./precinctTrees";
 import { PRIVY_ROLE } from "./privies";
 import { settleSurfacesOnRelief } from "./reliefHeights";
 import { ringCover } from "./reliefStreets";
-import type { VectorRenderData } from "./renderDataTypes";
+import type { VectorRenderData, VectorRenderSurface } from "./renderDataTypes";
 import { withRiverBanks } from "./riverBanks";
 import { vectorRiverShores } from "./riverShores";
 import { vectorRoadRibbons } from "./roadRibbons";
+import { roadsideCrosses } from "./roadsideCrosses";
 import { placedShowCastles } from "./showCastles";
 import { shrinePrecincts } from "./shrinePrecincts";
 import { vectorStructures } from "./structureMassing";
@@ -379,19 +380,16 @@ export function vectorRenderData(
   const japaneseFabric = japaneseModelFabric(doc);
   if (japaneseFabric && urban && stage === "housing") {
     const waysides = townWaysides(doc, japaneseFabric, surfaces, { center, extent });
-    if (waysides.rings.length) {
-      surfaces.push(waysideSurface(waysides.rings));
-      streetWalls.push(...waysides.models);
-      const kept = yardTrees.filter(
-        ({ point }) =>
-          !waysides.rings.some(
-            ring =>
-              pointInPolygon(point, ring) || nearestOnPolyline(point, [...ring, ring[0]]).dist < WAYSIDE_TREE_METERS
-          )
-      );
-      yardTrees.splice(0, yardTrees.length, ...kept);
-    }
+    streetWalls.push(...waysides.models);
+    layWaysides(waysides.rings, surfaces, yardTrees);
   }
+  // The crosses and shrines by the roads out of a Christian town.
+  const crosses = urban && stage === "housing" ? roadsideCrosses(doc, surfaces, { center, extent }) : [];
+  layWaysides(
+    crosses.map(cross => cross.ring),
+    surfaces,
+    yardTrees
+  );
   // Burgage yards, walls, venelles and yard trees lie on the ground: in the 2D plan they come before every building,
   // or a facility placed before its street block's yards would be drawn under them.
   const ground = surfaces.filter(s => s.featureKind === "burgage");
@@ -465,6 +463,15 @@ export function vectorRenderData(
     ...(workshops ? { japaneseWorkshops: workshops } : {}),
     ...(shrines.length ? { shrines } : {}),
     ...(japaneseModelFabric(doc) ? { japaneseModels: true as const } : {}),
+    ...(crosses.length
+      ? {
+          roadsideCrosses: crosses.map(({ ring, ...cross }) => ({
+            ...cross,
+            // Its steps reach the ground all round.
+            elevationMeters: Math.min(...ring.map(groundAt))
+          }))
+        }
+      : {}),
     ...(earthworks.banks.length ? { earthBanks: earthworks.banks.map(bank => raisedBank(bank, groundAt)) } : {}),
     ...(streetWalls.length && japaneseModelFabric(doc)
       ? { streetWalls: streetWalls.map(model => standingWall(model, groundAt)) }
@@ -555,8 +562,21 @@ export function vectorRenderData(
   };
 }
 
-/** How far a garden's tree keeps from a Jizo or a small shrine. */
+/** How far a garden's tree keeps from what stands by the way. */
 const WAYSIDE_TREE_METERS = 1.6;
+
+/** Draws the ground of what stands by the way, and takes away the garden trees on it. */
+function layWaysides(rings: readonly Point[][], surfaces: VectorRenderSurface[], yardTrees: VectorLandscapeTree[]) {
+  if (!rings.length) return;
+  surfaces.push(waysideSurface(rings));
+  const kept = yardTrees.filter(
+    ({ point }) =>
+      !rings.some(
+        ring => pointInPolygon(point, ring) || nearestOnPolyline(point, [...ring, ring[0]]).dist < WAYSIDE_TREE_METERS
+      )
+  );
+  yardTrees.splice(0, yardTrees.length, ...kept);
+}
 
 /** The drawn square: the frame, or the bounds of what a document without a site holds. */
 function drawnExtent(doc: VectorCityDocument): { extent: number; center: Point } {

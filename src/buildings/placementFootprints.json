@@ -915,5 +915,47 @@
   "centerX": 1.3350000381469727,
   "centerZ": 0,
   "groundY": 0
+ },
+ "wayside-cross-canopied:high": {
+  "halfX": 1.649999976158142,
+  "halfZ": 1.649999976158142,
+  "centerX": 0,
+  "centerZ": 0,
+  "groundY": 0
+ },
+ "wayside-cross-canopied:low": {
+  "halfX": 1.649999976158142,
+  "halfZ": 1.649999976158142,
+  "centerX": 0,
+  "centerZ": 0,
+  "groundY": 0
+ },
+ "wayside-cross:high": {
+  "halfX": 0.6499999761581421,
+  "halfZ": 0.6499999761581421,
+  "centerX": 0,
+  "centerZ": 0,
+  "groundY": 0
+ },
+ "wayside-cross:low": {
+  "halfX": 0.6499999761581421,
+  "halfZ": 0.6499999761581421,
+  "centerX": 0,
+  "centerZ": 0,
+  "groundY": 0
+ },
+ "wayside-shrine:high": {
+  "halfX": 0.4099999964237213,
+  "halfZ": 0.3199999928474426,
+  "centerX": 0,
+  "centerZ": 0,
+  "groundY": 0
+ },
+ "wayside-shrine:low": {
+  "halfX": 0.4099999964237213,
+  "halfZ": 0.3199999928474426,
+  "centerX": 0,
+  "centerZ": 0,
+  "groundY": 0
  }
 }

@@ -38,7 +38,7 @@ describe("meshless 3D layers kept between redraws, as the mesh editor's view kee
       scene = next;
       expect(layers.built).toEqual([]);
       expect(offered).not.toHaveBeenCalled();
-      // A look-only edit: the houses (and the stone walls' towers, which follow the culture) are rebuilt, the rest kept.
+      // A look-only edit: the houses (and the stone walls' towers and the roadside crosses, which follow the culture) are rebuilt, the rest kept.
       const restyled = structuredClone(city);
       restyled.context.requestedSettings = {
         ...restyled.context.requestedSettings!,
@@ -48,7 +48,9 @@ describe("meshless 3D layers kept between redraws, as the mesh editor's view kee
       scene.dispose();
       scene = third;
       expect(layers.built).toContain("houses");
-      expect(layers.built.every(key => key === "houses" || key.startsWith("structure:"))).toBe(true);
+      expect(
+        layers.built.every(key => ["houses", "roadside-crosses"].includes(key) || key.startsWith("structure:"))
+      ).toBe(true);
       expect(scene.group.children.length).toBeGreaterThan(0);
       // Turning the town's simplification off (the mesh editor's preference) rebuilds the houses without the LOD budget.
       const full = createVectorScene(vectorRenderData(restyled, "housing"), {

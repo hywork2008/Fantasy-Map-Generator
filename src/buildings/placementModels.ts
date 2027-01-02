@@ -36,6 +36,7 @@ import { models as churchyardFurniture } from "./medieval/60-churchyard-furnitur
 import { models as horseMills } from "./medieval/61-horse-millsModels";
 import { models as compoundCamp } from "./medieval/63-compound-campModels";
 import { models as miningWorks } from "./medieval/64-mining-worksModels";
+import { models as waysideCrosses } from "./medieval/65-wayside-crossesModels";
 import { createBlenderRearWorks } from "./medieval/blenderRearWorks";
 import { isMarketPalette, type MarketPalette } from "./medieval/marketAppearance";
 import {
@@ -202,6 +203,7 @@ for (const model of [
   ...townChurches,
   ...squareFurniture,
   ...churchyardFurniture,
+  ...waysideCrosses,
   ...horseMills,
   ...compoundCamp,
   ...miningWorks

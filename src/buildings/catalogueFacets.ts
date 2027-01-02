@@ -94,7 +94,8 @@ const MEDIEVAL_TASKS: Record<number, ModelFacets> = {
   51: s(HIGH_ON, EU, "crafts", "dwelling"),
   59: prop(HIGH_ON, EU, "market"),
   60: prop(MEDIEVAL_ON, EU, "burial", "worship"),
-  62: s(MEDIEVAL_ON, EU, "dwelling", "agriculture")
+  62: s(MEDIEVAL_ON, EU, "dwelling", "agriculture"),
+  65: prop(MEDIEVAL_ON, EU, "worship")
 };
 
 /** Dedicated trade workshops share task numbers with other studies, so they are keyed by trade. */

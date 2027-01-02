@@ -58,6 +58,7 @@ import { models as horseMills } from "./61-horse-millsModels";
 import { models as villageHouses } from "./62-village-housesModels";
 import { models as compoundCamp } from "./63-compound-campModels";
 import { models as miningWorks } from "./64-mining-worksModels";
+import { models as waysideCrosses } from "./65-wayside-crossesModels";
 import type { MedievalModel } from "./modelKit";
 
 export function medievalFamily(model: Pick<MedievalModel, "id">): string {
@@ -123,7 +124,8 @@ export const MEDIEVAL_VARIANTS: readonly ModelVariant[] = [
   horseMills,
   villageHouses,
   compoundCamp,
-  miningWorks
+  miningWorks,
+  waysideCrosses
 ]
   .flat()
   .flatMap(model => {

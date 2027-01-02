@@ -1,8 +1,10 @@
 import * as THREE from "three";
 import { monasteryContext } from "@/buildings/monasteries/monasteryComponents";
+import { placementDefinition } from "@/buildings/placementModels";
 import { CASTLE_FEATURE_ID } from "@/city-editor/generators/vector/generation/castleIds";
 import type { Point } from "@/city-editor/types/primitives";
 import { LAND_Y, WATER_Y } from "@/city3d/core/waterGeometry";
+import { createBvInstances } from "@/city3d/three/bvInstances";
 import { createCastle, createWholeCastle } from "@/city3d/three/castleMeshes";
 import { createFacilityLayer } from "@/city3d/three/facilityMeshes";
 import { fortificationPartsAvailable } from "@/city3d/three/fortificationAssets";
@@ -13,7 +15,7 @@ import type { VectorRenderSurface } from "../renderDataTypes";
 import { addEarthBanks } from "./bankLayers";
 import { addJapaneseWalls, addJapaneseWells, drawsStreetWalls } from "./japaneseLayers";
 import { layLater } from "./laterModels";
-import type { SceneContext, VectorSceneLayer } from "./sceneContext";
+import { RELIEF_LIFT_METERS, type SceneContext, type VectorSceneLayer } from "./sceneContext";
 import { shape } from "./sceneGeometry";
 
 /** The plain block shown while a show castle's model loads. */
@@ -223,6 +225,31 @@ export function addStockade(ctx: SceneContext): void {
 export function addStreetWalls(ctx: SceneContext): void {
   addEarthBanks(ctx);
   if (drawsStreetWalls(ctx.data)) addJapaneseWalls(ctx, ctx.data.streetWalls!);
+}
+
+/** The crosses and shrines by the roads of a Christian town. */
+export function addRoadsideCrosses(ctx: SceneContext): void {
+  const { data, datum, placementQuality, onRelief, prototypes, layer } = ctx;
+  if (!data.roadsideCrosses?.length) return;
+  layer("roadside-crosses", [data.roadsideCrosses, !!onRelief], () => {
+    const crosses = createBvInstances(
+      data.roadsideCrosses!.flatMap(({ modelId, center, angle, elevationMeters }, i) => {
+        const definition = placementDefinition(modelId, placementQuality);
+        if (!definition) return [];
+        const matrix = new THREE.Matrix4().makeRotationY(angle);
+        matrix.setPosition(
+          center[0] - data.center[0],
+          // On relief the ground surfaces ride over the ground.
+          elevationMeters - datum + (onRelief ? RELIEF_LIFT_METERS : 0),
+          data.center[1] - center[1]
+        );
+        return [{ id: `roadside-cross:${i}`, definition, matrix }];
+      }),
+      prototypes
+    );
+    crosses.group.userData = { kind: "feature", featureKind: "burgage", representation: "bv-roadside-cross" };
+    return { object: crosses.group, dispose: () => crosses.dispose() };
+  });
 }
 
 /** Wells and public basins. */

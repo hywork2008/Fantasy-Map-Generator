@@ -12,6 +12,7 @@ import {
   addFacilities,
   addMonasteries,
   addMonasteryGround,
+  addRoadsideCrosses,
   addShowCastles,
   addStockade,
   addStreetWalls,
@@ -44,6 +45,7 @@ function buildScene(ctx: SceneContext) {
   addShowCastles(ctx);
   addStockade(ctx);
   addOpenSpaces(ctx);
+  addRoadsideCrosses(ctx);
   const setForestQuality = addForest(ctx, laid);
   const fields = addOpenFields(ctx);
   addShores(ctx);

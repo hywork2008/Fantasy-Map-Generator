@@ -34,24 +34,24 @@ const GROUND = { jizo: [1.1, 0.9], hall: [1.9, 1.7], inari: [3.3, 3.5], compound
 const SETBACK_METERS = 0.15;
 const CLEAR_METERS = 0.25;
 /** A town's road leaves it where no house has stood within this of it, and its Jizo stands within the next metres. */
-const HOUSE_REACH_METERS = 28;
+export const HOUSE_REACH_METERS = 28;
 const EXIT_METERS = [3, 40] as const;
 /** How near a corner a Jizo of a crossing stands. */
-const CORNER_METERS = 9;
+export const CORNER_METERS = 9;
 
-interface Box {
+export interface Box {
   minX: number;
   minY: number;
   maxX: number;
   maxY: number;
 }
-const boxOf = (ring: readonly Point[], pad = 0): Box => ({
+export const boxOf = (ring: readonly Point[], pad = 0): Box => ({
   minX: Math.min(...ring.map(p => p[0])) - pad,
   minY: Math.min(...ring.map(p => p[1])) - pad,
   maxX: Math.max(...ring.map(p => p[0])) + pad,
   maxY: Math.max(...ring.map(p => p[1])) + pad
 });
-const gap = (a: Point, b: Point) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+export const gap = (a: Point, b: Point) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 
 export interface Waysides {
   models: JapaneseModel[];
@@ -59,13 +59,13 @@ export interface Waysides {
 }
 
 /** A place beside a street: its front's middle, the way along the street, and the way out to it. */
-interface Place {
+export interface Place {
   at: Point;
   out: Point;
   key: string;
 }
 
-const rectangle = ({ at: [x, y], out: [ox, oy] }: Place, [width, depth]: readonly [number, number]): Point[] =>
+export const rectangle = ({ at: [x, y], out: [ox, oy] }: Place, [width, depth]: readonly [number, number]): Point[] =>
   [
     [-width / 2, 0],
     [width / 2, 0],
@@ -77,7 +77,7 @@ const rectangle = ({ at: [x, y], out: [ox, oy] }: Place, [width, depth]: readonl
 const YARDS: ReadonlySet<string> = new Set(["yard", "mansion-yard"]);
 
 /** What is drawn already, asked whether a rectangle is clear of it. */
-function freeGround(surfaces: readonly VectorRenderSurface[], sites: readonly Point[][]) {
+export function freeGround(surfaces: readonly VectorRenderSurface[], sites: readonly Point[][]) {
   const index = new RBush<Box & { outer: readonly Point[]; holes: readonly Point[][]; yard: boolean }>();
   index.load([
     ...surfaces.flatMap(({ kind, pieceRole = "", polygons }) =>
@@ -111,7 +111,7 @@ function freeGround(surfaces: readonly VectorRenderSurface[], sites: readonly Po
   };
 }
 
-interface Street {
+export interface Street {
   id: string;
   points: Point[];
   half: number;
@@ -119,7 +119,7 @@ interface Street {
 }
 
 /** The streets, lanes and main roads as drawn. */
-function streetsOf(doc: VectorCityDocument): Street[] {
+export function streetsOf(doc: VectorCityDocument): Street[] {
   const { districts = {}, cells = {} } = doc.fabric ?? {};
   return [
     ...[...Object.values(districts), ...Object.values(cells)].flatMap(owner => {
@@ -147,7 +147,11 @@ function streetsOf(doc: VectorCityDocument): Street[] {
 }
 
 /** Places along both sides of a street every `step` metres, with how far along it each lies. */
-function placesBeside({ id, points, half }: Street, step: number, from = step / 2): (Place & { along: number })[] {
+export function placesBeside(
+  { id, points, half }: Street,
+  step: number,
+  from = step / 2
+): (Place & { along: number })[] {
   const places: (Place & { along: number })[] = [];
   let walked = 0,
     next = from;
@@ -174,7 +178,7 @@ function placesBeside({ id, points, half }: Street, step: number, from = step / 
 }
 
 /** Where three ways or more meet: the ends of streets that lie on another, and the crossings of any two. */
-function crossingsOf(streets: readonly Street[]): Point[] {
+export function crossingsOf(streets: readonly Street[]): Point[] {
   const index = new RBush<Box & { street: number; a: Point; b: Point }>();
   index.load(
     streets.flatMap(({ points }, street) =>
@@ -206,7 +210,7 @@ function crossingsOf(streets: readonly Street[]): Point[] {
 }
 
 /** The places where the town's main roads leave its last houses. */
-function exitsOf(streets: readonly Street[], houses: readonly Point[], center: Point): Place[][] {
+export function exitsOf(streets: readonly Street[], houses: readonly Point[], center: Point): Place[][] {
   const index = new RBush<Box>();
   index.load(houses.map(p => boxOf([p])));
   const housed = (p: Point) => index.search(boxOf([p], HOUSE_REACH_METERS)).length > 0;
