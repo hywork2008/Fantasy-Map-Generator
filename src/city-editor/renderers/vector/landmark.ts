@@ -46,9 +46,29 @@ export function vectorOpenLandmarkSurfaces(marks: VectorOpenLandmarks): VectorRe
     pieceRole,
     polygons: [{ outer, holes: [] }],
     color,
-    elevationMeters: pieceRole.endsWith("mound") ? 0.02 : 0.04,
+    elevationMeters: pieceRole === "windmill-yard" ? 0.01 : /mound$|^windmill-yard-way$/.test(pieceRole) ? 0.02 : 0.04,
     heightMeters: height
   });
+  /** The grass of the yard, and the cart way from the road to the mill's foot. */
+  const millYard = (id: string, center: Point, yard: Point[], foot: number, way?: Point[]) => {
+    const [a, b] = yard,
+      gate: Point = way?.[0] ?? [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2],
+      length = Math.hypot(center[0] - gate[0], center[1] - gate[1]),
+      u: Point = [(center[0] - gate[0]) / length, (center[1] - gate[1]) / length],
+      at = (s: number, v: number): Point => [gate[0] + u[0] * s - u[1] * v, gate[1] + u[1] * s + u[0] * v],
+      end = length - foot + 0.5;
+    return [
+      surface(`${id}:yard`, "windmill", "windmill-yard", yard, "#a9b577", 0),
+      surface(
+        `${id}:way`,
+        "windmill",
+        "windmill-yard-way",
+        [at(0, -1.5), at(0, 1.5), at(end, 1.5), at(end, -1.5)],
+        "#c9b48c",
+        0
+      )
+    ];
+  };
   return [
     ...marks.windmills.flatMap(mill => {
       // Sails turn in the plane across the facing; from above they read as a bar across it.
@@ -64,6 +84,7 @@ export function vectorOpenLandmarkSurfaces(marks: VectorOpenLandmarks): VectorRe
           )
         );
       return [
+        ...(mill.yard ? millYard(mill.id, mill.center, mill.yard, mill.baseRadius, mill.way) : []),
         mill.kind === "post"
           ? surface(`${mill.id}:mound`, "windmill", "windmill-mound", disc(mill.center, mill.baseRadius), "#9aa36b", 0)
           : surface(

@@ -33,6 +33,12 @@ export interface BankRun {
   upstream: boolean;
 }
 
+/** A river's course, ordered downstream, and the half of its width. */
+export interface RiverCourse {
+  points: Point[];
+  halfMeters: number;
+}
+
 /** A river's centreline every BANK_STEP_METERS in the order of its flow, with the distance of each point. */
 interface StationedCourse {
   line: Point[];
@@ -44,24 +50,27 @@ interface StationedCourse {
  * (`riverFlowsFromDescriptor`): a surveyed river's own path is only a short witness of its crossing, its water the
  * surveyed banks. Other rivers are their drawn paths, already drawn downstream. Leats and moats are not rivers here.
  */
-function riverCourses(doc: VectorCityDocument): Point[][] {
+function riverCourses(doc: VectorCityDocument): RiverCourse[] {
   const descriptor = doc.site?.descriptor,
     flows = descriptor ? riverFlowsFromDescriptor(descriptor) : [];
   const drawn = Object.values(doc.paths)
-    .filter(p => p.role === "river" && !p.id.includes("moat") && !p.id.startsWith("urban-tanners-leat:"))
-    .map(p => {
-      const points = samplePath(p).map(q => q.point);
-      // An FMG river's witness runs the way its descriptor river flows, where the fall decided it.
-      const flow = flows.find(f => f.basis !== "descriptor" && p.id.startsWith(`fmg-river:${f.riverId}:`));
-      if (flow && points.length > 1) {
-        const d: Point = [points.at(-1)![0] - points[0][0], points.at(-1)![1] - points[0][1]],
-          f: Point = [flow.points.at(-1)![0] - flow.points[0][0], flow.points.at(-1)![1] - flow.points[0][1]];
-        if (d[0] * f[0] + d[1] * f[1] < 0) points.reverse();
-      }
-      return points;
-    });
+      .filter(p => p.role === "river" && !p.id.includes("moat") && !p.id.startsWith("urban-tanners-leat:"))
+      .map(p => {
+        const points = samplePath(p).map(q => q.point);
+        // An FMG river's witness runs the way its descriptor river flows, where the fall decided it.
+        const flow = flows.find(f => f.basis !== "descriptor" && p.id.startsWith(`fmg-river:${f.riverId}:`));
+        if (flow && points.length > 1) {
+          const d: Point = [points.at(-1)![0] - points[0][0], points.at(-1)![1] - points[0][1]],
+            f: Point = [flow.points.at(-1)![0] - flow.points[0][0], flow.points.at(-1)![1] - flow.points[0][1]];
+          if (d[0] * f[0] + d[1] * f[1] < 0) points.reverse();
+        }
+        return { points, halfMeters: Math.max(p.width.leftMeters, p.width.rightMeters) };
+      }),
+    widths = new Map((descriptor?.rivers ?? []).map(r => [r.riverId, r.widthMeters]));
   // The descriptor's own course too: a witness covers only the crossing, and may stop short of the town's lower bank.
-  return [...drawn, ...flows.map(f => f.points)].filter(c => c.length > 1);
+  return [...drawn, ...flows.map(f => ({ points: f.points, halfMeters: (widths.get(f.riverId) ?? 0) / 2 }))].filter(
+    c => c.points.length > 1
+  );
 }
 
 function stationed(raw: Point[]): StationedCourse {
@@ -123,6 +132,53 @@ function townEnd(doc: VectorCityDocument, { line, s }: StationedCourse): number 
       if (ch.dist <= CORE_BANK_METERS) below = Math.max(below, s[ch.segIndex] + ch.t * BANK_STEP_METERS);
     }
   return below;
+}
+
+/** The course of each river from the town's end down: the tanners' bank. */
+export const reachesBelowTown = (doc: VectorCityDocument): RiverCourse[] =>
+  riverCourses(doc).flatMap(({ points, halfMeters }) => {
+    const course = stationed(points),
+      below = townEnd(doc, course),
+      reach = course.line.filter((_, k) => course.s[k] >= below);
+    return reach.length > 1 ? [{ points: reach, halfMeters }] : [];
+  });
+
+/**
+ * The banks of the town's rivers, both sides of every course, every `stepMeters` along it: where the water ends, and
+ * the way out from it over the land. From the water itself, a surveyed river's drawn line being only a witness of its
+ * crossing. `near`: the stretch of the courses asked for.
+ */
+export function riverBankPlaces(
+  doc: VectorCityDocument,
+  stepMeters: number,
+  near: (p: Point, halfMeters: number) => boolean
+): { at: Point; along: Point; out: Point; widthMeters: number }[] {
+  const courses = riverCourses(doc);
+  if (!courses.length) return [];
+  const wet = withinAny(allVectorWater(doc)),
+    atSea = withinAny((doc.site?.water ?? []).filter(w => !w.riverPathId).flatMap(w => w.polygons)),
+    step = Math.max(1, Math.round(stepMeters / BANK_STEP_METERS)),
+    places: { at: Point; along: Point; out: Point; widthMeters: number }[] = [];
+  for (const { points, halfMeters } of courses) {
+    const { line } = stationed(points);
+    for (let k = 1; k + 1 < line.length; k += step) {
+      if (!near(line[k], halfMeters) || atSea(line[k])) continue;
+      const banks = ([1, -1] as const).map(side => bankAt(line, k, side, wet)),
+        widthMeters =
+          banks[0] && banks[1] ? Math.hypot(banks[0][0] - banks[1][0], banks[0][1] - banks[1][1]) : 2 * halfMeters;
+      for (const [i, side] of ([1, -1] as const).entries()) {
+        const at = banks[i],
+          // The bank's own run, which the course does not always follow.
+          next = bankAt(line, k + 1, side, wet);
+        if (!at || !next) continue;
+        const l = Math.hypot(next[0] - at[0], next[1] - at[1]);
+        if (l < 1e-3 || l > BANK_STEP_METERS + BANK_JUMP_METERS) continue;
+        const along: Point = [(next[0] - at[0]) / l, (next[1] - at[1]) / l];
+        places.push({ at, along, out: [-along[1] * side, along[0] * side], widthMeters });
+      }
+    }
+  }
+  return places;
 }
 
 /** The downstream start of the row. The stinking tanners' row is kept clear of the town centre / wall when the
@@ -192,8 +248,8 @@ export function bankRuns(
     atSea = withinAny((doc.site?.water ?? []).filter(w => !w.riverPathId).flatMap(w => w.polygons)),
     runs: BankRun[] = [];
   let framed = false;
-  for (const raw of riverCourses(doc)) {
-    const { line, s } = stationed(raw);
+  for (const { points } of riverCourses(doc)) {
+    const { line, s } = stationed(points);
     if (line.length < 3) continue;
     const below = rowStart(doc, { line, s }, half, atSea, neededMeters);
     // Below the town first; above it too, but only where the course reaches the sea below the town: a short course

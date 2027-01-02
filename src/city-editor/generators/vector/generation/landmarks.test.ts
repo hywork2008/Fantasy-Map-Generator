@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
 import goth from "@/city-editor/data/fixtures/gothengsfeld-20261012.json";
 import { windmillFacingRadians } from "@/city-editor/generators/aerialLandmarks";
-import { regionArea, regionBoolean } from "@/city-editor/generators/vector/geometry/regions";
+import { regionArea, regionBoolean, regionsOverlap } from "@/city-editor/generators/vector/geometry/regions";
 import { pathSurface } from "@/city-editor/generators/vector/geometry/surfaces";
+import { allVectorWater } from "@/city-editor/generators/vector/geometry/water";
 import { validateVectorOpenLandmarks, windmillSweep } from "@/city-editor/generators/vector/landmark";
 import type { BurgSiteDescriptor } from "@/city-editor/types/contracts/burgSiteDescriptor";
+import type { Point } from "@/city-editor/types/primitives";
 import { vectorInputFromDescriptor } from "./input";
 import { DEFAULT_VECTOR_GENERATION, generateVectorSkeleton } from "./pipeline";
 import { DEFAULT_VECTOR_URBAN, generateVectorUrban } from "./urban";
@@ -33,9 +35,28 @@ describe("windmills and the gallows beyond the town (feature parity P6f)", () =>
         pieces.reduce((n, q) => n + regionBoolean(ring, [q], "intersection").reduce((m, r) => m + regionArea(r), 0), 0);
       expect(overlap(town)).toBeLessThan(1e-3);
       expect(overlap(roads)).toBeLessThan(1e-3);
+      // Its yard opens on a road, on a river, or on the plots along a road.
+      const middle: Point = [(mill.yard![0][0] + mill.yard![1][0]) / 2, (mill.yard![0][1] + mill.yard![1][1]) / 2],
+        spot = [-1, 1].flatMap(x => [-1, 1].map((y): Point => [middle[0] + x * 4.5, middle[1] + x * y * 4.5]));
+      expect(
+        regionsOverlap(
+          [{ outer: spot, holes: [] }],
+          [...roads, ...allVectorWater(skeleton), ...skeleton.site!.domain],
+          1e-3
+        )
+      ).toBe(true);
     }
     const city = generateVectorUrban(skeleton, { ...DEFAULT_VECTOR_URBAN, population: d.burg.population });
     expect(city.environment?.landmarks).toEqual(marks);
+    // No workshop laid afterwards stands in a mill's yard.
+    const yards = marks.windmills.map(m => ({ outer: m.yard!, holes: [] }));
+    expect(
+      regionsOverlap(
+        yards,
+        Object.values(city.placements).map(p => p.site),
+        1e-3
+      )
+    ).toBe(false);
   });
 
   it("leaves the gallows beyond a map that ends before their distance, without a warning", () => {

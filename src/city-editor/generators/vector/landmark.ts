@@ -1,6 +1,7 @@
 import type { Point } from "@/city-editor/types/primitives";
 import type { VectorCityDocument } from "@/city-editor/types/vector/document";
 import type { VectorPolygon } from "@/city-editor/types/vector/generation";
+import type { Windmill } from "@/city-editor/types/vector/landmark";
 import { regionsOverlap } from "./geometry/regions";
 import { allVectorWater } from "./geometry/water";
 
@@ -13,6 +14,21 @@ const disc = (center: Point, radius: number, steps = 12): Point[] =>
 
 /** The ground a windmill's sails sweep, as the mesh editor claims it. */
 export const windmillSweep = (mill: { center: Point; sailLength: number }) => disc(mill.center, mill.sailLength + 1.2);
+/** The ground a windmill keeps: its yard by the road or the river, else what its sails sweep. */
+export const windmillGround = (mill: Pick<Windmill, "center" | "sailLength" | "yard">) =>
+  mill.yard ?? windmillSweep(mill);
+const WAY_HALF_METERS = 1.5;
+/** The ground of a mill's cart way: three metres wide. */
+export function windmillWayStrip([from, to]: Point[]): Point[] {
+  const l = Math.hypot(to[0] - from[0], to[1] - from[1]) || 1,
+    n: Point = [(-(to[1] - from[1]) * WAY_HALF_METERS) / l, ((to[0] - from[0]) * WAY_HALF_METERS) / l];
+  return [
+    [from[0] - n[0], from[1] - n[1]],
+    [to[0] - n[0], to[1] - n[1]],
+    [to[0] + n[0], to[1] + n[1]],
+    [from[0] + n[0], from[1] + n[1]]
+  ];
+}
 /** The gallows mound, as the mesh editor claims it. */
 export const gallowsMound = (gallows: { center: Point }) => disc(gallows.center, 8);
 
@@ -39,7 +55,7 @@ export const openLandmarkReservations = (doc: VectorCityDocument): VectorPolygon
   const marks = doc.environment?.landmarks;
   return marks
     ? [
-        ...marks.windmills.map(m => ring(windmillSweep(m))),
+        ...marks.windmills.flatMap(m => [ring(windmillGround(m)), ...(m.way ? [ring(windmillWayStrip(m.way))] : [])]),
         ...marks.gallows.map(g => ring(gallowsMound(g))),
         ...(marks.leperHospitals ?? []).map(h => ring(leperHospitalYard(h)))
       ]
@@ -78,7 +94,11 @@ export function validateVectorOpenLandmarks(doc: VectorCityDocument): string[] {
           [m.baseRadius, m.facing, m.sailAngle, m.sailLength].every(finite) &&
           m.baseRadius > 0 &&
           m.sailLength > m.baseRadius &&
-          sited(windmillSweep(m))
+          sited(windmillSweep(m)) &&
+          (m.yard === undefined ||
+            (Array.isArray(m.yard) && m.yard.length === 4 && m.yard.every(point) && sited(m.yard))) &&
+          (m.way === undefined ||
+            (Array.isArray(m.way) && m.way.length === 2 && m.way.every(point) && sited(windmillWayStrip(m.way))))
       ) &&
       marks.gallows.every(
         g =>

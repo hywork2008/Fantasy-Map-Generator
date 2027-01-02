@@ -1,7 +1,6 @@
 import {
   type AerialOpenSite,
   placeGallowsOnApproach,
-  placeWindmillsAroundTown,
   windmillCountFor
 } from "@/city-editor/generators/aerialLandmarks";
 import { requestedFacilityCounts } from "@/city-editor/generators/facilitySettings";
@@ -21,13 +20,11 @@ import { vectorWorksSite } from "./guilds";
 import { leperHospitalsWanted, placeLeperHospital } from "./leperHospital";
 import { onReachableLand, vectorReachableLand } from "./reachability";
 import { isNaturalRiverPath } from "./townMoat";
+import { placeWindmillsByWays } from "./windmillPlacement";
 import { vectorWindmillSiting } from "./windmillSiting";
 
 /** The mesh editor builds no permanent gallows below this many buildings unless a count is set. */
 const GALLOWS_MIN_BUILDINGS = 400;
-/** Farthest out from the town edge a mill is tried (P9i-3): downwind of a walled town the biotope rule keeps a post
- * mill some 220 m from the walls and 250 m from the roofs. */
-const MAX_MILL_REACH_METERS = 450;
 
 export interface VectorOpenLandmarksResult {
   document: VectorCityDocument;
@@ -52,8 +49,8 @@ function mainReason(tally: Record<string, number>): string | undefined {
 
 /**
  * The windmills and the gallows of a town by the mesh editor's rules (P6f): high and middle medieval post mills, and
- * tower mills from the late period, just beyond the town edge (the walls' glacis when walled), as many as the FMG
- * economy's wind-mill capacity or, without one, about one per 1,400 buildings, fewer on a river; all facing into the
+ * tower mills from the late period, in a yard by a road out of the town or by a river
+ * (docs/plan/ce-windmill-siting.md §6), as many as the FMG economy's wind-mill capacity or, without one, about one per 1,400 buildings, fewer on a river; all facing into the
  * FMG prevailing wind, or one seeded facing. The gallows mound stands beside an approach road 130-520 m out from a
  * town of 400 buildings or more. They stand on open ground; the urban land is not grown. The site is flat until P8, so elevation scores nothing.
  * Neither stands on ground cut off from the town centre by a gateless wall or an unbridged river (U5).
@@ -137,7 +134,8 @@ export function raiseVectorOpenLandmarks(
     const rng = makeRng(`${seed}:windmill`);
     // The seeded facing is drawn first, as in the mesh editor (`vectorWindFacing` draws the same one).
     rng.range(0, Math.PI * 2);
-    windmills = placeWindmillsAroundTown(
+    windmills = placeWindmillsByWays(
+      doc,
       open,
       {
         count,
@@ -146,9 +144,8 @@ export function raiseVectorOpenLandmarks(
           HISTORICAL_PERIODS.indexOf("lateMedieval"),
         gates,
         facing: siting.facing,
-        // A mill downwind of the town stands far enough out that the walls and roofs leave it its wind.
-        reach: [open.walled ? 22 : 25, MAX_MILL_REACH_METERS],
-        accepts: siting.accepts
+        accepts: siting.accepts,
+        hillUpwind: siting.hillUpwind
       },
       rng,
       reason => {

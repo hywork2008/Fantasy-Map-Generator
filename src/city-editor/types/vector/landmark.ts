@@ -12,6 +12,11 @@ export interface Windmill {
   /** Angle of the first sail in the sail plane. */
   sailAngle: number;
   sailLength: number;
+  /** The yard between the mill and the road or the river its grain comes by, the side on the road or the water first
+   * (meshless; absent in towns saved before it: the ground under the sails alone). */
+  yard?: Point[];
+  /** The cart way from a road to a mill that does not stand on one: from the road's edge to the mill's middle. */
+  way?: Point[];
 }
 
 export interface Gallows {

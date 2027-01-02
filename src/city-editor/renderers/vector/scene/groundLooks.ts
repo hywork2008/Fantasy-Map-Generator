@@ -217,8 +217,10 @@ export function groundLookOf(
       return role === "access" ? path() : undefined;
     case "leper-hospital":
       return role === "leper-hospital-yard" ? court() : undefined;
-    case "gallows":
     case "windmill":
+      if (role === "windmill-yard-way") return path();
+      return role === "windmill-yard" ? lawn() : role.endsWith("-mound") ? soil(0.8 * growth, 0.8) : undefined;
+    case "gallows":
       return role.endsWith("-mound") ? soil(0.8 * growth, 0.8) : undefined;
     case "bastion":
       return role === "glacis" || role === "ground"
