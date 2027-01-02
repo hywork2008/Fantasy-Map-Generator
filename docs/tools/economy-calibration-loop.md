@@ -55,8 +55,8 @@ NODE_OPTIONS=--max-old-space-size=6144 npm run lint
 ### 4.1 地図の組
 
 - 標準の4枚は world-2101・2103・2104・2113（町378〜687、陸のセル1,905〜3,546）。36か月で20〜40分かかる。
-- 一番新しい組は `docs/analytics/raw/measurement-maps-20261220/`（コミット a6a8458f2 のコードで作成）。どの組がどのコードで作られたかは、各記録の「地図」の節にある。
-- 日本の標準の3枚は world-4103・4105・4106（2026-12-31 から。前は4102・4103・4104）。東北に自分の市場がある地図を選んだ。置き場所は `docs/analytics/raw/measurement-maps-20261231-japan-north/`、作り方は §4.2 の `--local-storage` を `docs/analytics/japan-staples-20261223/storage-japan.json` に替える。36か月で約2分。作り直した時は、[north-market.mts](../analytics/japan-famine-20261231/north-market.mts) で40%以上であることを確かめる（[famine-mortality-japan.md](../plan/famine-mortality-japan.md) §9.1）。
+- 一番新しい組は、ヨーロッパも日本も `docs/analytics/raw/measurement-maps-20270102/`（コミット 78d1e82e5 のコードで作成、[measurement-maps-20270102.md](../analytics/measurement-maps-20270102.md)）。36か月の基準の計測が `run/` にある。どの組がどのコードで作られたかは、各記録の「地図」の節にある。
+- 日本の標準の3枚は world-4103・4105・4106（2026-12-31 から。前は4102・4103・4104）。東北に自分の市場がある地図を選んだ。作り方は §4.2 の `--local-storage` を `docs/analytics/japan-staples-20261223/storage-japan.json` に替える。36か月で約2分。作り直した時は、[north-market.mts](../analytics/japan-famine-20261231/north-market.mts) で40%以上であることを確かめる（[famine-mortality-japan.md](../plan/famine-mortality-japan.md) §9.1）。
 - 地図に確かめたい場合（内陸と海辺、塩湖など）が無い時は、`--scope` で小さな地図を作る（AGENTS.md「計測に使う地図の大きさ」）。
 
 ### 4.2 作り直すかどうか

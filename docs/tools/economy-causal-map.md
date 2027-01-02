@@ -196,6 +196,7 @@ flowchart LR
 | --- | --- | --- | --- | --- | --- |
 | P1 | `Boots`・`Candles`・`Leather Goods` の量か値段 | お互いと、後で買う `Cheese` | ↑で↓。農家の町の予算を分け合う。鉄の品（`Tools`・`Nails`・`Cauldrons`）は代金を先に取り置くので減らない（2027-01-02）。記録は、獣脂の蝋燭を農家が買っていた時のもの。今の既定では、蝋燭は蜜蝋だけがこの予算を使う | 同じ月 | [candle-demand](../analytics/candle-demand-20261111.md)、[rural-goods-budget](../analytics/rural-goods-budget-20261112.md) |
 | P2 | 市場が農家から買う量（どの品でも） | 農家のお金 → 町のお金 → 町の食料と全ての品 | 使わない品の買い取りでも、お金を農家へ戻す道になっている。**止める時は、減る代金の大きさを先に見る** | 1〜2年 | [fodder-purchase](../analytics/fodder-purchase-demand-cap-20261030.md) |
+| P10 | 村の窯が作る町の陶器の割合（`villageKilnTownShare`、既定0.75） | 農家のお金、町の職人の組合 | ↑で、陶器の代金が町の工房から農家へ移る。農家が使う陶器（`ruralPotteryKgPerPerson`、既定1）は市場を通らず、お金も値段も動かさない | 同じ月 | [village-pottery](../analytics/village-pottery-20270102.md) |
 | P3 | 賃金（`wageSubsistenceMultiple`、既定5） | 工房のもうけ、鉱山と塩の費用、町の家のお金 | ↑で、手間の多い品から作られなくなる。町の家の収入は増える | 同じ月 | コード |
 | P9 | 鉱山と炉の品の値（`Iron Ingot` の `value`） | 鉱山と炉の人手、鉄の品 | 値だけ↑で、生産↓。値段と値の比で人を雇うため | 数か月 | §6.2 |
 | P4 | 品の値（`Good.value`） | 自分の値段、材料に使う品の費用と作るかどうか、GDP | 値段の幅（値の0.25〜3倍）と、もうけの両方が動く。材料の値を上げると、使う品が赤字で止まることがある | 同じ月と、地図を作る時の在庫 | コード |

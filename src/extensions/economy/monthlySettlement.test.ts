@@ -70,6 +70,7 @@ const PRODUCTION_ORDER = [
   "startCycle/pricesAndLabor/beginPortProductionCycle",
   "startCycle/pricesAndLabor/TransportAssetOrders.beginProductionCycle",
   "startCycle/pricesAndLabor/refreshAleHouseholdDemand",
+  "startCycle/settleVillageKilns",
   "startCycle/filterNonStapleGoods",
   "startCycle/buildProductionIndex",
   "startCycle/reconcileStrategicLaborMarkets",

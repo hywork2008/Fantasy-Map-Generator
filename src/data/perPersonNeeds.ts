@@ -386,6 +386,18 @@ export const PER_PERSON_NEEDS = {
     certainty: "provisional",
     reference: "about 10 kg a household a year"
   },
+  // At least 362 pots kept 19 in use at two house sites of Wharram Percy from 1300 to 1400: 2-4 a house a year, at about
+  // 1.5 kg a pot and 5 people a house 0.5-1.1 kg a head, before the sherds not found.
+  ruralPottery: {
+    goods: ["Ceramics"],
+    amount: 1,
+    unit: "kg",
+    per: "person",
+    whose: "rural",
+    certainty: "provisional",
+    setting: "ruralPotteryKgPerPerson",
+    reference: "docs/analytics/village-pottery-20270102.md §3"
+  },
   militiaArms: {
     goods: ["Arms"],
     amount: 0.056,

@@ -222,6 +222,8 @@
     "forestTarKilns": "on",
     "tarKilnBarrelsPerHousehold": 10,
     "tarKilnReserveMonths": 3,
+    "ruralPotteryKgPerPerson": 1,
+    "villageKilnTownShare": 0.75,
     "mineRoyaltyOwner": "mineOwner",
     "merchantOrderShare": 1,
     "merchantOrderLaborShare": 0.5,

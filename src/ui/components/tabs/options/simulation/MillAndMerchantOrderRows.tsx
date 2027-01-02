@@ -55,6 +55,8 @@ export const MillAndMerchantOrderRows = () => {
       <MarketSelectRow setting="forestTarKilns" modes={FOREST_TAR_KILN_MODES} />
       <MarketSliderRow setting="tarKilnBarrelsPerHousehold" />
       <MarketSliderRow setting="tarKilnReserveMonths" />
+      <MarketSliderRow setting="ruralPotteryKgPerPerson" />
+      <MarketSliderRow setting="villageKilnTownShare" />
       <MarketSelectRow setting="mineRoyaltyOwner" modes={MINE_ROYALTY_OWNER_MODES} />
       <MarketSliderRow setting="merchantOrderShare" />
       <MarketSliderRow setting="merchantOrderLaborShare" />

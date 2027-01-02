@@ -71,6 +71,7 @@ import {
 } from "../textileDemand";
 import { TradeSecurity } from "../tradeSecurity";
 import { TransportAssetOrders } from "../transportAssetOrders";
+import { settleVillageKilns } from "../villageKilns";
 import { refreshMillPlans } from "../villageMills";
 import { VolcanicOperations } from "../volcanicOperations";
 import { settleWinterSlaughter } from "../winterSlaughterSettlement";
@@ -333,6 +334,13 @@ export const PRODUCTION_CYCLE_STEPS: readonly CycleEntry[] = [
           },
           { id: "refreshAleHouseholdDemand", run: () => refreshAleHouseholdDemand() }
         ]
+      },
+      // After the prices and before the purchase budgets and the burg loop, as the towns' own potters sell theirs.
+      {
+        id: "settleVillageKilns",
+        moves: ["goods", "market", "ruralHousehold"],
+        tick: "production:villageKilns",
+        run: () => settleVillageKilns()
       },
       // stapleFood (Grain) production and Burg demand are owned by the Food Ledger's own
       // quarterly/monthly pipeline (foodProduction.ts / foodLedgerConsumption.ts), not by the

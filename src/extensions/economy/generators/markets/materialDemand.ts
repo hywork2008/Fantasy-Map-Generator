@@ -18,6 +18,7 @@ import { MerchantYardMaterials } from "../merchantYardMaterials";
 import { getMercurialTherapyTradeDemand } from "../mercurialTherapySupply";
 import { SmelterOreDemand } from "../smelterOreDemand";
 import { getMonthlyTownSoapDemand, isTownSoapEnabled, isTownSoapGood, type TownSoapGood } from "../townSoap";
+import { getTownPotterShare } from "../villageKilns";
 import type { MarketLookup } from "./marketNetwork";
 
 /**
@@ -189,8 +190,10 @@ export function addTownMasonryDemand(
   const clayPerPotteryLot = (clay && goods.find(good => good.i === pottery?.goodId)?.recipes?.[0]?.[clay.i]) || 0;
   if (clay && pottery && clayPerPotteryLot > 0) {
     for (const [marketId, lots] of pottery.lots) {
-      // The potters stop at months of ware in stock, and so does their Clay.
-      const made = lots * calibratedReserveFactor(network.get(marketId)?.goods[pottery.goodId]?.stock ?? 0, lots);
+      // The potters stop at months of ware in stock, and so does their Clay. The village kilns dig their own.
+      const market = network.get(marketId);
+      const made =
+        lots * getTownPotterShare(market) * calibratedReserveFactor(market?.goods[pottery.goodId]?.stock ?? 0, lots);
       const demandByGood = demandByMarket.get(marketId) ?? new Map<number, number>();
       demandByGood.set(clay.i, (demandByGood.get(clay.i) ?? 0) + made * clayPerPotteryLot);
       demandByMarket.set(marketId, demandByGood);

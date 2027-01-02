@@ -395,6 +395,18 @@
       "certainty": "provisional",
       "reference": "about 10 kg a household a year"
     },
+    "ruralPottery": {
+      "goods": [
+        "Ceramics"
+      ],
+      "amount": 1,
+      "unit": "kg",
+      "per": "person",
+      "whose": "rural",
+      "certainty": "provisional",
+      "setting": "ruralPotteryKgPerPerson",
+      "reference": "docs/analytics/village-pottery-20270102.md §3"
+    },
     "militiaArms": {
       "goods": [
         "Arms"

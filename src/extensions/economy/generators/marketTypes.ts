@@ -9,6 +9,7 @@ import type { ContainerCirculation } from "./returnableContainers";
 import type { RuralTextileProduction } from "./ruralTextileProductionTypes";
 import type { StapleCropInventory } from "./stapleCropInventoryTypes";
 import type { TownHaulageMonth } from "./townHaulageLedger";
+import type { VillageKilnLedger } from "./villageKilns";
 
 export interface Market {
   /**
@@ -101,6 +102,8 @@ export interface Market {
   forestTarKilns?: ForestTarKilnLedger;
   /** The clay the market's farms dug to order this month (clayPits.ts). */
   clayPits?: ClayPitLedger;
+  /** The ware the market's village kilns fired this month for its farms and its towns (villageKilns.ts). */
+  villageKilns?: VillageKilnLedger;
   i: number;
   centerBurgId: number;
   color: string;

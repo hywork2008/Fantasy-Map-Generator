@@ -836,6 +836,13 @@ export const MARKET_SETTING_DEFINITIONS = {
   tarKilnBarrelsPerHousehold: number(10, 0, 120, 1),
   /** Months of the market's Tar draw the kilns keep in its stock. */
   tarKilnReserveMonths: number(3, 0, 12, 0.5),
+  /** Kilograms of pottery a farm person wears out a year, fired by the village kilns outside the market (villageKilns.ts). */
+  ruralPotteryKgPerPerson: number(PER_PERSON_NEEDS.ruralPottery.amount, 0, 10, 0.1),
+  /**
+   * Share of the towns' pottery the village kilns fire and sell into the market; the town potters make the rest
+   * (docs/analytics/village-pottery-20270102.md §3). 0 leaves it all to the towns.
+   */
+  villageKilnTownShare: number(0.75, 0, 1, 0.05),
   /**
    * `mineOwner`: each mine's royalty goes to its owner, set per mine, by default the ruler, or the
    * lord of the land where the capital is smaller than the mine's town (docs/plan/lords-domain.md §4.3).

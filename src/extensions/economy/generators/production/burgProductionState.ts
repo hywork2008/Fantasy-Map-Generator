@@ -41,6 +41,7 @@ import {
   WHITE_SOAP
 } from "../townSoap";
 import { TransportAssetOrders } from "../transportAssetOrders";
+import { getTownPotterShare } from "../villageKilns";
 import { calculateDemandCoverage, scaleDemandTargets } from "./demandCoverage";
 import { recordBurgShelf } from "./householdPurchases";
 import { burgProductionEndObserver } from "./productionObservers";
@@ -234,7 +235,14 @@ export function buildRemainingCalibratedLots(
           lots = (marketLots * laborPeopleBurg) / marketLaborPeople;
         }
       }
-      const reserve = calibratedReserveFactor(market?.goods[good.i]?.stock ?? 0, marketLots);
+      // The village kilns have fired their part of the month's ware (villageKilns.ts): the town potters make the rest,
+      // braked by the stock as it stood before it.
+      let stock = market?.goods[good.i]?.stock ?? 0;
+      if (good.name === "Ceramics") {
+        lots *= getTownPotterShare(market);
+        stock = Math.max(0, stock - (market?.villageKilns?.townLots ?? 0));
+      }
+      const reserve = calibratedReserveFactor(stock, marketLots);
       calibratedTargetTrace?.set(good.i, [lots, reserve]);
       lots *= reserve;
     } else if (lots > 0) {
