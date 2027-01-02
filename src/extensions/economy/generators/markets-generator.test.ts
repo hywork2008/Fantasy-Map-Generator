@@ -37,7 +37,7 @@ import { getCommercialRecipeByproducts, settleCellFreshFood } from "./markets/ce
 import { isWartimeImportDemandGood, wartimeTradeReserveMultiplier } from "./markets/globalTradeOpportunities";
 import { calculateGoodDemand, collectConsumerDemand, collectIndustrialDemand } from "./markets/marketDemand";
 import { expandMarkets } from "./markets/marketTerritories";
-import { keepHomeWool } from "./markets/ruralIntake";
+import { keepHomeHoney, keepHomeWool } from "./markets/ruralIntake";
 import { getWoolDealerRoom, getWoolIntakeCaps } from "./markets/woolTrade";
 import { MarketsModule } from "./markets-generator";
 import type { Caravan, Market, TradeRouteSegment, TransportReservation } from "./marketTypes";
@@ -178,6 +178,28 @@ describe("MarketsModule", () => {
       );
     });
 
+    it("leaves the farm families the honey they eat before the market buys any (docs/plan/wine-buyers.md §8)", () => {
+      const honey = { i: 7, name: "Honey", tags: ["food"], value: 1.5 } as Good;
+      const market = { i: 1, goods: {} } as Market;
+      const flows: GoodFlowRecord[] = [];
+      setGoodFlowObserver(flow => flows.push(flow));
+      try {
+        expect(keepHomeHoney(market, honey, 10, 4)).toEqual({ offered: 6, left: 0 });
+        // At most half the take (`ruralHoneyEatShare`): the rest is sold.
+        expect(keepHomeHoney(market, honey, 6, 4)).toEqual({ offered: 3, left: 1 });
+        expect(keepHomeHoney(market, honey, 3, 0)).toEqual({ offered: 3, left: 0 });
+      } finally {
+        setGoodFlowObserver(null);
+      }
+      // Eaten off the market: in the yearly balance, but no use of the market's stock.
+      expect(flows.map(flow => [flow.direction, flow.units, flow.offMarket])).toEqual([
+        ["source", 4, true],
+        ["sink", 4, true],
+        ["source", 3, true],
+        ["sink", 3, true]
+      ]);
+    });
+
     it.each(["Cider", "Perry"])("makes %s only from surplus fruit and shared repair material", drinkName => {
       const fruitName = drinkName === "Cider" ? "Apples" : "Pears";
       const goods = [
@@ -227,7 +249,12 @@ describe("MarketsModule", () => {
       expect(market.goods[2].stock).toBeCloseTo(0.0025, 12);
       expect(market.goods[3].stock).toBeCloseTo(0, 12);
       expect(flows).toEqual([expect.objectContaining({ goodId: 3, units: 0.001 })]);
-      expect(market.foodProcessingLedger?.[fruitName]?.processingConsumption).toBeCloseTo(0.3 + 0.0025 * 1.5);
+      // The 200 orchard people first press their own year's drink (docs/plan/wine-buyers.md §8): 6 L of cider or 3 L of
+      // perry an adult, which the market neither sells nor finds casks for.
+      const ownLots = (200 * 0.65 * (drinkName === "Cider" ? 6 : 3)) / 1_000;
+      expect(market.foodProcessingLedger?.[fruitName]?.processingConsumption).toBeCloseTo(
+        0.3 + (ownLots + 0.0025) * 1.5
+      );
       expect(market.foodProcessingLedger?.[fruitName]?.householdConsumption).toBeCloseTo(0.1);
       expect(market.foodProcessingLedger?.[drinkName]?.marketIntake).toBeCloseTo(0.0025);
       expect(market.returnableContainerLedger?.orchardCasks?.[drinkName]).toEqual({
@@ -981,6 +1008,31 @@ describe("MarketsModule", () => {
       expect(market.rawGoodDemand?.[0]).toBeGreaterThanOrEqual(4);
     });
 
+    it("brings the price of a yearly crop down on years of stock, and lays in a year of it at any price", () => {
+      const olives = { ...getGoods()[0], name: "Olives", tags: ["food"], value: 3 };
+      delete olives.distribution;
+      delete olives.recipes;
+      setGoods([olives]);
+      Goods.sync();
+      const glutted = {
+        i: 1,
+        centerBurgId: 1,
+        color: "#fff",
+        goods: { 0: { stock: 5000, price: 9 } },
+        rawProcessingUse: { 0: 4 }
+      } as Market;
+      setMarkets([glutted]);
+      for (let month = 0; month < 12; month++) marketsModule.initializeMarketPrices();
+      expect(glutted.goods[0].price).toBeLessThan(olives.value);
+      // biome-ignore lint/complexity/useLiteralKeys: private access for testing
+      const buy = (market: Market) => marketsModule.ruralIntake["buyRuralGood"](market, olives, market.goods[0], 1000);
+      expect(buy(glutted)).toBe(0);
+      for (const price of [1, 9]) {
+        const short = { ...glutted, goods: { 0: { stock: 8, price } }, clothUse: {}, rawGoodDemand: { 0: 4 } };
+        expect(buy(short)).toBeCloseTo(40, 6);
+      }
+    });
+
     it("reprices empty source-cell fruit quotes toward the farmgate reference", () => {
       const fruit = { ...getGoods()[0], name: "Apples", tags: ["food", "freshFood"], value: 0.7 };
       delete fruit.distribution;
@@ -1437,6 +1489,52 @@ describe("MarketsModule", () => {
         expect(market.marketTreasury?.claims?.ruralGoods).toBeCloseTo(36 * FARMGATE_PRICE_SHARE, 6);
       } finally {
         setMarketSettings(DEFAULT_MARKET_SETTINGS);
+      }
+    });
+
+    it("buys woad only up to a year of its need, though its price stands over its value", () => {
+      const woad = { i: 1, name: "Woad", tags: ["dye", "perennialCrop"], value: 4, unit: "bag", icon: "", color: "" };
+      setGoods([woad]);
+      Goods.sync();
+      const market: Market = {
+        i: 1,
+        centerBurgId: 1,
+        color: "#ff0000",
+        goods: { 1: { stock: 10, price: 5 } },
+        rawGoodDemand: { 1: 3 },
+        clothUse: { 1: { month: 0, past: [6, 2] } }
+      };
+      setMarkets([market]);
+      // biome-ignore lint/complexity/useLiteralKeys: private access for testing
+      expect(marketsModule.ruralIntake["buyRuralGood"](market, woad, market.goods[1], 300)).toBeCloseTo(38, 6);
+      expect(market.unsoldRuralGoods?.[1]).toBeCloseTo(262, 4);
+    });
+
+    it("leaves the grove families the chestnuts and dates the market does not buy, eaten and not unsold", () => {
+      for (const name of ["Chestnuts", "Dates"]) {
+        const good = { i: 1, name, value: 2, tags: ["food", "perennialCrop"] } as Good;
+        setGoods([good]);
+        // A year of the need (1 a month) less the stock of 9 is all the market takes.
+        const market = {
+          i: 1,
+          centerBurgId: 1,
+          goods: { 1: { stock: 9, price: 2 } },
+          rawGoodDemand: { 1: 1 }
+        } as Market;
+        setMarkets([market]);
+        const flows: GoodFlowRecord[] = [];
+        setGoodFlowObserver(flow => flows.push(flow));
+        try {
+          // biome-ignore lint/complexity/useLiteralKeys: private access for testing
+          expect(marketsModule.ruralIntake["buyRuralGood"](market, good, market.goods[1], 300)).toBeCloseTo(3, 6);
+        } finally {
+          setGoodFlowObserver(null);
+        }
+        expect(market.unsoldRuralGoods?.[1]).toBeUndefined();
+        expect(flows.map(flow => [flow.direction, flow.category, flow.units, flow.offMarket])).toEqual([
+          ["source", "ruralHarvest", 297, true],
+          ["sink", "householdFood", 297, true]
+        ]);
       }
     });
 

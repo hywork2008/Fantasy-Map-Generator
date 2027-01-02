@@ -32,6 +32,7 @@ import {
   isBrewedDrink
 } from "./brewedDrinks";
 import { closeTownIncomeMonth, debitHouseholdWealth, getMeanTownMonthlyIncome } from "./burgMarketLedgers";
+import { getLastMonthUse, getMeanMonthlyUse } from "./clothUse";
 import { claimConsignedSold, releaseConsignedUnpaid } from "./craftConsignment";
 import { getMarketPriceLevel } from "./currencySufficiency";
 import { type DairyDemandPerHead, getDairyDemandPerHead, updateDairyTradition } from "./dairyDemand";
@@ -42,6 +43,7 @@ import {
   getGrapeTargets,
   getOrchardTargets,
   getWineTargets,
+  isCellPressedDrink,
   isOrchardDrink,
   isReturnedCaskDrink,
   KILOGRAMS_PER_CHEESE_LOT,
@@ -73,6 +75,7 @@ import { addRuralGoodsReceivable, addTownGoodsReceivable, claimsBy, readClaim } 
 import { observeMarketGoodMoney } from "./marketGoodMoney";
 import { getMarketRuralPopulation, getMarketWoodlandShares } from "./marketPopulation";
 import type { FoodProcessingGoodLedger, Market, ReturnableContainerLedger } from "./marketTypes";
+import { getPayableShare, recordPayableShare } from "./payableDemand";
 import { settlePayables } from "./payables";
 import {
   type ContainerCirculation,
@@ -199,27 +202,36 @@ export function isWineCountry(market: Market): boolean {
   return (ledger?.marketIntake ?? 0) + (ledger?.cellHarvest ?? 0) > 0;
 }
 
-/** Wine-country wine a month for the market's people, above the imported wine everyone drinks. */
-function getWineCountryExtraDemand(market: Market): number {
-  return (
-    (getMarketPeople(market) *
-      getWineTargets().adultShare *
-      (getWineTargets().regionalLitersPerAdultYear - getWineTargets().importedLitersPerAdultYear)) /
-    12 /
-    LITERS_PER_WINE_LOT
-  );
+/** Wine the wine country's townsfolk want in a year, casks. */
+function getWineCountryTownYear(market: Market): number {
+  const { adultShare, regionalLitersPerAdultYear } = getWineTargets();
+  return (getMarketTownPeople(market) * adultShare * regionalLitersPerAdultYear) / LITERS_PER_WINE_LOT;
 }
 
 /**
- * How far the market lives as wine country: the wine it made over the last 12 cycles against a year
- * of wine-country drinking. A few vines do not turn a whole market from ale and mead
- * (docs/plan/grape-season-and-wine-country.md §2.1).
+ * The towns' wine a month (docs/plan/wine-buyers.md §3.1). In the wine country every townsman drinks it; elsewhere it
+ * is imported and dear, and only the richer households (`wineBuyerShare`) buy it. Country people buy none: those of
+ * the vineyard cells drink their own (cellFreshFood.ts), and the lords' households buy theirs (lordHouseholds.ts).
+ */
+function getTownWineDemand(market: Market): number {
+  if (isWineCountry(market)) return getWineCountryTownYear(market) / 12;
+  const { adultShare, regionalLitersPerAdultYear } = getWineTargets();
+  // A region that does not drink wine at all (NOT_USED) has no buyers either.
+  if (!(regionalLitersPerAdultYear > 0)) return 0;
+  const { wineBuyerShare, wineBuyerLiters } = getMarketSettings();
+  return (getMarketTownPeople(market) * adultShare * wineBuyerShare * wineBuyerLiters) / 12 / LITERS_PER_WINE_LOT;
+}
+
+/**
+ * How far the market's towns live as wine country, drinking wine in place of ale and mead: the wine they paid for over
+ * the last 12 cycles against a year of wine-country drinking. Counted by the wine made, it took their ale away for
+ * wine nobody bought (docs/analytics/wine-buyers-20261228.md §2).
  */
 export function getWineCountryShare(market: Market): number {
   if (!isWineCountry(market)) return 0;
-  const made = (getGoodLedger(market, "Wine")?.madeMonths ?? []).reduce((sum, units) => sum + units, 0);
-  const extraYear = getWineCountryExtraDemand(market) * 12;
-  return extraYear > 0 ? Math.min(1, made / extraYear) : 0;
+  const bought = (getGoodLedger(market, "Wine")?.townBoughtMonths ?? []).reduce((sum, units) => sum + units, 0);
+  const year = getWineCountryTownYear(market);
+  return year > 0 ? Math.min(1, bought / year) : 0;
 }
 
 /** The towns' people of the market. */
@@ -240,8 +252,6 @@ export function recordCellFoodHouseholdConsumption(market: Market, goodName: str
 
 export function recordWineCaskFilling(market: Market, wineLots: number, replacementCasks: number): void {
   if (wineLots <= 0) return;
-  const wineLedger = getGoodLedger(market, "Wine");
-  if (wineLedger) wineLedger.madeThisCycle = (wineLedger.madeThisCycle ?? 0) + wineLots;
   const containers = market.returnableContainerLedger ?? {
     wineCasksInService: 0,
     cumulativeWineCaskReturns: 0,
@@ -361,7 +371,7 @@ function calculateAleDemand(
   let baselineDemand = 0;
   let waterSafetyDemand = 0;
   let riskWeightedPeople = 0;
-  // Wine-country towns drink wine in place of ale, as far as their market makes it (getWineTargets).
+  // Wine-country towns drink wine in place of ale, as far as they buy it (getWineCountryShare).
   const urbanLiters = getTownAleLitersPerAdultYear(
     getWineCountryShare(market),
     woodlandShare,
@@ -491,7 +501,7 @@ function getRaisinSeasonWeight(market: Market): number {
 }
 
 /** This month's store climate factor for a market (getStorageClimateLossMultiplier). */
-function getMarketStoreClimateFactor(market: Market): number {
+export function getMarketStoreClimateFactor(market: Market): number {
   const climate = getMarketClimate(market);
   const world = getWorldContext();
   const temperature = climate
@@ -590,13 +600,25 @@ export function getMarketDairyDemandPerHead(market: Market, people = getMarketPe
   );
 }
 
+/** Goods used in the month they are made, priced against last month's use as well as their stock (getPricedSupply). */
+const SOLD_AS_MADE_GOODS: ReadonlySet<string> = new Set(["Ceramics", "Linen", "Nails", "Ramie Cloth", "Tools"]);
+
 /**
  * What a month's demand for a good is weighed against when it is priced: its stock, and for a brewed drink what the
  * households took last month too. Ale and sake are brewed to the month's demand and drunk within it, so their stock
  * alone is near nothing however well the towns are served, and their markup stood at its ceiling for good
- * (docs/analytics/sake-price-20261225.md). Before the first month they count as served.
+ * (docs/analytics/sake-price-20261225.md). Before the first month they count as served. The towns' pottery sells in the
+ * month it is fired just so (docs/analytics/ceramics-buyers-20261229.md), and the linen and the ramie cloth go to the
+ * tailors in the month they are woven: by its stock alone linen grew dearer the more of it was sold
+ * (docs/analytics/linen-rebalance-20261229.md). The smiths make the month's tools and the town and farms buy them all:
+ * as dear where they were served as where they were not, they were carried off from farms still short of them
+ * (docs/analytics/tools-supply-20270102.md).
  */
 export function getPricedSupply(market: Market, goodName: string, stock: number, monthlyDemand: number): number {
+  if (SOLD_AS_MADE_GOODS.has(goodName)) {
+    const good = getGoods().find(candidate => candidate.name === goodName);
+    return stock + ((good && getLastMonthUse(market, good.i)) ?? monthlyDemand);
+  }
   if (!isBrewedDrink(goodName)) return stock;
   return stock + (getGoodLedger(market, goodName)?.lastMonthDrawn ?? monthlyDemand);
 }
@@ -610,8 +632,10 @@ export function getMonthlyHouseholdDemand(market: Market, goodName: string): num
       return (people * getOrchardTargets().freshPearKilogramsPerPersonYear) / 12 / KILOGRAMS_PER_ORCHARD_FRUIT_LOT;
     case "Cider":
     case "Perry":
+      // The orchard cells' people drink their own (cellFreshFood.ts), and other country people none: the English
+      // households of 1299 bought none (docs/plan/wine-buyers.md §8).
       return (
-        (people *
+        (getMarketTownPeople(market) *
           getOrchardTargets().adultShare *
           (goodName === "Cider"
             ? getOrchardTargets().ciderLitersPerAdultYear
@@ -635,16 +659,14 @@ export function getMonthlyHouseholdDemand(market: Market, goodName: string): num
     }
     case "Raisins":
       return getMeanMonthlyRaisinDemand(market) * getRaisinSeasonWeight(market);
-    case "Wine": {
-      const imported =
-        (people * getWineTargets().adultShare * getWineTargets().importedLitersPerAdultYear) / 12 / LITERS_PER_WINE_LOT;
-      return imported + getWineCountryExtraDemand(market) * getWineCountryShare(market);
-    }
+    case "Wine":
+      return getTownWineDemand(market);
     case "Beer":
     case "Sake":
       return getBrewedDrinkDemand(market, goodName);
     case "Honey":
-      return (people * getHouseholdHoneyKilograms()) / 12 / GOOD_MEASURES.Honey.kg;
+      // Country people eat their own hives' (keepHomeHoney).
+      return (getMarketTownPeople(market) * getHouseholdHoneyKilograms()) / 12 / GOOD_MEASURES.Honey.kg;
     case "Mead":
       return getTownMeadDemand(market);
     case "Soap":
@@ -771,7 +793,9 @@ function releaseSurplusContainers(market: Market): void {
 
 /**
  * Processing must not create an unbounded stockpile merely because a recipe is profitable.
- * Raisins and Wine are held to three months of demand. Beer is a short-turnover daily beverage
+ * Raisins are held to a year of demand, and wine, cider and perry, pressed once a year, to a year of what the market sells: what was
+ * used and shipped from it, or what its towns can pay for where that is more (a market short of them sells little).
+ * Beer is a short-turnover daily beverage
  * held to one month. Cheese is a cheap, durable protein: a
  * one-year reserve may absorb a bounded share of local Milk that would otherwise spoil.
  */
@@ -804,13 +828,11 @@ export function getFoodProcessingProductionHeadroom(
           : goodName === "Raisins"
             ? getGrapeTargets().raisinsReserveMonths
             : 3;
-  // The wine country presses for all the drinking its vines could serve, or its share could never grow.
   const monthlyDemand =
     goodName === "Raisins"
       ? getMeanMonthlyRaisinDemand(market)
-      : goodName === "Wine" && isWineCountry(market)
-        ? getMonthlyHouseholdDemand(market, goodName) +
-          getWineCountryExtraDemand(market) * (1 - getWineCountryShare(market))
+      : isCellPressedDrink(goodName)
+        ? Math.max(getMeanMonthlyUse(market, good.i), getMonthlyHouseholdMarketDemand(market, goodName))
         : getMonthlyHouseholdDemand(market, goodName);
   const householdHeadroom = Math.max(0, monthlyDemand * reserveMonths - heldStock);
   if (goodName !== "Cheese") return householdHeadroom;
@@ -843,7 +865,9 @@ export type HouseholdGoodsPurses = {
  */
 export function getHouseholdGoodsPurses(
   market: Market,
-  known?: { towns: readonly Burg[]; ruralPeople: number }
+  known?: { towns: readonly Burg[]; ruralPeople: number },
+  /** For an iron good: with what the farm families hold back for those (farmIronwareBudget.ts). */
+  ironware = false
 ): HouseholdGoodsPurses {
   const world = getWorldContext();
   const towns = (
@@ -855,7 +879,7 @@ export function getHouseholdGoodsPurses(
   }));
   return {
     towns,
-    rural: openRuralTownBudget(market),
+    rural: openRuralTownBudget(market, ironware),
     ruralPeople: known ? known.ruralPeople : getMarketRuralPopulation(world, market.i)
   };
 }
@@ -866,7 +890,7 @@ export function getHouseholdGoodsPurses(
  * (farmToolsOrder.ts, docs/plan/iron-distribution.md §5 J-1.7).
  */
 export function getRuralGoodsBudgetLeft(market: Market): number {
-  return peekRuralTownGoodsBudget(market);
+  return peekRuralTownGoodsBudget(market, true);
 }
 
 /**
@@ -1013,7 +1037,9 @@ function takeHouseholdGoods(
   price: number,
   townsOnly: boolean,
   ruralShare: number,
-  payment: HouseholdTakePayment
+  payment: HouseholdTakePayment,
+  /** The towns leave what they can pay for neither in cash nor on account, instead of taking it for nothing. */
+  paidOnly = false
 ): number {
   if (!(units > 0)) return 0;
   if (!payment) {
@@ -1056,8 +1082,9 @@ function takeHouseholdGoods(
     }
   }
   if (townUnits > 0) {
-    taken += townUnits;
     const free = payment.townCredit ? takeTownPart(market, goodId, townUnits, price, payment) : townUnits;
+    if (paidOnly) return taken + townUnits - free;
+    taken += townUnits;
     if (free > 0) settleFreeConsignedTaken(market, goodId, free, price, true);
   }
   return taken;
@@ -1121,6 +1148,35 @@ function takeTownPart(
   return free;
 }
 
+/**
+ * What the producing cells' households ate of a good this cycle, outside the market's stock. The market's fresh
+ * grapes are the towns' alone; the vineyard cells' own eating is outside their demand.
+ */
+function getLocalHouseholdUse(market: Market, goodName: string): number {
+  if (goodName === "Grapes") return 0;
+  const ledgers = market.foodProcessingLedger as Record<string, FoodProcessingGoodLedger | undefined> | undefined;
+  return ledgers?.[goodName]?.localHouseholdConsumptionThisCycle ?? 0;
+}
+
+/**
+ * The month's household demand left for the market's stock, for its price: the need of all the market's people
+ * less what the producing cells already ate, as drawHouseholdDemand buys it. The cells' harvest is settled before
+ * the prices. Priced from the whole need, half the cheese it asked for never came to the market
+ * (docs/analytics/demand-vs-use-europe-20261226.md §3.1 A4).
+ */
+export function getMonthlyHouseholdMarketDemand(market: Market, goodName: string): number {
+  const wanted = Math.max(0, getMonthlyHouseholdDemand(market, goodName) - getLocalHouseholdUse(market, goodName));
+  if (!(wanted > 0) || !PRICED_BY_PAYABLE_DEMAND.has(goodName)) return wanted;
+  const good = getGoods().find(candidate => candidate.name === goodName);
+  return good ? wanted * getPayableShare(market, good.i) : wanted;
+}
+
+/** Foods bought last from the month's budget, or only as far as they are paid for, priced from what is paid for. */
+const PRICED_BY_PAYABLE_DEMAND: ReadonlySet<string> = new Set(["Cider", "Perry", "Raisins", "Honey", "Wine"]);
+
+/** Goods the towns can live without, taken only as far as they pay for them (docs/plan/wine-buyers.md §3.2, §8). */
+const PAID_ONLY_GOODS: ReadonlySet<string> = new Set(["Wine", "Cider", "Perry", "Honey"]);
+
 /** Draws the market's household demand for a good from its stock; returns the demand left unmet. */
 function drawHouseholdDemand(market: Market, goodName: string, demand: number, payment: HouseholdTakePayment): number {
   const good = getGoods().find(candidate => candidate.name === goodName);
@@ -1129,13 +1185,17 @@ function drawHouseholdDemand(market: Market, goodName: string, demand: number, p
   const marketGood = market.goods[good.i];
   // Source-cell household use has already been recorded before the production cycle reaches this
   // market-level settlement. Only the remaining demand may draw from Market stock.
-  // The market's fresh grapes are the towns' alone; the vineyard cells' own eating is outside it.
-  const localUse = goodName === "Grapes" ? 0 : (ledger.localHouseholdConsumptionThisCycle ?? 0);
+  const localUse = getLocalHouseholdUse(market, goodName);
   const remainingDemand = Math.max(0, demand - localUse);
   const available = Math.max(0, marketGood?.stock ?? 0);
   let consumed = Math.min(available, remainingDemand);
-  // Ale, mead and town soap are the towns' alone, and so are the fresh grapes sent to the market.
-  const townsOnly = isBrewedDrink(goodName) || goodName === "Mead" || goodName === "Grapes" || isTownSoapGood(goodName);
+  // Ale, mead, the goods taken only for pay and town soap are the towns' alone, and so are the fresh grapes sent to the market.
+  const townsOnly =
+    isBrewedDrink(goodName) ||
+    goodName === "Mead" ||
+    goodName === "Grapes" ||
+    PAID_ONLY_GOODS.has(goodName) ||
+    isTownSoapGood(goodName);
   // The countryside's part of the take: its share of the people's demand, less what the producing cells already ate.
   let ruralShare = 0;
   if (!townsOnly && consumed > 0) {
@@ -1144,7 +1204,19 @@ function drawHouseholdDemand(market: Market, goodName: string, demand: number, p
     const ruralDemand = Math.max(0, demand - townDemand - localUse);
     ruralShare = townDemand + ruralDemand > 0 ? ruralDemand / (townDemand + ruralDemand) : 0;
   }
-  consumed = takeHouseholdGoods(market, good.i, consumed, marketGood?.price ?? 0, townsOnly, ruralShare, payment);
+  const offered = consumed;
+  consumed = takeHouseholdGoods(
+    market,
+    good.i,
+    consumed,
+    marketGood?.price ?? 0,
+    townsOnly,
+    ruralShare,
+    payment,
+    PAID_ONLY_GOODS.has(goodName)
+  );
+  if (goodName === "Wine") ledger.townBoughtMonths = [...(ledger.townBoughtMonths ?? []), rn(consumed, 4)].slice(-12);
+  if (PRICED_BY_PAYABLE_DEMAND.has(goodName)) recordPayableShare(market, good.i, offered, consumed);
   if (marketGood) setStock(marketGood, good.i, Math.max(0, marketGood.stock - consumed), "food.householdDraw");
   if (consumed > 0) {
     recordGoodFlow({
@@ -1353,11 +1425,6 @@ export function settleFoodProcessingHouseholds(): void {
     for (const ledger of Object.values(market.foodProcessingLedger ?? {})) {
       ledger.localHouseholdConsumptionThisCycle = 0;
       ledger.cellHarvestThisCycle = 0;
-    }
-    const wineLedger = getGoodLedger(market, "Wine");
-    if (wineLedger && (wineLedger.madeThisCycle !== undefined || wineLedger.madeMonths)) {
-      wineLedger.madeMonths = [...(wineLedger.madeMonths ?? []), wineLedger.madeThisCycle ?? 0].slice(-12);
-      wineLedger.madeThisCycle = 0;
     }
   }
 }

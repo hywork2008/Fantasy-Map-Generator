@@ -7,7 +7,6 @@ import { MONTHLY_SETTLEMENT_STEPS, parseSettlementRequest } from "./monthlySettl
 // Changing it changes the numbers: update this list only together with a baseline comparison.
 const MONTHLY_ORDER = [
   "foodCalendar/settleMonthlyFoodConsumption",
-  "foodCalendar/recordStapleBillPaid",
   "foodCalendar/FoodProduction.generateMonthlyLedger",
   "foodCalendar/Markets.settleGrainArbitrage",
   "foodCalendar/ConstructionOperations.constrainEffectiveCapacity",
@@ -71,6 +70,7 @@ const PRODUCTION_ORDER = [
   "startCycle/pricesAndLabor/beginPortProductionCycle",
   "startCycle/pricesAndLabor/TransportAssetOrders.beginProductionCycle",
   "startCycle/pricesAndLabor/refreshAleHouseholdDemand",
+  "startCycle/settleVillageKilns",
   "startCycle/filterNonStapleGoods",
   "startCycle/buildProductionIndex",
   "startCycle/reconcileStrategicLaborMarkets",
@@ -88,6 +88,9 @@ const PRODUCTION_ORDER = [
   "startCycle/settleMilling",
   "startCycle/settleLordsDues",
   "startCycle/spendLordPurses",
+  "startCycle/settleCollectionHeirs",
+  "startCycle/settleCourtPainters",
+  "startCycle/settleCharacterCollectionSales",
   "burgLoop",
   "finishCycle/settleSlaughter",
   "finishCycle/merchantPrep/MerchantTradeCapital.ensureAllMarkets",
@@ -98,6 +101,7 @@ const PRODUCTION_ORDER = [
   "finishCycle/settleByproductExport",
   "finishCycle/settleSaltpeterImport",
   "finishCycle/settleLivestockFeed",
+  "finishCycle/holdFarmIronwareBudgets",
   "finishCycle/fillBurgsDemand",
   "finishCycle/settleMarketMaintenance",
   "finishCycle/settleArmsTheft",

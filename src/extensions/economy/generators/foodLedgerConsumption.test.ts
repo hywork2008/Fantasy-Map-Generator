@@ -28,6 +28,10 @@ vi.mock("./townMills", async importActual => ({
   ...(await importActual<typeof import("./townMills")>()),
   getMillTownIds: () => millTowns
 }));
+vi.mock("@/extensions/economy/context/population", () => ({
+  getFamineRefugees: vi.fn(() => []),
+  setFamineRefugees: vi.fn()
+}));
 vi.mock("./innStays", () => ({
   getTemporaryLodgerPopulationPointsByBurg: vi.fn(() => new Map())
 }));
@@ -190,6 +194,52 @@ describe("settleMonthlyFoodConsumption", () => {
     expect(row.ruralNeed).toBeCloseTo(ruralMonthlyNeed(200), 2);
     expect(row.ruralSupplied).toBe(row.ruralNeed);
     expect(row.ruralFromHousehold).toBe(row.ruralNeed);
+  });
+
+  it("sells the countryside only the grain its purse pays for", () => {
+    mockWorldContext.pack.cells = { i: [0], h: [25], pop: [200] };
+    vi.mocked(getMarketCellColumn).mockReturnValue(new Uint16Array([1]));
+    vi.mocked(getRuralHouseholdFoodStock).mockReturnValue(new Float32Array([0]));
+    vi.mocked(getGoods).mockReturnValue([{ i: 1, name: "Grain", tags: ["food", "stapleFood"], value: 1 } as any]);
+    const market = {
+      i: 1,
+      centerBurgId: 1,
+      color: "#fff",
+      goods: { 1: { stock: 0, price: 1 } },
+      foodLedger: makeLedger({ foodStockAge0: 100, ruralHouseholdWealth: 4 })
+    } as unknown as Market;
+    setMarket(market);
+
+    settleMonthlyFoodConsumption();
+
+    const row = market.foodLedger!.monthlyConsumption!;
+    expect(row.ruralFromMarket).toBeCloseTo(4, 2);
+    expect(row.ruralPaid).toBeCloseTo(4, 2);
+    expect(row.ruralBudgetGap).toBeCloseTo(ruralMonthlyNeed(200) - 4, 1);
+    expect(market.foodLedger!.foodStockAge0).toBeCloseTo(96, 2);
+  });
+
+  it("leaves in the larder the bread the land-poor cannot earn at a dear price", () => {
+    mockWorldContext.pack.cells = { i: [0], h: [25], pop: [200] };
+    vi.mocked(getMarketCellColumn).mockReturnValue(new Uint16Array([1]));
+    vi.mocked(getGoods).mockReturnValue([{ i: 1, name: "Grain", tags: ["food", "stapleFood"], value: 1 } as any]);
+    const eatenAt = (price: number) => {
+      const larder = new Float32Array([100]);
+      vi.mocked(getRuralHouseholdFoodStock).mockReturnValue(larder);
+      setMarket({
+        i: 1,
+        centerBurgId: 1,
+        color: "#fff",
+        goods: { 1: { stock: 0, price } },
+        foodLedger: makeLedger({ ruralHouseholdWealth: 100 })
+      } as unknown as Market);
+      settleMonthlyFoodConsumption();
+      return 100 - larder[0];
+    };
+    const need = ruralMonthlyNeed(200);
+    expect(eatenAt(1.2)).toBeCloseTo(need, 1);
+    // Half the families buy 0.6 of their bread and bear 1.3 times the usual price: at 2.6 they get half of it.
+    expect(eatenAt(2.6)).toBeCloseTo(need * (1 - 0.5 * 0.6 * 0.5), 1);
   });
 
   it("does not top up a burg's reserve that is already at or above its target", () => {
@@ -546,6 +596,38 @@ describe("settleMonthlyFoodConsumption", () => {
     expect(on.c.urbanPaid).toBeCloseTo(on.c.urbanSupplied * price, 0);
   });
 
+  it("lets those who live by the day go short of a dear staple in a town with money and grain to spare", () => {
+    vi.mocked(getGoods).mockReturnValue([{ i: 1, name: "Grain", tags: ["food", "stapleFood"], value: 1 } as any]);
+    const run = (townPoorShare: number, harvest: number) => {
+      setMarketSettings({ townPoorShare, townPoorBoughtShare: 0.6 });
+      const burg = { i: 1, market: 1, removed: false, population: 100, foodReserve: 0 } as any;
+      mockWorldContext.pack.burgs = [burg];
+      setBurgMarketLedgers([{ burgId: 1, householdWealth: 1_000_000 }] as BurgMarketLedger[]);
+      const foodLedger = makeLedger({
+        foodStockAge0: 1_000_000,
+        offeredIntakeByMonth: new Array(12).fill(1000),
+        harvestByMonth: new Array(12).fill(harvest),
+        normalHarvestByMonth: new Array(12).fill(100)
+      });
+      setMarket({ i: 1, centerBurgId: 1, color: "#fff", goods: {}, foodLedger } as Market);
+      settleMonthlyFoodConsumption(4);
+      const { urbanNeed, urbanSupplied, urbanBudgetGap } = foodLedger.monthlyConsumption!;
+      return { burg, short: 1 - urbanSupplied / urbanNeed, gap: urbanBudgetGap / urbanNeed };
+    };
+    const plenty = run(0.5, 100);
+    const dear = run(0.5, 60);
+    const alike = run(0, 60);
+    setMarketSettings({ ...DEFAULT_MARKET_SETTINGS });
+
+    expect(plenty.short).toBeCloseTo(0, 3);
+    expect(dear.short).toBeGreaterThan(0.1);
+    expect(dear.gap).toBeCloseTo(dear.short, 3);
+    expect(dear.burg.bodyReserve).toBe(1);
+    expect(dear.burg.poorBodyReserve).toBeLessThan(0.9);
+    expect(alike.short).toBeCloseTo(0, 3);
+    expect(alike.burg.poorBodyReserve).toBeUndefined();
+  });
+
   it("buys the grain penniless townspeople cannot pay for with the parish's alms, as far as they go", () => {
     const stapleGood = { i: 1, name: "Grain", tags: ["food", "stapleFood"], value: 1 } as any;
     vi.mocked(getGoods).mockReturnValue([stapleGood]);
@@ -692,6 +774,25 @@ describe("settleMonthlyFoodConsumption", () => {
     settleMonthlyFoodConsumption(6);
     expect(market.foodLedger!.urbanSevereDeficitQuarters).toBe(2);
     expect(burg.foodSecurity).toBeLessThan(URBAN_FOOD_FAMINE_DEATH_BAND);
+  });
+
+  it("judges a town's food by the whole quarter, not by its last month", () => {
+    const burg = { i: 1, market: 1, removed: false, population: 10, foodReserve: 0 } as any;
+    mockWorldContext.pack.burgs = [burg];
+    const foodLedger = makeLedger({ foodStockAge0: 0 });
+    setMarket({ i: 1, centerBurgId: 1, color: "#fff", goods: {}, foodLedger } as Market);
+
+    settleMonthlyFoodConsumption(1);
+    settleMonthlyFoodConsumption(2);
+    expect(burg.bodyReserve).toBe(0);
+    foodLedger.foodStockAge0 = 1_000_000;
+    settleMonthlyFoodConsumption(3);
+
+    // Two empty months of three: a severe quarter, the first of a streak.
+    expect(burg.foodSecurity).toBeCloseTo(1 - (2 / 3) * (1 - URBAN_FOOD_FAMINE_DEATH_BAND), 2);
+    expect(foodLedger.urbanSevereDeficitQuartersByBurg).toEqual({ 1: 1 });
+    expect(foodLedger.townFoodThisQuarter).toEqual({});
+    expect(burg.bodyReserve).toBeCloseTo(0.15, 6);
   });
 
   it("sets each town's food security from its own purchases, not the market's", () => {

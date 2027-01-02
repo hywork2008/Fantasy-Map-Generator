@@ -5,6 +5,7 @@ import { getTechnologyStage } from "@/generators/technologyProgress";
 import { isTechnologyStageAtLeast } from "@/generators/technologyTypes";
 import { getContainerReuseCost } from "@/simulation/containerReuseSettings";
 import { laborPointsForLots } from "../craftDemandCalibration";
+import { orderByDyeTurn } from "../dyeColours";
 import { hasViableFoodProcessingMargin } from "../foodProcessingEconomics";
 import { ensureContainerCirculation } from "../foodProcessingLedger";
 import { hasForestTarKilns } from "../forestTarKilns";
@@ -22,16 +23,15 @@ import {
   getAffordableTextileDemand,
   getBlanketProductionHeadroom,
   getGarmentProductionHeadroom,
-  getHouseholdGarmentInventory,
   getMarketBlanketDemandProfile,
   getMarketTextileDemandProfile,
   withTextileOrdersCache
 } from "../textileDemand";
 import { HOUSEHOLD_GARMENT_NAMES, hasPhysicalTextileRecipe } from "../textileRecipeContracts";
 import { getViticultureAllocationMultiplier } from "../viticultureAllocation";
-import { hasPhysicalWoodRecipe } from "../woodRecipeContracts";
 import { getDemandEffect, getDemandFocus } from "./demandCoverage";
 import { getDrinkContainerUse } from "./drinkContainers";
+import { isMadeInExactUnits } from "./exactUnits";
 import { isGoodManufacturableInState } from "./manufacture";
 import { type RankedGoal, rankingObserver, rankingPhase, rankingPhaseStartStep } from "./productionObservers";
 import type { ProductionStages } from "./productionStages";
@@ -44,6 +44,7 @@ import type {
   ProductionIndex,
   Recipe
 } from "./productionTypes";
+import { getStockLimitedLots } from "./stockLimitedLots";
 
 export function buildImmediateManufactureCandidate(
   state: BurgProductionState,
@@ -123,9 +124,7 @@ export function buildImmediateManufactureCandidate(
   const outQuote = Markets.quoteMarket(state.market, recipe.good.i);
   const sellValue =
     (outQuote.sellPrice || recipe.good.value) *
-    (hasPhysicalWoodRecipe(recipe.good.name) || hasPhysicalTextileRecipe(recipe.good.name)
-      ? 1
-      : modifier * (smithingProgram?.outputMultiplier ?? 1));
+    (isMadeInExactUnits(recipe.good.name) ? 1 : modifier * (smithingProgram?.outputMultiplier ?? 1));
   const ingredientCost = marketCostTotal / actualUnits;
   const salesTaxRate = getCraftSaleToll(state.burg);
   const postTaxSellValue = sellValue * (1 - salesTaxRate);
@@ -201,9 +200,7 @@ export function planGoodAction(
   const sellQuote = Markets.quoteMarket(state.market, good.i);
   const sellValuePerUnit =
     (sellQuote.sellPrice || good.value) *
-    (hasPhysicalWoodRecipe(good.name) || hasPhysicalTextileRecipe(good.name)
-      ? 1
-      : modifier * (smithingProgram?.outputMultiplier ?? 1));
+    (isMadeInExactUnits(good.name) ? 1 : modifier * (smithingProgram?.outputMultiplier ?? 1));
   const totalProjectedGain = sellValuePerUnit * targetUnits * demandEffect.multiplier;
 
   const recipeList = index.recipesByOutput[good.i];
@@ -215,7 +212,12 @@ export function planGoodAction(
 
   let bestPlan: GoalActionPlan | null = null;
 
-  for (const recipe of recipeList) {
+  const { ordered, preferred } = orderByDyeTurn(state.market, recipeList, recipe =>
+    recipe.ingredients.flatMap(ingredient => Goods.get(ingredient.goodId) ?? [])
+  );
+  for (const [recipeIndex, recipe] of ordered.entries()) {
+    // The other dye only where no cloth of the colour whose turn it is can be made.
+    if (recipeIndex >= preferred && bestPlan) break;
     if (
       recipe.requiredTechnology &&
       !isTechnologyStageAtLeast(getTechnologyStage(recipe.requiredTechnology, state.burg.state || 0), "adopted")
@@ -412,10 +414,12 @@ export function planProductionDecision(
       if (HOUSEHOLD_GARMENT_NAMES.has(good.name))
         units = Math.min(
           units,
-          getGarmentProductionHeadroom(state.market, getHouseholdGarmentInventory(state.inventory)) +
-            merchantOrderLots(good)
+          getGarmentProductionHeadroom(state.market, state.inventory, good) + merchantOrderLots(good)
         );
     }
+    const room = getStockLimitedLots(state, good);
+    if (room <= 0) constraints?.add("excessStock");
+    units = Math.min(units, room);
     if (good.name === "Wool Blankets")
       units = Math.min(
         units,
@@ -428,7 +432,7 @@ export function planProductionDecision(
         : getMarketTextileDemandProfile(state.market.i);
       const headroom = blankets
         ? getBlanketProductionHeadroom(state.market, state.inventory[good.i] || 0)
-        : getGarmentProductionHeadroom(state.market, getHouseholdGarmentInventory(state.inventory));
+        : getGarmentProductionHeadroom(state.market, state.inventory, good);
       if (headroom <= 0)
         constraints?.add(
           demand.monthlyDemand <= 0

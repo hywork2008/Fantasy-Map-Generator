@@ -15,6 +15,44 @@ export function registerReferenceRosterSync(provider: (roster: WorldRoster) => v
   referenceSyncProviders.add(provider);
   return () => referenceSyncProviders.delete(provider);
 }
+/**
+ * The painters' places the economy keeps at the courts (courtPainters.ts): the roster fills them, and once a patron
+ * who loves pictures is gone, fills none anew.
+ */
+function seatCourtPainters(roster: WorldRoster): void {
+  const record = getApi().simulationContext.extensions.economy?.courtPainters as { states?: unknown } | undefined;
+  const seated = new Set(Array.isArray(record?.states) ? (record.states as number[]) : []);
+  for (const state of getWorldContext().pack.states) {
+    if (!state.i || state.removed) continue;
+    const id = `state:${state.i}:court:painter`;
+    const wanted = seated.has(state.i);
+    if (!wanted && !roster.roles.some(role => role.id === id)) continue;
+    const role = putRole(roster, {
+      id,
+      organizationId: `state:${state.i}:court`,
+      name: "Court Painter",
+      count: 1,
+      reason: "Painter in the ruler's pay",
+      purposes: ["member"],
+      occupation: "painting",
+      roleClass: "ordinary",
+      primarySkill: "artistry",
+      entityType: "state",
+      entityId: state.i,
+      landed: false,
+      hereditary: false,
+      characterRole: {
+        source: "economy",
+        kind: "courtPainter",
+        entityType: "state",
+        entityId: state.i,
+        label: "Court Painter"
+      }
+    });
+    role.simulate = wanted;
+    role.generateSuccessors = wanted;
+  }
+}
 export function buildWorldRoster(): WorldRoster {
   const roster = ensureRoster();
   const world = getWorldContext(),
@@ -208,6 +246,7 @@ export function buildWorldRoster(): WorldRoster {
         }
       }
     }
+  seatCourtPainters(roster);
   const reference = readReference(getApi().simulationContext);
   if (!reference) for (const provider of providers) provider(roster);
   if (reference) {

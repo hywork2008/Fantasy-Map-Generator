@@ -36,6 +36,8 @@ let _cultivatedAreaFallback: Float32Array<ArrayBufferLike> = new Float32Array();
 let _floweringForageAreaFallback: Float32Array<ArrayBufferLike> = new Float32Array();
 
 let _ruralHouseholdFoodStockFallback: Float32Array<ArrayBufferLike> = new Float32Array();
+let _ruralBodyReserveFallback: Float32Array<ArrayBufferLike> = new Float32Array();
+let _ruralPoorBodyReserveFallback: Float32Array<ArrayBufferLike> = new Float32Array();
 
 let _farmLaborRequiredFallback: Float32Array<ArrayBufferLike> = new Float32Array();
 
@@ -78,6 +80,8 @@ let _viticultureWorkersFallback: Float32Array<ArrayBufferLike> = new Float32Arra
 
 let _viticultureRequiredWorkersFallback: Float32Array<ArrayBufferLike> = new Float32Array();
 
+let _ruralOffFieldWorkDaysFallback: Float32Array<ArrayBufferLike> = new Float32Array();
+let _milkingMonthlyWorkDaysFallback: Float32Array<ArrayBufferLike> = new Float32Array();
 let _householdTextileWorkersFallback: Float32Array<ArrayBufferLike> = new Float32Array();
 let _villageMillerWorkersFallback: Float32Array<ArrayBufferLike> = new Float32Array();
 
@@ -165,6 +169,28 @@ export function getRuralHouseholdFoodStock(): Float32Array<ArrayBufferLike> {
 export function setRuralHouseholdFoodStock(value: Float32Array<ArrayBufferLike>): void {
   setSliceFloat32Column("ruralHouseholdFoodStock", value, next => {
     _ruralHouseholdFoodStockFallback = next;
+  });
+}
+
+/** Body reserve of each cell's families with enough land (ruralHunger.ts); empty before the first month: all strong. */
+export function getRuralBodyReserve(): Float32Array<ArrayBufferLike> {
+  return getSliceFloat32Column("ruralBodyReserve", _ruralBodyReserveFallback);
+}
+
+export function setRuralBodyReserve(value: Float32Array<ArrayBufferLike>): void {
+  setSliceFloat32Column("ruralBodyReserve", value, next => {
+    _ruralBodyReserveFallback = next;
+  });
+}
+
+/** The same for its families with too little land. */
+export function getRuralPoorBodyReserve(): Float32Array<ArrayBufferLike> {
+  return getSliceFloat32Column("ruralPoorBodyReserve", _ruralPoorBodyReserveFallback);
+}
+
+export function setRuralPoorBodyReserve(value: Float32Array<ArrayBufferLike>): void {
+  setSliceFloat32Column("ruralPoorBodyReserve", value, next => {
+    _ruralPoorBodyReserveFallback = next;
   });
 }
 
@@ -420,6 +446,28 @@ export function setHouseholdTextileWorkers(value: Float32Array<ArrayBufferLike>)
   });
 }
 
+/** Milking days done, `cellId * 12 + month`, part of getHusbandryMonthlyWorkDays; empty in worlds saved before it. */
+export function getMilkingMonthlyWorkDays(): Float32Array<ArrayBufferLike> {
+  return getSliceFloat32Column("milkingMonthlyWorkDays", _milkingMonthlyWorkDaysFallback);
+}
+
+export function setMilkingMonthlyWorkDays(value: Float32Array<ArrayBufferLike>): void {
+  setSliceFloat32Column("milkingMonthlyWorkDays", value, next => {
+    _milkingMonthlyWorkDaysFallback = next;
+  });
+}
+
+/** Rural adults' days a year outside the field calendar, by cell; empty in worlds saved before it was kept. */
+export function getRuralOffFieldWorkDays(): Float32Array<ArrayBufferLike> {
+  return getSliceFloat32Column("ruralOffFieldWorkDays", _ruralOffFieldWorkDaysFallback);
+}
+
+export function setRuralOffFieldWorkDays(value: Float32Array<ArrayBufferLike>): void {
+  setSliceFloat32Column("ruralOffFieldWorkDays", value, next => {
+    _ruralOffFieldWorkDaysFallback = next;
+  });
+}
+
 /** Village millers at work by farm cell, real headcount (docs/plan/grain-milling-methods.md §19). */
 export function getVillageMillerWorkers(): Float32Array<ArrayBufferLike> {
   return getSliceFloat32Column("villageMillerWorkers", _villageMillerWorkersFallback);
@@ -556,6 +604,8 @@ registerContextFallbackReset(() => {
   _cultivatedAreaFallback = new Float32Array();
   _floweringForageAreaFallback = new Float32Array();
   _ruralHouseholdFoodStockFallback = new Float32Array();
+  _ruralBodyReserveFallback = new Float32Array();
+  _ruralPoorBodyReserveFallback = new Float32Array();
   _farmLaborRequiredFallback = new Float32Array();
   _migratableAdultsFallback = new Float32Array();
   _ruralReleasePressureFallback = new Float32Array();
@@ -582,6 +632,8 @@ registerContextFallbackReset(() => {
   _townHarvestHelperDaysFallback = new Float32Array();
   _hayCatchUpDaysFallback = new Float32Array();
   _restDayHayDaysFallback = new Float32Array();
+  _ruralOffFieldWorkDaysFallback = new Float32Array();
+  _milkingMonthlyWorkDaysFallback = new Float32Array();
   _householdTextileWorkersFallback = new Float32Array();
   _villageMillerWorkersFallback = new Float32Array();
   _husbandryRequiredWorkersFallback = new Float32Array();

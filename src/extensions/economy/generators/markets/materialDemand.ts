@@ -10,6 +10,7 @@ import {
 import { laborPeople } from "../craftScale";
 import { getMarketPriceLevel } from "../currencySufficiency";
 import { getFarmToolsDemandByMarket } from "../farmToolsOrder";
+import { hasForestGlasshouses } from "../forestGlasshouses";
 import { type Good, isMineOrFurnaceGood } from "../goods-generator";
 import { getIronwareTradeDemandByMarket } from "../ironwareTradeDemand";
 import { HARVEST_BYPRODUCTS, isStockPricedByproduct, SLAUGHTER_BYPRODUCTS } from "../marketPricing";
@@ -17,6 +18,7 @@ import { MerchantYardMaterials } from "../merchantYardMaterials";
 import { getMercurialTherapyTradeDemand } from "../mercurialTherapySupply";
 import { SmelterOreDemand } from "../smelterOreDemand";
 import { getMonthlyTownSoapDemand, isTownSoapEnabled, isTownSoapGood, type TownSoapGood } from "../townSoap";
+import { getTownPotterShare } from "../villageKilns";
 import type { MarketLookup } from "./marketNetwork";
 
 /**
@@ -53,6 +55,12 @@ export function collectOutstandingStateMetallurgDemand(goods: readonly Good[]): 
 }
 
 /**
+ * Dug goods whose calibrated lots addTownMasonryDemand counts: the Clay of the brick and the pottery is tagged a
+ * mineral, so it was asked for twice (docs/analytics/demand-vs-use-europe-20261226.md §3.1 A1).
+ */
+const COUNTED_BY_MASONRY: ReadonlySet<string> = new Set(["Clay"]);
+
+/**
  * The town smiths forge Tools and the other household metal goods to a per-head lot target
  * (craftDemandCalibration.ts), not to market demand, so their Ingots never showed up as demand
  * anywhere a furnace's surplus could be sent. Adds each market's monthly Ore and Ingot need for
@@ -71,18 +79,27 @@ export function addCalibratedMetalInputDemand(
     const [recipe] = recipesForIndustrialDemand(good, true, recipeCost);
     const inputs = Object.entries(recipe ?? {}).flatMap(([id, amount]) => {
       const ingredient = goodsById.get(+id);
-      return ingredient && isMineOrFurnaceGood(ingredient) ? [{ goodId: ingredient.i, amount }] : [];
+      return ingredient && isMineOrFurnaceGood(ingredient) && !COUNTED_BY_MASONRY.has(ingredient.name)
+        ? [{ goodId: ingredient.i, amount, ingot: ingredient.tags.includes("ingot") }]
+        : [];
     });
     return inputs.length ? [{ good, inputs }] : [];
   });
   if (!metalRecipes.length) return;
+  type MetalRecipe = (typeof metalRecipes)[number];
+  const marketsById = new Map(getMarkets().map(market => [market.i, market]));
+  const lotsByMarket = new Map<number, Map<MetalRecipe, number>>();
 
   const populationRate = Math.max(0, getWorldContext().populationRate ?? 0) || 1;
   for (const burg of getWorldContext().pack.burgs) {
     const population = burg?.population ?? 0;
     if (!burg?.i || burg.removed || !burg.market || !(population > 0)) continue;
     const laborPeopleBurg = laborPeople(population, populationRate);
-    for (const { good, inputs } of metalRecipes) {
+    const market = marketsById.get(burg.market);
+    for (const recipe of metalRecipes) {
+      const { good } = recipe;
+      // The market's forest glasshouses make an inland town's Glass, from sand they dig (burgProductionState.ts).
+      if (good.name === "Glass" && !burg.port && hasForestGlasshouses(market)) continue;
       // The market's own buyers: its horses' shoes and harness, its countryside's cauldrons and militia arms
       // (docs/plan/arms-stockpile.md §4.4).
       const lots = getCalibratedMonthlyLots({
@@ -93,11 +110,25 @@ export function addCalibratedMetalInputDemand(
         market: { i: burg.market }
       });
       if (!(lots > 0)) continue;
-      const demandByGood = demandByMarket.get(burg.market) ?? new Map<number, number>();
-      for (const { goodId, amount } of inputs)
-        demandByGood.set(goodId, (demandByGood.get(goodId) || 0) + lots * amount);
-      demandByMarket.set(burg.market, demandByGood);
+      const lotsOfGood = lotsByMarket.get(burg.market) ?? new Map<MetalRecipe, number>();
+      lotsOfGood.set(recipe, (lotsOfGood.get(recipe) ?? 0) + lots);
+      lotsByMarket.set(burg.market, lotsOfGood);
     }
+  }
+  for (const [marketId, lotsOfGood] of lotsByMarket) {
+    const demandByGood = demandByMarket.get(marketId) ?? new Map<number, number>();
+    for (const [{ good, inputs }, lots] of lotsOfGood) {
+      // The workshops stop at months of a good in stock, and so does what they ask of its materials: sand was asked
+      // for glass that stood unsold (docs/analytics/demand-vs-use-europe-20261226.md §3.1 A3). The ingots keep the
+      // whole floor: braked, the furnaces cut their first year's make by a third, and by the third the iron was dearer
+      // on two maps of four (docs/analytics/demand-fixes-20261226.md).
+      const made = lots * calibratedReserveFactor(marketsById.get(marketId)?.goods[good.i]?.stock ?? 0, lots);
+      for (const { goodId, amount, ingot } of inputs) {
+        const units = (ingot ? lots : made) * amount;
+        if (units > 0) demandByGood.set(goodId, (demandByGood.get(goodId) || 0) + units);
+      }
+    }
+    demandByMarket.set(marketId, demandByGood);
   }
 }
 
@@ -159,8 +190,10 @@ export function addTownMasonryDemand(
   const clayPerPotteryLot = (clay && goods.find(good => good.i === pottery?.goodId)?.recipes?.[0]?.[clay.i]) || 0;
   if (clay && pottery && clayPerPotteryLot > 0) {
     for (const [marketId, lots] of pottery.lots) {
-      // The potters stop at months of ware in stock, and so does their Clay.
-      const made = lots * calibratedReserveFactor(network.get(marketId)?.goods[pottery.goodId]?.stock ?? 0, lots);
+      // The potters stop at months of ware in stock, and so does their Clay. The village kilns dig their own.
+      const market = network.get(marketId);
+      const made =
+        lots * getTownPotterShare(market) * calibratedReserveFactor(market?.goods[pottery.goodId]?.stock ?? 0, lots);
       const demandByGood = demandByMarket.get(marketId) ?? new Map<number, number>();
       demandByGood.set(clay.i, (demandByGood.get(clay.i) ?? 0) + made * clayPerPotteryLot);
       demandByMarket.set(marketId, demandByGood);

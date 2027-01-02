@@ -2,6 +2,7 @@ import { getGoodCellColumn, getStrategicProcurementOrders, getWorldContext } fro
 import { getEconomyCalibrationState } from "@/extensions/economy/state/economyCalibrationStore";
 import type { Burg } from "@/extensions/hostTypes";
 import { rn } from "@/extensions/hostUtils";
+import { getTownWorkCapacity } from "../bodyReserve";
 import { type ConstructionOperation, getConstructionProductivityMultiplier } from "../constructionEmployment";
 import {
   calibratedReserveFactor,
@@ -29,6 +30,8 @@ import {
 } from "../smithingProductProgram";
 import type { LaborMarket } from "../strategicLaborMarkets";
 import { getStrategicProductionDemandByGood, type StrategicProductionDemand } from "../strategicProductionDemand";
+import { getTextileMarketOrders } from "../textileDemand";
+import { HOUSEHOLD_GARMENT_NAMES } from "../textileRecipeContracts";
 import {
   getMonthlySoapPotashFloor,
   getMonthlyTownSoapFloor,
@@ -38,6 +41,7 @@ import {
   WHITE_SOAP
 } from "../townSoap";
 import { TransportAssetOrders } from "../transportAssetOrders";
+import { getTownPotterShare } from "../villageKilns";
 import { calculateDemandCoverage, scaleDemandTargets } from "./demandCoverage";
 import { recordBurgShelf } from "./householdPurchases";
 import { burgProductionEndObserver } from "./productionObservers";
@@ -92,11 +96,15 @@ export function createBurgProductionState(
     }
   }
 
+  const workCapacity = getTownWorkCapacity(burg);
+
   return {
     burg,
     market,
     population,
-    workforce,
+    workforce: workforce * workCapacity,
+    workCapacity,
+    undoneLots: new Map(),
     demandTargets,
     inventory,
     demandCoverage,
@@ -215,7 +223,26 @@ export function buildRemainingCalibratedLots(
         marketLots = floor;
         lots = (marketLots * laborPeopleBurg) / marketLaborPeople;
       }
-      const reserve = calibratedReserveFactor(market?.goods[good.i]?.stock ?? 0, marketLots);
+      // The farm families buy off the same shelf what they cannot make at home: with the townsfolk's own wardrobes and
+      // blankets for a floor, they took half of what the towns made (docs/analytics/wool-cloth-stock-20261229.md,
+      // docs/analytics/town-blankets-20261229.md).
+      const garment = HOUSEHOLD_GARMENT_NAMES.has(good.name);
+      if (market && marketLaborPeople > 0 && (garment || good.name === "Wool Blankets")) {
+        const orders = getTextileMarketOrders(market);
+        const ordered = garment ? orders.wardrobes : orders.blankets;
+        if (ordered > marketLots) {
+          marketLots = ordered;
+          lots = (marketLots * laborPeopleBurg) / marketLaborPeople;
+        }
+      }
+      // The village kilns have fired their part of the month's ware (villageKilns.ts): the town potters make the rest,
+      // braked by the stock as it stood before it.
+      let stock = market?.goods[good.i]?.stock ?? 0;
+      if (good.name === "Ceramics") {
+        lots *= getTownPotterShare(market);
+        stock = Math.max(0, stock - (market?.villageKilns?.townLots ?? 0));
+      }
+      const reserve = calibratedReserveFactor(stock, marketLots);
       calibratedTargetTrace?.set(good.i, [lots, reserve]);
       lots *= reserve;
     } else if (lots > 0) {

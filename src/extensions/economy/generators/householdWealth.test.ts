@@ -12,6 +12,7 @@ import { creditHouseholdWealth, getHouseholdWealth } from "./burgMarketLedgers";
 import {
   drawStateRuralHouseholdWealth,
   drawStateUrbanHouseholdWealth,
+  holdRuralTownBudget,
   moveFarmHoldings,
   openRuralTownBudget,
   payOutMarketSurplus,
@@ -159,6 +160,21 @@ describe("householdWealth (docs/plan/economy-coupling-audit.md L2 Phase 2/3)", (
       recordRuralTownGoodsPaid(market, debitRuralHouseholdWealth(market, goods));
       expect(openRuralTownBudget(market)).toBeCloseTo(0, 1);
       expect(spendRuralHouseholdsInTowns()).toBeCloseTo(budget * share, 1);
+    });
+
+    it("keeps the month's money for the farms' iron from the footwear and the drinks", () => {
+      const market = setUpSplitMarket();
+      market.foodLedger = { ruralHouseholdWealth: 1000 } as never;
+      holdRuralTownBudget(market, 2);
+      const goods = openRuralTownBudget(market);
+      expect(openRuralTownBudget(market, true)).toBeCloseTo(goods + 2, 6);
+      // The footwear takes all it may; what was held still pays for the tools (docs/analytics/farm-ironware-20270101.md).
+      recordRuralTownGoodsPaid(market, goods);
+      expect(openRuralTownBudget(market)).toBeCloseTo(0, 6);
+      expect(openRuralTownBudget(market, true)).toBeCloseTo(2, 6);
+      spendRuralHouseholdsInTowns();
+      holdRuralTownBudget(market, 0);
+      expect(market.foodLedger?.ruralTownIronwareHeld).toBe(0);
     });
 
     it("keeps the cash owed for salt bought on credit out of the market surplus payout", () => {

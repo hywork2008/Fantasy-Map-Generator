@@ -28,6 +28,15 @@ export const MillAndMerchantOrderRows = () => {
       <MarketSliderRow setting="millMinTownPeople" />
       <MarketSliderRow setting="windmillMinMeanUtilization" />
       <MarketSliderRow setting="lordPurseMonthlySpend" />
+      <MarketSliderRow setting="lordArtShare" />
+      <MarketSliderRow setting="churchArtPiecesPerMillion" />
+      <MarketSliderRow setting="jewelryResaleShare" />
+      <MarketSliderRow setting="tapestryResaleShare" />
+      <MarketSliderRow setting="pictureResaleShare" />
+      <MarketSliderRow setting="earlyPictureResaleShare" />
+      <MarketSliderRow setting="collectionSaleMonths" />
+      <MarketSliderRow setting="courtPainterPay" />
+      <MarketSliderRow setting="deadPainterResaleFactor" />
       <MarketSliderRow setting="lordsRentIncomeShare" />
       <MarketSliderRow setting="landTaxHarvestShare" />
       <MarketSelectRow setting="harvestTithe" modes={HARVEST_TITHE_MODES} />
@@ -46,6 +55,8 @@ export const MillAndMerchantOrderRows = () => {
       <MarketSelectRow setting="forestTarKilns" modes={FOREST_TAR_KILN_MODES} />
       <MarketSliderRow setting="tarKilnBarrelsPerHousehold" />
       <MarketSliderRow setting="tarKilnReserveMonths" />
+      <MarketSliderRow setting="ruralPotteryKgPerPerson" />
+      <MarketSliderRow setting="villageKilnTownShare" />
       <MarketSelectRow setting="mineRoyaltyOwner" modes={MINE_ROYALTY_OWNER_MODES} />
       <MarketSliderRow setting="merchantOrderShare" />
       <MarketSliderRow setting="merchantOrderLaborShare" />

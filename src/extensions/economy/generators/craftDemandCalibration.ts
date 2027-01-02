@@ -418,7 +418,7 @@ const buildGoodDemandCalibrations = (needs: PerPersonNeeds): readonly GoodDemand
     inlandShare: 0.3,
     portShare: 0.3,
     provenances: ["householdPerCapita"],
-    // 0.03 kg a person a year, bronze or iron (docs/plan/iron-uses-1300.md §7.1).
+    // The iron cookware a person a year by region, bronze or iron (docs/analytics/farm-ironware-20270101.md §4).
     annualLotsPerPerson: needs.cauldrons.amount / 100,
     fixtureLotsPerMonth: 0.03,
     // Not used: the setting `smithIronLaborDaysPerKg` × the lot's kg sets this good's labour
@@ -427,7 +427,7 @@ const buildGoodDemandCalibrations = (needs: PerPersonNeeds): readonly GoodDemand
     residualWeight: 0,
     typicalRecipeIndex: 0,
     sources: [
-      "model value: 0.03 kg a person a year, docs/plan/iron-uses-1300.md §7.1 (not yet checked against a source)"
+      "provisional: the iron of the household inventories over 25 years, docs/analytics/farm-ironware-20270101.md §4; Japan 0.03 kg, docs/plan/iron-uses-1300.md §7.1"
     ]
   },
   {
@@ -538,12 +538,16 @@ const buildGoodDemandCalibrations = (needs: PerPersonNeeds): readonly GoodDemand
     inlandShare: 0.7,
     portShare: 0.7,
     provenances: ["householdPerCapita"],
-    // Household earthenware ~2 kg/person/year (~10 kg/household/year) in 400 kg wains (0.005 wain/person/year).
-    annualLotsPerPerson: needs.ceramics.amount / 400,
+    // Household earthenware ~2 kg/person/year (~10 kg/household/year), in goodMeasureCatalog.ts's WAIN_KG, not imported:
+    // that module imports this one.
+    annualLotsPerPerson: needs.ceramics.amount / (STAPLE_NEED_KG_PER_PERSON_YEAR / GROSS_FOOD_NEED),
     fixtureLotsPerMonth: 3.75,
     laborPointsPerLotAtDefaultRate: 0.000672,
     residualWeight: 0,
-    sources: ["~2 kg pottery/person/year in 400 kg wains (0.005 wain/person/year)"]
+    // Made to the townspeople's need and bought by no one, the ware of the first year stood unsold at a quarter of its
+    // value (docs/analytics/ceramics-buyers-20261229.md).
+    householdPurchase: true,
+    sources: ["~2 kg pottery/person/year in 465 kg wains (0.0043 wain/person/year)"]
   },
   {
     goodName: "Glass",
@@ -892,7 +896,7 @@ const WARDROBES_PER_LOT = 1000;
  */
 export const LINEN_WARDROBE_TAILORING_SHARE = 2.16 / 4;
 /** Cloth whose fibre is prepared and spun before the weaving its row counts (setting `spinningLaborDaysPerKg`). */
-const SPUN_CLOTH_GOODS: ReadonlySet<string> = new Set([
+export const SPUN_CLOTH_GOODS: ReadonlySet<string> = new Set([
   "Cloth",
   "Wool Cloth",
   "Undyed Wool Cloth",

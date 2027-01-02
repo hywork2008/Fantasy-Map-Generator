@@ -1,0 +1,74 @@
+{
+ "2101": {
+  "marketLaborForce": 373.8,
+  "craft": 55.2,
+  "servants": 75.7,
+  "clergy": 11.5,
+  "construction": 29.3,
+  "residual": 154.1,
+  "service_laundry": 2.3,
+  "service_barbering": 9.8,
+  "service_waterCarrying": 4.0,
+  "service_portage": 5.0,
+  "service_freight": 1.2,
+  "service_drinkSelling": 0.0,
+  "service_total": 23.2,
+  "share": 0.412,
+  "withoutHaulage": 0.415,
+  "perPersonYear": {
+   "tradeKg": 96.6,
+   "buildingKg": 165.2,
+   "drinkLiters": 6.2
+  },
+  "exact": {
+   "freight": 1.47,
+   "drinkSelling": 0.25
+  },
+  "towns10_50_90": [
+   0.294,
+   0.468,
+   0.638
+  ],
+  "freight10_50_90": [
+   0,
+   0,
+   2.4
+  ]
+ },
+ "2113": {
+  "marketLaborForce": 369.5,
+  "craft": 58.8,
+  "servants": 75.7,
+  "clergy": 11.4,
+  "construction": 31.6,
+  "residual": 144.2,
+  "service_laundry": 2.3,
+  "service_barbering": 9.7,
+  "service_waterCarrying": 3.9,
+  "service_portage": 5.3,
+  "service_freight": 1.2,
+  "service_drinkSelling": 0.0,
+  "service_total": 23.7,
+  "share": 0.39,
+  "withoutHaulage": 0.394,
+  "perPersonYear": {
+   "tradeKg": 98.0,
+   "buildingKg": 188.2,
+   "drinkLiters": 5.3
+  },
+  "exact": {
+   "freight": 1.6,
+   "drinkSelling": 0.21
+  },
+  "towns10_50_90": [
+   0.259,
+   0.431,
+   0.5
+  ],
+  "freight10_50_90": [
+   0,
+   0,
+   2.9
+  ]
+ }
+}

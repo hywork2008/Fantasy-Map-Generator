@@ -77,12 +77,29 @@ export interface EconomyRegionData {
   readonly volcanicSulfurTons?: number;
   /** Adult work days in a lot of a good, in place of the shared labour (craftDemandCalibration.ts). */
   readonly laborDaysPerLot?: Readonly<Record<string, number>>;
-  /** What an iron sand deposit yields over the shared model's (mineralResources.ts). Absent = the same. */
+  /**
+   * Tonnes of ore a year the iron sand districts of its own Earth region yield together, in place of the drawn iron
+   * (mineralResources.ts, EarthRegion `ironSandDistricts`). Absent = the geology's draw everywhere.
+   */
+  readonly ironSandOreTons?: number;
+  /**
+   * Iron ore a person a year a new map's mines can dig in all; the generator adds mines up to it, wherever the rock
+   * bears them (mineralResources.ts `topUpIronToPeople`). Absent = the geology's draw alone.
+   */
+  readonly ironOreKgPerPerson?: number;
+  /**
+   * Goods priced each month from their stock against the demand, no sale moving them (marketPricing.ts
+   * `isPricedByStock`). Any other good rises by 1% of its value with every unit sold, whatever the stock.
+   */
+  readonly pricedByStock?: readonly string[];
+  /** What a drawn iron sand deposit yields over the shared model's (mineralResources.ts). Absent = the same. */
   readonly ironSandCapacityFactor?: number;
   /** Honey a person eats a year, the default of householdHoneySettings.ts. Absent = the European one. */
   readonly householdHoneyKg?: number;
   /** The first period in which its mints strike gold and silver coin (minting.ts). Absent = always. */
   readonly mintsFrom?: HistoricalPeriod;
+  /** The year from which pictures and sculptures sell again for a fair price (collectionSales.ts). Absent = always. */
+  readonly picturesResaleFrom?: number;
 }
 
 export interface RegionFirearms {
@@ -149,7 +166,18 @@ const NOT_USED = {
 } as const satisfies NeedOverride;
 
 export const ECONOMY_REGION_DATA: Readonly<Record<EconomyRegionProfile, EconomyRegionData>> = {
-  europe1300: { marketSettings: {}, needs: {} },
+  europe1300: {
+    marketSettings: {},
+    needs: {},
+    // Our Lady's Pand at Antwerp sold pictures all the year round from 1460 (docs/plan/artworks-patronage.md §2).
+    picturesResaleFrom: 1460,
+    // 0.2 kg of iron a head at a yield of 0.8, from mines that dig about 0.78 of what they could: England about 1300
+    // made 0.17-0.22 kg and imported more (docs/analytics/iron-price-europe-20261226.md §4, iron-price-2104-20261227.md §9).
+    ironOreKgPerPerson: 0.32,
+    // The greatest iron town sold its iron at 1.9 times the value on five months' stock, and its price plus the
+    // carriage was the least the towns without furnaces paid (docs/analytics/iron-supply-20270102.md).
+    pricedByStock: ["Iron Ingot", "Charcoal"]
+  },
   japanSengoku: {
     marketSettings: {
       townBreadDietShare: 0,
@@ -159,14 +187,31 @@ export const ECONOMY_REGION_DATA: Readonly<Record<EconomyRegionProfile, EconomyR
       // Every farm its hemp or ramie plot: 30 kg of fibre from 1,000 m2 (Showa-mura), 0.84 kg a person.
       gardenFibreSquareMetresPerPerson: 28,
       gardenFibreKgPerSquareMetre: 0.03,
+      // Half the ramie clothes dyed with indigo. Dyers' guilds are known from Nagato and Kai, but no source gives the
+      // share (model value, docs/plan/clothing-light-sake-japan.md §4.1.1).
+      dyedLinenWardrobeShare: 0.5,
+      // The fields for that much dye in each market (docs/analytics/ramie-dyeing-20270101.md).
+      woadHectaresPerThousandPeople: 0.1,
+      // Dyeing with madder died out in the Muromachi period (docs/plan/dyes-lead-pewter-1300.md §10).
+      madderHectaresPerThousandPeople: 0,
+      madderDyeShare: 0,
       // Twisted by hand, not spun: the setting's most, and still well under the sources (§2.1).
       spinningLaborDaysPerKg: 3,
       // One need for every market, near the mean of what the start purses gave three maps (11, 16 and 34 kg).
       ruralTownNeedStapleKg: 20,
+      // A hoe to each farm of about 1 ha: its edge of some 1.3 kg cost a third of a new hoe a year to keep in Ushioe
+      // in 1716. Sickles and plough tips are left out (docs/plan/tools-iron-japan.md §3).
+      farmToolKgPerHectare: 0.4,
       // The land tax instead of a tithe: 5 to of rice a tan in Yamaguni (1504-62), 500 mon of the Hojo, of some 1.5
       // koku; what the villages' own rentiers took stays in the villages (docs/plan/money-nengu-japan.md §2.1).
       harvestTithe: "off",
-      landTaxHarvestShare: 0.33
+      landTaxHarvestShare: 0.33,
+      // The unskilled were 65 in 100 of Kyoto's builders, and Edo counted some 380,000 people living by the day in the
+      // 1850s: half of a town, for 1550 (model value, docs/plan/famine-mortality-japan.md §4).
+      // The shores sprinkled brine on sand under the sun and boiled it after: half the swing of pans that let the sun do
+      // all of it. No Japanese series of yields was found (docs/analytics/price-drivers-20270103.md §4).
+      solarSaltVariability: 0.25,
+      townPoorShare: 0.5
     },
     needs: {
       staple: {
@@ -223,6 +268,18 @@ export const ECONOMY_REGION_DATA: Readonly<Record<EconomyRegionProfile, EconomyR
       },
       townSoap: NOT_USED,
       horseshoes: NOT_USED,
+      // Pots and kettles were cast iron; the amount is not yet checked against a source.
+      cauldrons: {
+        amount: 0.03,
+        certainty: "provisional",
+        reference: "iron-uses-1300.md §7.1; tools-iron-japan.md §6"
+      },
+      // What the 0.165 kg of iron a head leaves the craftsmen after the farms' tools, nails, pots and arms.
+      townTools: {
+        amount: 0.3,
+        certainty: "model",
+        reference: "the remainder of about 2,400 t of iron a year in 1550; tools-iron-japan.md §3"
+      },
       // Roofs were thatch, board, bark and tile, and tableware wood, lacquer and clay.
       townLead: NOT_USED,
       parishLead: NOT_USED,
@@ -301,7 +358,12 @@ export const ECONOMY_REGION_DATA: Readonly<Record<EconomyRegionProfile, EconomyR
     // technology-path-japan.md §5.3. A matchlock at 192 days, what is left of its price at the town wage; saltpeter at
     // some 10 days for the 19 kg of one old house's soil, dug, leached and boiled; powder and shot by hand.
     laborDaysPerLot: { Matchlock: 19_200, Saltpeter: 530, Gunpowder: 20, Bullets: 40 },
-    // Iron came from river and hill sand: with it the country makes the 0.17 kg a head of about 1550.
+    // Some 2,400 t of iron about 1550, between the 1,000 and 3,000 t of Arai (1999), at the furnaces' yield of 0.8.
+    ironSandOreTons: 3000,
+    // Four markets serve the country: at 60 t of iron sold a month the Kinai paid 1.7 times the value on five months'
+    // stock, and the sacks the smiths bought held charcoal at the ceiling, so the furnaces could not bid for ore.
+    pricedByStock: ["Iron Ingot", "Charcoal"],
+    // On other terrain than Japan's own, sand from the drawn rivers and hills gives as much.
     ironSandCapacityFactor: 3,
     // Honey was a medicine and a gift, no everyday sweetener (model value).
     householdHoneyKg: 0,

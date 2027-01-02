@@ -15,6 +15,7 @@ import {
   setHorseGoodFloorProvider
 } from "./craftDemandCalibration";
 import { laborPeople } from "./craftScale";
+import { WAIN_KG } from "./goodMeasureCatalog";
 import { OCCUPATIONAL_CALIBRATION, referenceFixtureExpectedPeople } from "./occupationalCalibration";
 
 describe("craftDemandCalibration", () => {
@@ -134,6 +135,12 @@ describe("craftDemandCalibration", () => {
     } finally {
       setMarketSettings(DEFAULT_MARKET_SETTINGS);
     }
+  });
+
+  it("has the towns buy the pottery their potters make for them, 2 kg a person", () => {
+    const pottery = getGoodDemandCalibration("Ceramics")!;
+    expect(pottery.householdPurchase).toBe(true);
+    expect(getAnnualLotsPerTownPerson(pottery) * WAIN_KG).toBeCloseTo(2, 6);
   });
 
   it("sets the Bronze floor from bronzeCastingsKgPerPerson, a lot of 1 t, not the unused Tools/Arms routes", () => {

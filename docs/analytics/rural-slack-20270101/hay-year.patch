@@ -1,0 +1,30 @@
+diff --git a/src/extensions/economy/generators/livestockFeed.ts b/src/extensions/economy/generators/livestockFeed.ts
+index ebcf5d95a..26e374d92 100644
+--- a/src/extensions/economy/generators/livestockFeed.ts
++++ b/src/extensions/economy/generators/livestockFeed.ts
+@@ -161,6 +161,7 @@ export function harvestLivestockForage(): void {
+   const world = getWorldContext();
+   const period = livestockFeedPeriod();
+   const month = livestockFeedMonth() - 1;
++  const hayYear = (globalThis as { __hayYear?: number }).__hayYear ?? 1;
+   const marketCells = getMarketCellColumn();
+   const fodder = getGoods().find(good => good.name === "Fodder" && isGoodEnabled(good));
+   const offers = new Map<number, { cell: number; kg: number }[]>();
+@@ -174,7 +175,7 @@ export function harvestLivestockForage(): void {
+     const row = table[cell];
+     if (row.harvestPeriod !== undefined && row.harvestPeriod >= period) continue;
+     const growth = getPastureGrowth(world, cell);
+-    const grown = getForageAreaHectares(cell) * growth.annualKgPerHa * growth.weights[month];
++    const grown = getForageAreaHectares(cell) * growth.annualKgPerHa * growth.weights[month] * hayYear;
+     const need = getLivestockMonthlyFeedNeedKg(cell);
+     const grazing = Math.min(grown, need);
+     const surplus = Math.max(0, grown - grazing);
+@@ -182,7 +183,7 @@ export function harvestLivestockForage(): void {
+     // Only last month's shut-up growth is still standing; older uncut grass has been lost.
+     const standingIn = (row.standingKg ?? 0) * (1 - STANDING_GRASS_LOSS_PER_MONTH);
+     const demand = calculateHusbandryDemand(world, cell);
+-    const workDays = getHusbandryLaborBudget(cell, month, demand).hayCapacityDays;
++    const workDays = getHusbandryLaborBudget(cell, month, demand).hayCapacityDays * hayYear;
+     const hayWorkDaysPerTonne = getEffectiveHayWorkDaysPerTonneDm(
+       world.pack.cells.state?.[cell] ?? 0,
+       marketCells[cell]

@@ -863,6 +863,14 @@ function shareOut(count: number, slots: number): number[] {
   return Array.from({ length: slots }, (_, index) => base + (index < count - base * slots ? 1 : 0));
 }
 
+/**
+ * Whether a hull will be built: it has drawn materials, or its keel was approved or tried and waits for them. Points
+ * banked before the keel is weighed do not settle it: refused, they are banked again the next month.
+ */
+function isKeelSettled(entry: ShipyardQueueEntry | SurplusShipyardQueueEntry): boolean {
+  return entry.progress > EPSILON || Boolean(entry.approvedKeelClassId) || entry.blockedReason !== undefined;
+}
+
 /** A yard's outlook covers three months of its work (merchant-yard-material-supply.md §4.1). */
 const YARD_OUTLOOK_YEARS = 0.25;
 
@@ -890,14 +898,21 @@ export function getYardMaterialOutlook(
       runtimeState.surplusQueues[candidate.burgId]
     ];
     let left = window;
+    let settledWorkPoints = 0;
     const materials: Record<ShipbuildingMaterialId, number> = { Wood: 0, Nails: 0, Sails: 0, Ropes: 0, Tar: 0 };
+    const settledMaterials: Record<ShipbuildingMaterialId, number> = { ...materials };
     for (const entry of entries) {
       if (!entry || left <= EPSILON || entry.progress + entry.pendingWorkPoints <= EPSILON) continue;
       const shipClass = getShipClass(entry.shipClassId);
       if (!shipClass) continue;
       const points = Math.min(left, Math.max(0, shipClass.buildPointsRequired - entry.progress));
       const drawn = getMaterialsForWork(shipClass, points);
-      for (const material of SHIPBUILDING_MATERIAL_IDS) materials[material] += drawn[material];
+      const settled = isKeelSettled(entry);
+      if (settled) settledWorkPoints += points;
+      for (const material of SHIPBUILDING_MATERIAL_IDS) {
+        materials[material] += drawn[material];
+        if (settled) settledMaterials[material] += drawn[material];
+      }
       left -= points;
     }
     const workPoints = window - left;
@@ -908,6 +923,8 @@ export function getYardMaterialOutlook(
       marketId: burg.market,
       workPoints,
       materials,
+      settledWorkPoints,
+      settledMaterials,
       timberCellId: candidate.loggingCellId,
       workPointsPerYear: getShipyardBuildPointsPerYear()
     });

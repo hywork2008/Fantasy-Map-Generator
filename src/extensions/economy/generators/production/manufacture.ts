@@ -13,6 +13,7 @@ import { isBrewedDrink } from "../brewedDrinks";
 import { getDiscontentLaborMultiplier } from "../burgDiscontent";
 import { creditHouseholdWealth } from "../burgMarketLedgers";
 import { getByproductAuxNeeds } from "../byproductAuxUses";
+import { getYearlyWorksUse } from "../clothUse";
 import { recordCraftSpend } from "../craftCredit";
 import { getGoodDemandCalibration, laborPointsForLots } from "../craftDemandCalibration";
 import { hasCraftMoneyObserver, observeCraftMoney } from "../craftMoneyObserver";
@@ -44,19 +45,16 @@ import { SmithingWorkshopAccounting } from "../smithingWorkshopLedger";
 import { setStock } from "../stockMoves";
 import { getManufactureWageRate } from "../strategicLaborMarkets";
 import { getSubsistenceWage } from "../subsistenceWage";
-import {
-  getBlanketProductionHeadroom,
-  getGarmentProductionHeadroom,
-  getHouseholdGarmentInventory
-} from "../textileDemand";
-import { HOUSEHOLD_GARMENT_NAMES, hasPhysicalTextileRecipe } from "../textileRecipeContracts";
+import { getBlanketProductionHeadroom, getGarmentProductionHeadroom } from "../textileDemand";
+import { HOUSEHOLD_GARMENT_NAMES } from "../textileRecipeContracts";
 import { getFeltTownToolStock, getTownToolOutputMultiplier } from "../townToolStock";
-import { hasPhysicalWoodRecipe } from "../woodRecipeContracts";
 import { addDemandCoverage } from "./demandCoverage";
 import { getDrinkContainerUse, withNewContainers } from "./drinkContainers";
+import { isMadeInExactUnits } from "./exactUnits";
 import { recordBurgShelf } from "./householdPurchases";
 import { manufactureCapObserver } from "./productionObservers";
 import type { BurgProductionState, ProductionDecision, ProductionIndex } from "./productionTypes";
+import { getStockLimitedLots } from "./stockLimitedLots";
 
 /** State-scoped technology availability for otherwise globally registered manufactured goods. */
 export function isGoodManufacturableInState(good: Pick<Good, "name" | "requiredTechnology">, stateId: number): boolean {
@@ -87,7 +85,7 @@ export function executeManufacture(
   index: ProductionIndex,
   decision: ProductionDecision,
   laborBudget: number
-): { yieldLots: number; laborUsed: number } {
+): { yieldLots: number; laborUsed: number; undoneLots?: number } {
   const { good, ingredients, byproducts, maxYield, ingredientCostPerUnit, smithingProgram } = decision.action;
   const cultureModifier = getModifiers(good, state.burg.cell);
   // The Burg's craft guild for this Good's domain (GuildKnowledge.settleAnnual()) applies as an
@@ -110,7 +108,7 @@ export function executeManufacture(
     decision.laborProductivity *
     discontentMultiplier *
     (smithingProgram?.outputMultiplier ?? 1);
-  const physicalRecipe = hasPhysicalWoodRecipe(good.name) || hasPhysicalTextileRecipe(good.name);
+  const physicalRecipe = isMadeInExactUnits(good.name);
   // Observation only: the lots each cap left (setManufactureCapObserver).
   const caps = {
     labour: Number.NaN,
@@ -142,7 +140,10 @@ export function executeManufacture(
   const desiredLots = laborBudget / laborPerLot;
   caps.labour = desiredLots;
   caps.laborPerLot = laborPerLot;
-  let actualYield = Math.min(desiredLots, maxYield);
+  // Work left undone earlier in the month by hungry or cold hands is offered here only to be taken off again below.
+  const workCapacity = state.workCapacity ?? 1;
+  const undone = workCapacity < 1 ? (state.undoneLots?.get(good.i) ?? 0) : 0;
+  let actualYield = Math.min(desiredLots + undone, maxYield);
   // A State's military order is made on the town's own money and bought by the State from the market
   // when it draws the goods (docs/plan/market-stock-draw-payments.md §3.3).
   const availableFunds = state.burg.treasury ?? 0;
@@ -150,11 +151,10 @@ export function executeManufacture(
   const wageCostPerLot = laborPerLot * wageRate;
 
   if (HOUSEHOLD_GARMENT_NAMES.has(good.name)) {
-    actualYield = Math.min(
-      actualYield,
-      getGarmentProductionHeadroom(state.market, getHouseholdGarmentInventory(state.inventory))
-    );
+    actualYield = Math.min(actualYield, getGarmentProductionHeadroom(state.market, state.inventory, good));
   }
+  // Made for its own sake only: what a town makes on the way to another good is bounded by that good.
+  if (decision.goalGoodId === good.i) actualYield = Math.min(actualYield, getStockLimitedLots(state, good));
   if (good.name === "Wool Blankets") {
     actualYield = Math.min(actualYield, getBlanketProductionHeadroom(state.market, state.inventory[good.i] || 0));
   }
@@ -163,9 +163,14 @@ export function executeManufacture(
   // A good with neither a calibrated floor nor a ceiling of its own makes at most a lot a point
   // of labor offered, as it did when such a lot cost a whole point. Its real work time is far less
   // (craftDemandCalibration.ts), and with nothing else to stop it Tar and Spinning Wheels ran to
-  // thousands of lots a month (urban-craft-staffing.md §10.2, §10.3).
-  if (applyCalibration && !getGoodDemandCalibration(good.name) && !Number.isFinite(foodHeadroom))
-    actualYield = Math.min(actualYield, laborBudget);
+  // thousands of lots a month (urban-craft-staffing.md §10.2, §10.3). The sawyers stop at the beams of a year's works.
+  if (
+    applyCalibration &&
+    !getGoodDemandCalibration(good.name) &&
+    !Number.isFinite(foodHeadroom) &&
+    getYearlyWorksUse(state.market, good) === undefined
+  )
+    actualYield = Math.min(actualYield, laborBudget + undone);
 
   // Cap production by what the Burg (or State military fund) can actually afford. Without this,
   // ingredient purchases below had no budget check (Markets.buy() defaults to an unlimited budget)
@@ -231,6 +236,14 @@ export function executeManufacture(
   }
   if (actualYield <= 0.001)
     return failed(costPerLot > 0 && availableFunds / costPerLot <= 0.001 ? "funds" : "outputTarget");
+  let undoneLots = 0;
+  if (workCapacity < 1) {
+    const offered = Math.max(0, actualYield - undone);
+    actualYield = offered * workCapacity;
+    undoneLots = offered - actualYield;
+    state.undoneLots?.set(good.i, undone + undoneLots);
+    if (actualYield <= 0.001) return failed("productivity");
+  }
   const laborUsed = actualYield * laborPerLot;
   observeCaps(actualYield, null);
 
@@ -424,7 +437,7 @@ export function executeManufacture(
     wagesPaid: wageBill,
     materialCost
   });
-  return { yieldLots: produced, laborUsed };
+  return { yieldLots: produced, laborUsed, undoneLots: undoneLots * filledPerLot };
 }
 
 /** Places unavoidable manufacturing residue directly into the local market, without a sale. */

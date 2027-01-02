@@ -7,8 +7,6 @@ import {
   type PrecipitationModelInput
 } from "./precipitationModel";
 
-const CONSTANT_RANDOM_INTEGER = (minimum: number, maximum: number) => Math.floor((minimum + maximum) / 2);
-
 function generate(precipitationPercent: number, winds: readonly number[] = [90, 90, 90, 90, 90, 90]) {
   const cellsX = 6;
   const cellsY = 6;
@@ -23,8 +21,7 @@ function generate(precipitationPercent: number, winds: readonly number[] = [90, 
     latT: 10,
     winds,
     resolutionModifier: 1,
-    precipitationPercent,
-    randomInteger: CONSTANT_RANDOM_INTEGER
+    precipitationPercent
   };
   return generateAnnualPrecipitation(input);
 }
@@ -40,7 +37,7 @@ describe("generateAnnualPrecipitation", () => {
   });
 
   it("saturates converging high-moisture paths instead of wrapping them into dry values", () => {
-    const veryWet = generate(500, [120, 120, 120, 120, 120, 120]).precipitation;
+    const veryWet = generate(2000, [120, 120, 120, 120, 120, 120]).precipitation;
 
     expect(Array.from(veryWet).every(value => value >= 0 && value <= 255)).toBe(true);
     expect(Array.from(veryWet)).toContain(255);
@@ -62,13 +59,147 @@ describe("generateAnnualPrecipitation", () => {
       latT: 10,
       winds: [90, 90, 90, 90, 90, 90],
       resolutionModifier: 1,
-      precipitationPercent: 100,
-      randomInteger: CONSTANT_RANDOM_INTEGER
+      precipitationPercent: 100
     });
 
     expect(result.windDirections.westerly).toHaveLength(cellsY);
     expect(result.windDirections.easterly).toHaveLength(0);
     expect(result.precipitation[2]).toBeGreaterThan(result.precipitation[5]);
+  });
+});
+
+describe("rain where the wind comes ashore", () => {
+  it("falls by the same rule as on the land behind", () => {
+    const cellsX = 12;
+    const cellsY = 4;
+    const { precipitation } = generateAnnualPrecipitation({
+      cellsX,
+      cellsY,
+      elevations: Array.from({ length: cellsX * cellsY }, (_, i) => (i % cellsX < 4 ? 10 : 25)),
+      temperatures: new Int8Array(cellsX * cellsY).fill(10),
+      latN: 45,
+      latS: 35,
+      latT: 10,
+      winds: [90, 90, 90, 90, 90, 90],
+      resolutionModifier: 1,
+      precipitationPercent: 100
+    });
+    const [shore, inland] = [precipitation[4], precipitation[5]];
+    expect(inland).toBeGreaterThan(0);
+    expect(shore).toBeGreaterThanOrEqual(inland);
+    expect(shore).toBeLessThan(inland * 1.25);
+  });
+});
+
+describe("moisture lost per cell", () => {
+  /** Rain on the first and the eighth land cell of a flat coast under a west wind. */
+  const coastAndInland = (latT: number, resolutionModifier = 1) => {
+    const cellsX = 14;
+    const cellsY = 10;
+    const { precipitation } = generateAnnualPrecipitation({
+      cellsX,
+      cellsY,
+      elevations: Array.from({ length: cellsX * cellsY }, (_, i) => (i % cellsX < 4 ? 10 : 25)),
+      temperatures: new Int8Array(cellsX * cellsY).fill(10),
+      latN: 45,
+      latS: 45 - latT,
+      latT,
+      winds: [90, 90, 90, 90, 90, 90],
+      resolutionModifier,
+      precipitationPercent: 100
+    });
+    return [precipitation[4], precipitation[11]];
+  };
+
+  it("spreads the rain over more cells where cells are smaller than on an ordinary map", () => {
+    const [coast, inland] = coastAndInland(3.5); // 39 km cells
+    const [smallCoast, smallInland] = coastAndInland(1); // 11 km cells
+    expect(smallCoast).toBeLessThan(coast);
+    expect(smallCoast / smallInland).toBeLessThan(coast / inland);
+  });
+
+  it("leaves maps of larger cells as they are, and does not count a dense grid twice", () => {
+    expect(coastAndInland(10)).toEqual(coastAndInland(3.5));
+    // Four times the cells on the same area: half the cell size, the modifier's own √2.
+    expect(coastAndInland(1.75, Math.SQRT2)).toEqual(coastAndInland(3.5, Math.SQRT2));
+  });
+});
+
+describe("rain far from the sea", () => {
+  /** A flat continent 70 cells (2,700 km) deep under a west wind. */
+  const cellsX = 74;
+  const cellsY = 4;
+  const rain = (regionalMoisture?: number) =>
+    generateAnnualPrecipitation({
+      cellsX,
+      cellsY,
+      elevations: Array.from({ length: cellsX * cellsY }, (_, i) => (i % cellsX < 4 ? 10 : 25)),
+      temperatures: new Int8Array(cellsX * cellsY).fill(10),
+      latN: 45.7,
+      latS: 44.3,
+      latT: 1.4,
+      winds: [90, 90, 90, 90, 90, 90],
+      regionalMoisture,
+      resolutionModifier: 1,
+      precipitationPercent: 100
+    }).precipitation;
+
+  it("thins out inland but never stops, as the land gives moisture back", () => {
+    const row = rain();
+    expect(row[60]).toBeGreaterThanOrEqual(2);
+    expect(row[60]).toBeLessThan(row[4]);
+  });
+
+  it("does not pour the wind's whole moisture on the cell below a high range or at the map's edge", () => {
+    const flat = rain();
+    const withRange = generateAnnualPrecipitation({
+      cellsX,
+      cellsY,
+      elevations: Array.from({ length: cellsX * cellsY }, (_, i) =>
+        i % cellsX < 4 ? 10 : i % cellsX === 20 ? 95 : 25
+      ),
+      temperatures: new Int8Array(cellsX * cellsY).fill(10),
+      latN: 45.7,
+      latS: 44.3,
+      latT: 1.4,
+      winds: [90, 90, 90, 90, 90, 90],
+      resolutionModifier: 1,
+      precipitationPercent: 100
+    }).precipitation;
+    expect(withRange[19]).toBeGreaterThan(flat[19]);
+    expect(withRange[19]).toBeLessThanOrEqual(40);
+    // The summit gets rain of its own, and the land behind less than without the range.
+    expect(withRange[20]).toBeGreaterThan(0);
+    const behind = (row: Uint8Array) => row.slice(21, 41).reduce((sum, value) => sum + value, 0);
+    expect(behind(withRange)).toBeGreaterThan(0);
+    expect(behind(withRange)).toBeLessThan(behind(flat));
+    // The last row, where nothing lies past the edge.
+    const last = cellsX * cellsY - 1;
+    expect(flat[last]).toBeLessThanOrEqual(flat[last - 1]);
+  });
+
+  it("falls on frozen summits too", () => {
+    const summit = { elevation: 95, temperature: -8 };
+    const { precipitation } = generateAnnualPrecipitation({
+      cellsX,
+      cellsY,
+      elevations: Array.from({ length: cellsX * cellsY }, (_, i) =>
+        i % cellsX < 4 ? 10 : i % cellsX === 20 ? summit.elevation : 25
+      ),
+      temperatures: Array.from({ length: cellsX * cellsY }, (_, i) => (i % cellsX === 20 ? summit.temperature : 10)),
+      latN: 45.7,
+      latS: 44.3,
+      latT: 1.4,
+      winds: [90, 90, 90, 90, 90, 90],
+      resolutionModifier: 1,
+      precipitationPercent: 100
+    });
+    expect(precipitation[20]).toBeGreaterThan(0);
+  });
+
+  it("grows with the region's own moisture", () => {
+    expect(rain(1)).toEqual(rain());
+    expect(rain(1.4)[4]).toBeGreaterThan(rain()[4]);
   });
 });
 
@@ -78,7 +209,7 @@ describe("second rain season", () => {
   const cellsY = 6;
   const elevations = Array.from({ length: cellsX * cellsY }, (_, i) => {
     const x = i % cellsX;
-    return x < 2 || x > 9 ? 10 : x === 3 ? 70 : 25;
+    return x < 2 || x > 9 ? 10 : x === 3 ? 90 : 25;
   });
   const input = {
     cellsX,
@@ -90,8 +221,7 @@ describe("second rain season", () => {
     latT: 10,
     winds: [90, 90, 90, 90, 90, 90],
     resolutionModifier: 1,
-    precipitationPercent: 100,
-    randomInteger: (min: number) => min
+    precipitationPercent: 100
   };
   const east = [270, 270, 270, 270, 270, 270];
   const leeCell = 8 + 2 * cellsX;
@@ -124,7 +254,7 @@ describe("second rain season", () => {
       options: { earthRegion: id ? { id } : undefined, winds: input.winds },
       mapCoordinates
     });
-    expect(getSecondRainSeason(world("japan-islands"))).toEqual({ winds: east, share: 0.5 });
+    expect(getSecondRainSeason(world("japan-islands"))).toEqual({ winds: east, share: 0.3 });
     expect(getSecondRainSeason(world("japan-islands", { ...window, latN: 60, latS: 43.3 }))).toBeUndefined();
     expect(getSecondRainSeason(world("japan"))).toBeUndefined();
     expect(getSecondRainSeason(world(undefined))).toBeUndefined();

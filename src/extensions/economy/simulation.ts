@@ -31,6 +31,7 @@ import { initializeRosterCash, registerPersonalCash } from "./generators/persona
 import { clearPlayerMarketCommerce } from "./generators/playerCommerce";
 import { clearPublicWorksSettlements } from "./generators/publicWorks";
 import { clearRetailInventory } from "./generators/retailInventory";
+import { registerRuralHunger, unregisterRuralHunger } from "./generators/ruralHunger";
 import { restartSettlementPeriod } from "./generators/settlementReport";
 import { StrategicProcurement } from "./generators/strategicProcurement";
 import { clearStrategicProcurementExpenses, clearVoyageIncome } from "./generators/taxes-generator";
@@ -113,6 +114,7 @@ function register(api: SimulationExtensionAPI): () => void {
     if (isEnabled && !wasEnabled) {
       // Demography birth floor: pregnancy due sets a lower bound on urban births (PR-P2).
       registerUrbanPregnancyBirthFloor();
+      registerRuralHunger();
       // Data generation is deliberately deferred. During core map generation the
       // coordinator will run this task after the map is complete; for a live map
       // it runs only Economy's task, without resetting unrelated extensions.
@@ -130,12 +132,14 @@ function register(api: SimulationExtensionAPI): () => void {
     } else if (!isEnabled && wasEnabled) {
       // Pausing an extension must not destroy private wallets or reissue bootstrap money on resume.
       unregisterUrbanPregnancyBirthFloor();
+      unregisterRuralHunger();
     }
   });
 
   // Already enabled at registration (e.g. persisted preference).
   if (api.isExtensionEnabled(ECONOMY_EXTENSION_ID)) {
     registerUrbanPregnancyBirthFloor();
+    registerRuralHunger();
     // A persisted preference is restored before the first map has generated.
     // Defer state-dependent data work until fmg:generate-post-core in that case.
     if (getWorldContext().pack.states?.length) {

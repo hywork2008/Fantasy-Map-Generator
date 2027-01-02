@@ -26,6 +26,7 @@ import { DevelopmentPotential } from "../generators/developmentPotential";
 import { clearEscortHiringSession } from "../generators/escortHire";
 import { clearEscortHireState } from "../generators/escortJobPostings";
 import { ExportStaging } from "../generators/exportStaging";
+import { dismissFamineRefugees } from "../generators/famineRefugees";
 import { clearFaunaPopulation } from "../generators/faunaPopulation";
 import { resetEffectiveCapacities } from "../generators/foodImportNetwork";
 import { InnFacilities } from "../generators/innFacilities";
@@ -82,6 +83,7 @@ export function registerClearCommand(api: SimulationExtensionAPI): () => void {
       const world = getWorldContext();
       resetEffectiveCapacities(world.pack.burgs);
       DevelopmentPotential.clear();
+      dismissFamineRefugees();
       UrbanLaborIntake.clear();
       clearBurgMarketLedgers();
       clearMarketManagers();

@@ -41,6 +41,7 @@
 | `japan-islands` | 日本列島 | 列島だけの日本 | `japan`（日本）と同じ範囲で、大陸・済州島・鬱陵島・樺太を海にした実在地形 |
 | `excludedLand` | 海に変える陸 | 陸の除外 | 読み込む時に海として扱う陸の範囲（緯度・経度の輪） |
 | `secondRainSeason` | 2つ目の雨の季節 | 季節風の雨 | 年の雨に混ぜる、もう1つの風の向きと割合。`japan-islands` だけが持つ（[japan-terrain-climate-20261223.md](analytics/japan-terrain-climate-20261223.md) §7.2） |
+| `rainMoisture`（`EarthRegion`） | 地域の湿り気 | 雨の倍率 | 海からの風の湿り気と斜面の雨の倍率（省くと1）。`japan-islands` だけが持ち、1.4（[inland-rain-20261226.md](analytics/inland-rain-20261226.md) §7.1） |
 | `seasonalAmplitudeOffsetC` | 夏と冬の差の補正 | 季節の振れ幅 | 月ごとの気温の、夏と冬の差の半分に足す値（°C）。年の平均は変わらない。`japan-islands` だけが持つ（[staple-crops-japan.md](plan/staple-crops-japan.md) §6.1） |
 
 ## 地域ごとの農業
@@ -53,6 +54,7 @@
 | `mainStaple`（同上） | 主な穀物 | 主食の穀物 | 地図の始まりの蔵に入る穀物。日本は米、無い地域は小麦 |
 | `eatsBread`（`ECONOMY_REGION_DATA`） | 粉をひくか | パンを食べるか | `false` の地域（日本）では、どの作物も粉にせず、製粉所も石臼も使わない（[staple-crops-japan.md](plan/staple-crops-japan.md) §6.5） |
 | `ironSandCapacityFactor`（`ECONOMY_REGION_DATA`） | 砂鉄の量の倍率 | 砂鉄の鉱床の能力 | 砂鉄の鉱床1か所が1年に出す量を、共通の値の何倍にするか。日本は3（[salt-iron-fuel-japan.md](plan/salt-iron-fuel-japan.md) §3） |
+| `ironSandDistricts`（`EarthRegion`）、`ironSandOreTons`（`ECONOMY_REGION_DATA`） | 砂鉄の産地 | 鉄の産地 | 実在地形 `japan-islands` で鉄を持つ13か所と、合わせた1年の鉱石の量。この地図では乱数の鉄の鉱床を使わない（[iron-production-japan.md](plan/iron-production-japan.md) §3） |
 | `mintsFrom`（`ECONOMY_REGION_DATA`） | 貨幣を造り始める時代 | 造幣の始まり | その地域の国が金銀の貨幣を造り始める時代（`historicalPeriod`）。日本は `maritimeEra`（1600年ごろ）で、それより前は地金を貨幣にしない（[money-nengu-japan.md](plan/money-nengu-japan.md) §3.2） |
 | `landTaxHarvestShare`（`MarketSettings`） | 現物の年貢 | 年貢の割合、本年貢 | 主な主食の収穫のうち、土地の領主が現物で取る割合。日本0.33、ほかは0（[money-nengu-japan.md](plan/money-nengu-japan.md) §3.1） |
 | `drinkFollowsGrainPrice`（`ECONOMY_REGION_DATA`） | 酒が米の値段に従うか | 酒の量 | 町が飲む量を、米が安い月に増やし、高い月に減らす。日本だけが使う（[clothing-light-sake-japan.md](plan/clothing-light-sake-japan.md) §4.3） |
@@ -129,7 +131,26 @@
 | 識別子 | 呼び名 | ほかの呼び名 | 意味 |
 | --- | --- | --- | --- |
 | `homeWoolStock` | 家の取り置きの羊毛 | 家の取り置き、手元の羊毛 | 農村の家が、刈った羊毛を市場に出す前に、家の衣服と毛布のために残す羊毛（市場ごと）。市場の「取り置き」（`tradeEscrow`、お金）と区別する |
+| `homeCheeseStock` | 農家の冬のチーズ | 冬のチーズの取り置き | 農村の家が、乳の出る3〜10月に、乳の出ない11〜2月の分として市場に出す前に残すチーズ（市場ごと）。市場の在庫には入らない（[homeCheese.ts](../src/extensions/economy/generators/homeCheese.ts)） |
 | `homeWoolKeepMonths` | 取り置く月数 | `HOME_WOOL_KEEP_MONTHS`（前の定数） | 家が取り置く、家の羊毛の月の必要量（`woolNeedLots`）の月数。設定で、新しい地図での既定は6 |
+| `householdTextiles` | 持っている割合（毛布・衣服） | 持っている量、`h` | 町の家が持っている毛布と衣服が、要る数の何割か（町ごと、0〜1）。毎月の「届く割合」（買えた量 ÷ 月の必要量）と区別する |
+| `coldExposure` | 寒さ | — | 町の人がその月にどれだけ寒かったか（0〜1）。薪の不足・薄い毛布と衣服を合わせ、月の気温で重みを付ける |
+| `bodyReserve` | 体の蓄え、体力 | `n`、弱さの元 | 町の人がどれだけ食べてきたか（町ごと、0〜1）。足りない月に減り、足りた月に戻る。低いと、寒さ・悪い水・子供の病気の死が増える（`weaknessDeathMultiple`）。尽きた後は0より下（-2.5まで）も数え、長い飢えの死を決める。農村は土地の足りる家（`ruralBodyReserve`）と足りない家（`ruralPoorBodyReserve`）で別に持つ |
+| `hungerDeathRate` | 長い飢えの死亡 | 飢え死に、`FAMINE_RATE_SCALE`（前の定数） | 飢えが一番深い時に1年で死ぬ割合。村や家で飢えが招く病気を含み、流民とその病気は含まない。設定で、既定は0.6 |
+| `hungerDeathStartMonths` | 飢えて死に始めるまでの月数 | 死が始まる線 | 体の蓄えが尽きた後、食べられない月がさらに何か月続くと死に始めるか。設定で、既定は2.5 |
+| `landPoorFamilyShare` | 土地の足りない農家 | 貧しい農家、小作人の半分 | 自分の土地だけでは食べていけない農家の割合。先に飢える。設定で、既定は0.5 |
+| `landPoorBoughtShare` | 買うパンの割合 | — | 土地の足りない農家が、働いて得るパンの割合。設定で、既定は0.6 |
+| `landPoorBearablePrice` | 耐えられる値段 | 穀物の高い時（`isDearth()`） | 穀物の値段が平年の何倍まで、賃金でパンを買えるか。長い飢えが数えられるのも、これを超えた時だけ。設定で、既定は1.3 |
+| `townPoorShare` | 日銭で暮らす人 | 町の貧しい人、その日稼ぎ | 町の人のうち、蓄えが無く日々の稼ぎで食べる人の割合。主食が高いと買える量が減り、先に飢える。体の蓄えを別に持つ（`Burg.poorBodyReserve`）。設定で、既定はヨーロッパ0（分けない）・日本0.5 |
+| `townPoorBoughtShare` | 日銭で暮らす人が買う主食 | — | 日銭で暮らす人が自分のお金で買う主食の割合。残りは仕事に付く賄い。設定で、既定は0.6 |
+| `famineRefugees` | 流民 | 飢えて町へ逃げた人、避難民 | 飢えて村を離れ、町で施しを受ける農村の人（セルごとに1組）。町と農村のどちらの人口にも入らない。不満で離れる大人（逃散、`famineFlight.ts`）と区別する |
+| `hungerFlightRate` | 飢えて町へ逃げる割合 | — | 飢えが一番深い時に、土地の足りない農家の何割が1年で町へ逃げるか。設定で、既定は0.2 |
+| `refugeeDeathRate` | 流民の死亡 | — | 流民のうち1年に死ぬ割合。小屋の病気を含む。設定で、既定は0.5 |
+| `refugeeMealShare` | 流民への施し | — | 町の家が流民に買って渡す主食の、普段の量に対する割合。教区の施し（`grainChurchAlms`）と区別する。設定で、既定は0.5 |
+| `refugeeAlmsKeepMonths` | 施しの前に残す食費 | — | 町の家が流民に施す前に残す、自分たちの食費の月数。設定で、既定は1 |
+| `refugeeSicknessRate` | 流民が運ぶ病気 | 流民からうつる病気 | 流民が住民と同じ数いる時に、町の住民が1年に病気で死ぬ割合。流民の住民に対する比（`Burg.refugeeCrowding`）に比例する。設定で、既定は0.05 |
+| `farmGrainCarryoverMonths` | 農家の穀物の持ち越し | 農家の蓄え、`RURAL_HOUSEHOLD_FOOD_RESERVE_YEARS`（前の定数） | 新しい収穫が入る時に農家に残す食べ物の月数。市場の持ち越し（`stapleCarryoverMonths`）と区別する。設定で、既定は3 |
+| `getTownWorkCapacity()` | できる仕事 | 働き手への効き | 弱ったり寒かったりする町の職人と大工が、普段の何割の仕事をできるか（1〜0）。人数ではない |
 | `isClosedWoolMarket`、`getWoolOpenMarketIds` | 閉じた市場（羊毛） | 港でない市場 | 羊毛を地図の外へ出す港の市場（`getWoolExportPortIds`）でなく、そこへ羊毛を運べる取引の道も無い市場。2026-12-19 までは「港を持たない市場」だった（[labor-per-good.md](plan/labor-per-good.md) §10.23） |
 
 ## 市場の間の取引
@@ -173,6 +194,17 @@
 | `militiaArmsKgPerPerson`、`HOUSEHOLD_IRONWARE_GOODS` の Arms | 民兵の武具 | 家の武具 | 家が置く民兵の武具。住民1人あたりの鉄で数え、家が耐用年数で買い替える |
 | `armsBuildUpYears` | 揃える年数 | 武具庫を揃える年数 | 武具庫の足りない分を、毎月 目標 ÷（年数 × 12）ずつ注文して揃える年数 |
 | `fixtureLotsPerMonth`、`getCalibratedMonthlyLots()` | 町の下限 | 町の目標、生産の下限、floor | 町の人の数から出す、鍛冶などが毎月作る量の下限。延べ棒の値段の需要（`addCalibratedMetalInputDemand()`）の元にもなる |
+
+## 美術品の財産と宮廷画家
+
+設計は [art-collections.md](plan/art-collections.md)。
+
+| 識別子 | 呼び名 | ほかの呼び名 | 意味 |
+| --- | --- | --- | --- |
+| `artCollections` | 財産（美術品と宝飾の） | コレクション、蔵 | 国・人物・領主が買って持ち続けている美術品と宝飾。品ごとの点数と、買った時の代金 |
+| `namedArtworks` | 名のある作品 | — | 宮廷画家が描いた絵の記録。題・画家・年・持ち主の移り変わり |
+| `courtPainter`・`courtPainterPay` | 宮廷画家 | お抱え絵師 | 国に多くて1人の画家と、国庫から払う1年の手当 |
+| `recordUnfilledOrder()` | 注文（美術品の） | — | 領主や教会が頼んだが市場に無かった分。使用に足し、工房が見て作る |
 
 ## 鉱床と鉱山
 

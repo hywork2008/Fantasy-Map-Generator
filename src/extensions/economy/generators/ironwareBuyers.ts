@@ -34,6 +34,7 @@ import { getHorseMarketsByState } from "./horseIronwareBudget";
 import { getTownPopulationByMarket } from "./ironwareHouseholds";
 import { getTownIronwareMonthlyLots, TOWN_IRONWARE } from "./ironwareTradeDemand";
 import { Markets } from "./markets-generator";
+import { recordPayableShare } from "./payableDemand";
 import { debitRuralHouseholdWealth, getRuralHouseholdWealth } from "./ruralHouseholdWealth";
 import { ShipyardPriceDemand } from "./shipyardPriceDemand";
 import { setStock } from "./stockMoves";
@@ -56,7 +57,7 @@ function buyFarmShare(market: MarketList[number], goodId: number, requested: num
   const units = Math.min(requested, spare);
   if (!marketGood || !(units > 0) || !(marketGood.price > 0)) return 0;
   // Only the countryside pays, so its head count only has to be above zero for it to take the whole bill.
-  const purses = getHouseholdGoodsPurses(market, { towns: [], ruralPeople: 1 });
+  const purses = getHouseholdGoodsPurses(market, { towns: [], ruralPeople: 1 }, true);
   const bought = payForHouseholdGoods(market, purses, units, marketGood.price, false, goodId);
   if (!(bought > 0)) return 0;
   setStock(marketGood, goodId, Math.max(0, marketGood.stock - bought), "ironware.householdPurchase");
@@ -141,7 +142,11 @@ export function settleIronwareBuyers(): void {
         if (market.farmToolsYear) market.farmToolsYear[1] = rn(market.farmToolsYear[1] + units, 6);
       }
       // The farm families' share: the floor's head count over the town's (getMarketBuyerFactor), as the smiths make it.
-      if (country) buyFarmShare(market, good.i, lots.farm, spare());
+      if (country) {
+        const offered = Math.min(lots.town + lots.farm, spare() + townBought);
+        const farmBought = buyFarmShare(market, good.i, lots.farm, spare());
+        recordPayableShare(market, good.i, offered, townBought + farmBought);
+      }
     }
   }
 

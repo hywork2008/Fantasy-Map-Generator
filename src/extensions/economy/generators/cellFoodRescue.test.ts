@@ -54,6 +54,22 @@ describe("planCellFoodRescue", () => {
     expect(outcome.exportOutputUnits).toBeCloseTo(110 / 1.3, 6);
   });
 
+  it("presses the vintners' own wine before anything for the market (docs/plan/wine-buyers.md §3.1)", () => {
+    const grapes: CellFreshFoodInput = {
+      ...milk,
+      harvestedUnits: 1_000,
+      exportDemandUnits: 1_000,
+      reservePath: { outputGoodId: 2, inputPerOutput: 1 },
+      commercialPath: { outputGoodId: 3, inputPerOutput: 1.3 },
+      ownDrinkDemandUnits: 50
+    };
+    const [outcome] = planCellFoodRescue([grapes], { 1: 6 }, 100).outcomes;
+    // 150 raw units of labour: 65 for their own 50 casks, the other 85 pressed for sale.
+    expect(outcome.ownDrunkUnits).toBeCloseTo(50, 6);
+    expect(outcome.exportOutputUnits).toBeCloseTo(85 / 1.3, 6);
+    expect(outcome.producedUnits).toBeCloseTo(152, 6);
+  });
+
   it("does not turn the whole cell population into food processors after the reserve is full", () => {
     const plan = planCellFoodRescue([{ ...milk, harvestedUnits: 1_000, exportDemandUnits: 1_000 }], { 1: 6 }, 100);
     const [outcome] = plan.outcomes;

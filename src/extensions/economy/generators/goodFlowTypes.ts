@@ -46,6 +46,8 @@ export type GoodFlowCategory =
   | "forestGlass"
   /** Tar from the market's pine-forest kilns (forestTarKilns.ts). */
   | "forestTar"
+  /** Art and jewels an owner short of money sold back to a market (collectionSales.ts). */
+  | "collectionSale"
   /** Finished weapons stolen from an unsold market stock (armsTheft.ts). */
   | "theft"
   /** Horses and other uneaten live animals above a market's keep taken back to the farms' work (markets-generator.ts). */
@@ -83,4 +85,9 @@ export interface GoodFlowRecord {
   readonly guildDomain?: CraftKnowledgeDomain;
   /** Recipe output Good when this is a manufacturing input. */
   readonly relatedGoodId?: number;
+  /**
+   * The units never stood in the market's stock (cloth a farm family or a commissioned weaver wove and sewed at once, sand a glasshouse dug):
+   * a use of the good, but no draw on the market, so it is not demand for its price.
+   */
+  readonly offMarket?: true;
 }

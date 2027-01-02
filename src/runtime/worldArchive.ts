@@ -28,6 +28,7 @@ import { removeSimulationMilitaryStateMirrors } from "./simulationMilitaryState"
 import { assertValidSimulationRngState } from "./simulationRng";
 import { removeSimulationStateStateMirrors } from "./simulationStateState";
 import { migrateArchiveDocument } from "./worldArchiveMigrations";
+import { type ArchiveEntry, encodeJsonPieces, zipEntries } from "./worldArchiveWriter";
 
 export const WORLD_ARCHIVE_FORMAT = "fantasy-map-generator";
 /**
@@ -85,8 +86,6 @@ export interface WorldMigrationPipeline {
   migrate(staged: StagedWorld): Promise<MigratedWorld>;
   validate(migrated: MigratedWorld): Promise<ValidatedWorld>;
 }
-
-type JsonValue = null | boolean | number | string | JsonValue[] | { readonly [key: string]: JsonValue };
 
 interface TypedArrayDescriptor {
   readonly path: string;
@@ -445,15 +444,6 @@ function assertChecksum(path: string, expected: string, actual: string): void {
   if (expected !== actual) throw new Error(`Archive checksum mismatch for ${path}`);
 }
 
-function encodeBase64(bytes: Uint8Array): string {
-  let binary = "";
-  const chunkSize = 0x8000;
-  for (let offset = 0; offset < bytes.length; offset += chunkSize) {
-    binary += String.fromCharCode(...bytes.subarray(offset, offset + chunkSize));
-  }
-  return btoa(binary);
-}
-
 function parseManifest(value: unknown): ArchiveManifest {
   if (!isRecord(value)) throw new Error("Archive manifest is not an object");
   if (value.format !== WORLD_ARCHIVE_FORMAT) throw new Error("Unsupported archive format");
@@ -490,45 +480,21 @@ function safeProperty(target: Record<string, unknown>, key: string, value: unkno
 }
 
 interface EncodingContext {
-  readonly typedArrays: TypedArrayDescriptor[];
-  readonly bytes: Map<string, Uint8Array>;
-  nextTypedArray: number;
+  /** Copies of the typed arrays met so far, in path order. */
+  readonly typedArrays: { readonly path: string; readonly type: TypedArrayType; readonly bytes: Uint8Array }[];
 }
 
-async function encodeValue(value: unknown, context: EncodingContext, seen: WeakSet<object>): Promise<JsonValue> {
-  if (value === null || typeof value === "string" || typeof value === "number" || typeof value === "boolean")
-    return value;
+/** What the archive's JSON holds in place of `value`; plain values, records and arrays stay as they are. */
+function encodeArchiveValue(value: unknown, context: EncodingContext): unknown {
   if (value === undefined) return { $undefined: true };
   if (typeof value === "bigint" || typeof value === "function" || typeof value === "symbol") {
     throw new Error(`Archive cannot serialize ${typeof value}`);
   }
-  if (isTypedArray(value)) {
-    const type = typedArrayType(value);
-    const path = `typed-arrays/${context.nextTypedArray++}.bin`;
-    const bytes = new Uint8Array(value.buffer.slice(value.byteOffset, value.byteOffset + value.byteLength));
-    const descriptor: TypedArrayDescriptor = {
-      path,
-      type,
-      byteLength: bytes.byteLength,
-      checksum: await checksum(bytes)
-    };
-    context.typedArrays.push(descriptor);
-    context.bytes.set(path, bytes);
-    return { $typedArray: path };
-  }
-  if (!isRecord(value) && !Array.isArray(value)) throw new Error("Archive only supports plain records and arrays");
-  if (seen.has(value)) throw new Error("Archive cannot serialize cyclic values");
-  seen.add(value);
-  if (Array.isArray(value)) {
-    const encoded: JsonValue[] = [];
-    for (const item of value) encoded.push(await encodeValue(item, context, seen));
-    seen.delete(value);
-    return encoded;
-  }
-  const encoded: Record<string, JsonValue> = {};
-  for (const [key, entry] of Object.entries(value)) safeProperty(encoded, key, await encodeValue(entry, context, seen));
-  seen.delete(value);
-  return encoded;
+  if (!isTypedArray(value)) return value;
+  const path = `typed-arrays/${context.typedArrays.length}.bin`;
+  const bytes = new Uint8Array(value.buffer.slice(value.byteOffset, value.byteOffset + value.byteLength));
+  context.typedArrays.push({ path, type: typedArrayType(value), bytes });
+  return { $typedArray: path };
 }
 
 function decodeValue(
@@ -1104,16 +1070,28 @@ export class ChunkedWorldCodecAdapter implements WorldArchiveCodec {
     return header.length >= 4 && header[0] === 0x50 && header[1] === 0x4b && header[2] === 0x03 && header[3] === 0x04;
   }
 
+  /**
+   * Reads the whole document before the first await, so a document that shares the live world's values
+   * (`createWorldDocumentView`) is saved as it stood at the call.
+   */
   async encode(document: WorldDocument): Promise<Blob> {
     assertValidWorldDocument(document);
-    const context: EncodingContext = { typedArrays: [], bytes: new Map(), nextTypedArray: 0 };
-    const seen = new WeakSet<object>();
-    const [world, simulation, presentation] = await Promise.all([
-      encodeValue(document.world, context, seen),
-      encodeValue(document.simulation, context, seen),
-      encodeValue(document.presentation, context, seen)
-    ]);
+    const context: EncodingContext = { typedArrays: [] };
+    const replace = (value: unknown) => encodeArchiveValue(value, context);
+    const jsonEntries: ArchiveEntry[] = [
+      { path: "map/world.json", pieces: encodeJsonPieces(document.world, replace) },
+      { path: "simulation/core.json", pieces: encodeJsonPieces(document.simulation, replace) },
+      { path: "presentation.json", pieces: encodeJsonPieces(document.presentation, replace) }
+    ];
+    const identity = { mapId: document.world.mapId, seed: document.world.seed };
+    const extensionSchemaVersions = collectExtensionSchemaVersions(document.simulation.extensions);
 
+    const binaryEntries: ArchiveEntry[] = [];
+    const typedArrays: TypedArrayDescriptor[] = [];
+    for (const { path, type, bytes } of context.typedArrays) {
+      typedArrays.push({ path, type, byteLength: bytes.byteLength, checksum: await checksum(bytes) });
+      binaryEntries.push({ path, pieces: [bytes] });
+    }
     const opaqueExtensionChunks: OpaqueChunkManifest[] = [];
     for (const [index, chunk] of document.opaqueExtensionChunks.entries()) {
       const path = `extensions/${encodeURIComponent(chunk.extensionId)}/${index}.bin`;
@@ -1128,7 +1106,7 @@ export class ChunkedWorldCodecAdapter implements WorldArchiveCodec {
         checksum: actualChecksum,
         coreReferences: chunk.coreReferences
       });
-      context.bytes.set(path, bytes);
+      binaryEntries.push({ path, pieces: [bytes] });
     }
 
     const manifest: ArchiveManifest = {
@@ -1138,20 +1116,13 @@ export class ChunkedWorldCodecAdapter implements WorldArchiveCodec {
       endian: "little",
       createdAt: document.createdAt,
       updatedAt: document.updatedAt,
-      identity: { mapId: document.world.mapId, seed: document.world.seed },
-      typedArrays: context.typedArrays,
+      identity,
+      typedArrays,
       opaqueExtensionChunks,
-      extensionSchemaVersions: collectExtensionSchemaVersions(document.simulation.extensions)
+      extensionSchemaVersions
     };
-    const zip = new JSZip();
-    zip.file("manifest.json", JSON.stringify(manifest));
-    zip.file("map/world.json", JSON.stringify(world));
-    zip.file("simulation/core.json", JSON.stringify(simulation));
-    zip.file("presentation.json", JSON.stringify(presentation));
-    // Base64 is only JSZip's input transport. It writes these entries as raw
-    // bytes, avoiding cross-realm ArrayBuffer checks in browser test runners.
-    for (const [path, bytes] of context.bytes) zip.file(path, encodeBase64(bytes), { base64: true });
-    return zip.generateAsync({ type: "blob", compression: "DEFLATE" });
+    const manifestEntry = { path: "manifest.json", pieces: encodeJsonPieces(manifest, value => value) };
+    return zipEntries([manifestEntry, ...jsonEntries, ...binaryEntries]);
   }
 
   async decode(archive: RawArchive): Promise<StagedWorld> {
@@ -1314,12 +1285,51 @@ export function createWorldDocument(
     presentation,
     opaqueExtensionChunks
   }) as WorldDocument;
-  // `pack.cells` exposes dynamic columns only as a source-compatible adapter.
-  // A snapshot stores their single canonical copy under simulation.cells.
-  removeSimulationCellColumnMirrors(document.world, document.simulation);
-  removeSimulationBurgStateMirrors(document.world, document.simulation);
-  removeSimulationStateStateMirrors(document.world, document.simulation);
-  removeSimulationMilitaryStateMirrors(document.world, document.simulation);
-  removeExtensionStateSliceMirrors(document.world, document.simulation);
+  removeSimulationMirrors(document);
   return document;
+}
+
+/**
+ * The document of `createWorldDocument` without its copy of the world, for a save that reads it at once: only the
+ * objects whose fields are dropped or normalized on the way are copied, the rest is the live world's own.
+ */
+export function createWorldDocumentView(
+  world: WorldContext,
+  simulation: SimulationContext,
+  presentation: PresentationData,
+  opaqueExtensionChunks: readonly OpaqueExtensionChunk[]
+): WorldDocument {
+  flushReference(simulation);
+  const now = new Date().toISOString();
+  const { pack } = world;
+  const copyEntities = <T>(entities: T[]): T[] =>
+    Array.isArray(entities) ? entities.map(entity => (isRecord(entity) ? { ...entity } : entity)) : entities;
+  const document: WorldDocument = {
+    format: WORLD_ARCHIVE_FORMAT,
+    schemaVersion: WORLD_ARCHIVE_SCHEMA_VERSION,
+    createdAt: now,
+    updatedAt: now,
+    world: {
+      ...world,
+      pack: { ...pack, cells: { ...pack.cells }, burgs: copyEntities(pack.burgs), states: copyEntities(pack.states) }
+    },
+    // assertValidWorldDocument() replaces a field of `wilderness`.
+    simulation: { ...simulation, wilderness: { ...simulation.wilderness } },
+    presentation,
+    opaqueExtensionChunks
+  };
+  removeSimulationMirrors(document);
+  return document;
+}
+
+/**
+ * `pack.cells` exposes dynamic columns only as a source-compatible adapter.
+ * A snapshot stores their single canonical copy under simulation.cells.
+ */
+function removeSimulationMirrors({ world, simulation }: WorldDocument): void {
+  removeSimulationCellColumnMirrors(world, simulation);
+  removeSimulationBurgStateMirrors(world, simulation);
+  removeSimulationStateStateMirrors(world, simulation);
+  removeSimulationMilitaryStateMirrors(world, simulation);
+  removeExtensionStateSliceMirrors(world, simulation);
 }

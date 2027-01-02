@@ -18,7 +18,13 @@ import { getStrategicIndustryWorkersByBurg, getTradeWorkersByBurg } from "./basi
 import { getHousingBacklog, getRequiredDwellings, normalizeConstructionOperation } from "./constructionEmployment";
 import { countNamedSeats } from "./constructionHire";
 import { type BasicWorkersBreakdown, getBasicWorkersBreakdownByBurg } from "./craftWorkforce";
-import { getFuelKgPerResidentMonth, getTownServiceWorkPoints, type TownServiceWork } from "./townServiceWork";
+import { getMeanTownHaulage } from "./townHaulageLedger";
+import {
+  getFuelKgPerResidentMonth,
+  getTownResidentService,
+  getTownServiceWorkPoints,
+  type TownServiceWork
+} from "./townServiceWork";
 
 /**
  * Display-only adult labor ledger for a Burg (employment composition card).
@@ -29,9 +35,10 @@ import { getFuelKgPerResidentMonth, getTownServiceWorkPoints, type TownServiceWo
  * quarry crews converted from people to points, mines and smelters shared over their market's towns.
  * Counting quarry crews in people and whole mine crews in their own town put more workers in a town
  * than it had (docs/analytics/town-employment-20261215.md §2). The laundresses, barbers, water carriers and porters
- * are counted from the townspeople's use of them (townServiceWork.ts, docs/plan/labor-per-good.md §10 L5); adults
- * left after these are without work. The craftsmen times `fmg-craft-service-ratio` (town-employment-and-poor.md E1)
- * is kept only to compare with them.
+ * are counted from the townspeople's use of them (townServiceWork.ts, docs/plan/labor-per-good.md §10 L5), and the
+ * servants and clergy from the households and parishes (L6). Servants who do household care do it in place of the
+ * household's own adults, so their number is taken off the unpaid care. Adults left after these are without work.
+ * The craftsmen times `fmg-craft-service-ratio` (town-employment-and-poor.md E1) is kept only to compare with them.
  */
 
 /** Share of female adults counted as household care / domestic work (non-market). */
@@ -49,7 +56,7 @@ export interface BurgEmploymentComposition {
   adults: number;
   maleAdults: number;
   femaleAdults: number;
-  /** Non-market domestic / care band */
+  /** Unpaid domestic / care band, less the care the servants do */
   householdCare: number;
   /** Adults available for market work after household care */
   marketLaborForce: number;
@@ -66,6 +73,10 @@ export interface BurgEmploymentComposition {
   craft: number;
   /** The laundresses, barbers, water carriers and porters the townspeople use (townServiceWork.ts). */
   townServices: TownServiceWork;
+  /** Adult servants, those who do household care included (townServiceWork.ts). */
+  servants: number;
+  /** Parish clergy, monks, friars and nuns (townServiceWork.ts). */
+  clergy: number;
   /**
    * The craftsmen × `fmg-craft-service-ratio`: the trade, carrying, day labour, service and church workers the ratio
    * gives, to compare with `townServices`. Not counted as workers.
@@ -76,7 +87,10 @@ export interface BurgEmploymentComposition {
    * drives the megacity intake. Shown only: `craftServices` counts the town's service workers.
    */
   serviceDemand: number;
-  /** Workers counted: administration, mining, smelting, quarrying, construction, craft and townServices. */
+  /**
+   * Workers counted: administration, mining, smelting, quarrying, construction, craft, townServices, servants
+   * and clergy.
+   */
   assignedMarket: number;
   /** marketLaborForce − assignedMarket: adults without work (negative when the sectors ask more than the town has). */
   residual: number;
@@ -117,7 +131,9 @@ export function getBurgEmploymentComposition(
   const careFromHouseholds = popPoints * CARE_PER_HOUSEHOLD_POINTS;
   const careFromPregnancy = pregnant * CARE_PER_PREGNANT;
   // Care cannot exceed adults; prefer the tighter of sex-share vs household cap, then add pregnancy gently.
-  const householdCare = Math.min(adults, Math.min(careFromSex, careFromHouseholds) + careFromPregnancy * 0.25);
+  const careNeeded = Math.min(adults, Math.min(careFromSex, careFromHouseholds) + careFromPregnancy * 0.25);
+  const { servants, servantsInCare, clergy } = getTownResidentService(popPoints);
+  const householdCare = Math.max(0, careNeeded - servantsInCare);
 
   const marketLaborForce = Math.max(0, adults - householdCare);
 
@@ -133,7 +149,17 @@ export function getBurgEmploymentComposition(
   const craftServices = craft * getCraftServiceRatio();
   const rate = Math.max(1, populationRate || 1);
   const market = burg.market ? getMarketById(burg.market) : undefined;
+  // The market's freight and drink fall on its towns by their people.
+  const haulage = getMeanTownHaulage(market);
+  const marketTownPoints = pack.burgs.reduce(
+    (sum, town) =>
+      sum + (town?.i && !town.removed && town.market === burg.market ? Math.max(0, town.population ?? 0) : 0),
+    0
+  );
+  const townShare = market && marketTownPoints > 0 ? popPoints / marketTownPoints : 0;
   const townServices = getTownServiceWorkPoints({
+    freightKg: (haulage.tradeKg + haulage.buildingKg) * townShare,
+    drinkLiters: haulage.drinkLiters * townShare,
     populationPoints: popPoints,
     populationRate: rate,
     diet: market?.foodLedger?.monthlyConsumption?.dietByBurg?.[burgId],
@@ -143,7 +169,8 @@ export function getBurgEmploymentComposition(
   const summary = getBasicEmploymentSummary().find(record => record.burgId === burgId);
   const serviceDemand = summary?.serviceEmploymentDemand ?? 0;
 
-  const assignedMarket = administration + mining + smelting + quarrying + construction + craft + townServices.total;
+  const assignedMarket =
+    administration + mining + smelting + quarrying + construction + craft + townServices.total + servants + clergy;
   const residual = marketLaborForce - assignedMarket;
   const marketUnemployment = marketLaborForce > 0 && residual > 0 ? Math.min(1, residual / marketLaborForce) : 0;
 
@@ -185,8 +212,12 @@ export function getBurgEmploymentComposition(
       barbering: rn(townServices.barbering, 2),
       waterCarrying: rn(townServices.waterCarrying, 2),
       portage: rn(townServices.portage, 2),
+      freight: rn(townServices.freight, 2),
+      drinkSelling: rn(townServices.drinkSelling, 2),
       total: rn(townServices.total, 2)
     },
+    servants: rn(servants, 2),
+    clergy: rn(clergy, 2),
     craftServices: rn(craftServices, 2),
     serviceDemand: rn(serviceDemand, 2),
     assignedMarket: rn(assignedMarket, 2),
@@ -226,7 +257,7 @@ export function formatEmploymentCompositionSummary(composition: BurgEmploymentCo
   const u = rn(composition.marketUnemployment * 100, 1);
   return [
     `Adults ${composition.adults} (care ${composition.householdCare} → market ${composition.marketLaborForce})`,
-    `Assigned ${composition.assignedMarket} (craft ${composition.craft}, services ${composition.townServices.total}; by ratio ${composition.craftServices}) · residual ${composition.residual} · market u ${u}%`,
+    `Assigned ${composition.assignedMarket} (craft ${composition.craft}, services ${composition.townServices.total}, servants ${composition.servants}, clergy ${composition.clergy}; by ratio ${composition.craftServices}) · residual ${composition.residual} · market u ${u}%`,
     `Sources ${composition.sourceEra}: poor households ${composition.sourcePoorHouseholdShare.map(share => `${rn(share * 100)}%`).join("–")}`,
     `Focus: ${composition.recommendedFocus}`
   ].join("\n");

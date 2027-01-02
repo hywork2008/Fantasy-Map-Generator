@@ -8,6 +8,7 @@ export const ByproductTradeRows = () => (
     <MarketSliderRow setting="fullingSoapBarrelsPerLot" />
     <MarketSliderRow setting="bellowsLeatherPerLot" />
     <MarketSliderRow setting="byproductPriceStockMonths" />
+    <MarketSliderRow setting="tallowPriceAdjustmentRate" />
     <MarketSelectRow setting="byproductExport" modes={BYPRODUCT_EXPORT_MODES} />
     <MarketSliderRow setting="byproductExportReserveMonths" />
     <MarketSliderRow setting="byproductExportShare" />

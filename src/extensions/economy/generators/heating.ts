@@ -31,6 +31,7 @@ import type { Good } from "./goods-generator";
 import { isGoodEnabled } from "./goods-generator";
 import { recordGoodFlow } from "./goodsBalanceLedger";
 import { settleHearthAsh } from "./hearthAsh";
+import { getHeldTextileColdLoss } from "./heldTextiles";
 import type { HeatingLedger, Market } from "./marketTypes";
 import { fuelPriceShares, getPeatGood, PEAT_HEAT_PER_BALE } from "./peatFuel";
 import { creditRuralHouseholdWealth } from "./ruralHouseholdWealth";
@@ -266,6 +267,21 @@ function localHeatingFuels(
  * (docs/plan/town-household-reserve.md); 0 where the market sells no fuel.
  */
 export function getBurgAverageMonthlyFuelCost(burg: Burg, market: Market): number {
+  return fuelCostAt(burg, market, (cells, cell) => cells.temp?.[cell]);
+}
+
+/** The same at the month's own temperature. */
+export function getBurgMonthlyFuelCost(burg: Burg, market: Market): number {
+  return fuelCostAt(burg, market, (cells, cell) => cells.seasonalTemp?.[cell] ?? cells.temp?.[cell]);
+}
+
+type GridCells = ReturnType<typeof getWorldContext>["grid"]["cells"];
+
+function fuelCostAt(
+  burg: Burg,
+  market: Market,
+  readTemperature: (cells: GridCells, cell: number) => number | undefined
+): number {
   const world = getWorldContext();
   const people =
     Math.max(0, burg.population ?? 0) * Math.max(1, world.populationRate ?? 1) * Math.max(0, world.urbanization ?? 1);
@@ -273,8 +289,8 @@ export function getBurgAverageMonthlyFuelCost(burg: Burg, market: Market): numbe
   const wood = getGoods().find(good => good.name === "Wood" && isGoodEnabled(good));
   const fuel = localHeatingFuels(market, wood, getPeatGood())[0];
   if (!fuel || !(fuel.price > 0)) return 0;
-  const annualMean = world.grid.cells.temp?.[world.pack.cells.g[burg.cell]];
-  const temperature = Number.isFinite(annualMean) ? (annualMean as number) : COMFORT_TEMPERATURE_C;
+  const temperatureC = readTemperature(world.grid.cells, world.pack.cells.g[burg.cell]);
+  const temperature = Number.isFinite(temperatureC) ? (temperatureC as number) : COMFORT_TEMPERATURE_C;
   const units = (people / PEOPLE_PER_HEATING_MARKET_LOT) * getFuelPerLot(market.heatingLedger, temperature);
   return (units * fuel.price) / fuel.heatPerUnit;
 }
@@ -282,6 +298,15 @@ export function getBurgAverageMonthlyFuelCost(burg: Burg, market: Market): numbe
 /** Returns the persisted heating record for a market, if it has settled at least once. */
 export function getHeatingLedger(marketId: number): HeatingLedger | undefined {
   return getMarkets().find(market => market.i === marketId)?.heatingLedger;
+}
+
+/** A town's cold this month by cause: how cold it was, and the shares of warmth lost for want of each. */
+export type TownColdEvent = { burgId: number; coldness: number; fuel: number; blankets: number; clothes: number };
+let townColdObserver: ((event: TownColdEvent) => void) | null = null;
+
+/** Observation only (docs/analytics): sees each town's cold by cause as `Burg.coldExposure` is set. */
+export function setTownColdObserver(observer: ((event: TownColdEvent) => void) | null): void {
+  townColdObserver = observer;
 }
 
 type BurgFuelNeed = { burgId: number; heat: number; cooking: number; coldness: number; burg: Burg };
@@ -316,7 +341,7 @@ function recordHeatingDraw(goodId: number, units: number, marketId: number): voi
  * out of their own purse; the money goes to the countryside that cut and carted the Wood, and to
  * the market for its Coal. Wood is drawn first; Coal is a higher-energy fallback. A town that cannot
  * pay or find its fuel cooks first and goes cold: `Burg.coldExposure` (0..1) is the unheated share
- * of its heating need weighted by how cold the month is, and host demography and the urban health
+ * of its heating need, joined with thin bedding and clothes (heldTextiles.ts), weighted by how cold the month is, and host demography and the urban health
  * pressure read it (docs/plan/farm-labour-calibration.md §23).
  * The market then buys the towns' hearth ash as far as its Ash use wants (hearthAsh.ts).
  */
@@ -420,7 +445,12 @@ export function settleMonthlyHeating(): void {
       const unmet = Math.max(0, heatLeft - coalUnits * COAL_HEAT_PER_UNIT);
       // Cooking comes first: the shortfall falls on heating.
       const unheated = Math.min(need.heat, unmet);
-      need.burg.coldExposure = rn(need.heat > 0 ? clamp01(unheated / need.heat) * clamp01(need.coldness) : 0, 4);
+      const fuel = need.heat > 0 ? clamp01(unheated / need.heat) : 0;
+      const lost = getHeldTextileColdLoss(need.burg);
+      // Each protects a part of what the others leave; a full set of bedding and clothes leaves the fuel's share as it is.
+      const lack = fuel + (1 - fuel) * (1 - (1 - lost.blankets) * (1 - lost.clothes));
+      need.burg.coldExposure = rn(need.heat > 0 ? lack * clamp01(need.coldness) : 0, 4);
+      townColdObserver?.({ burgId: need.burgId, coldness: clamp01(need.coldness), fuel, ...lost });
       urbanCoal += coalUnits;
       recordCountrysideFlow(market.i, need.burgId, coal?.i, coalUnits, "inbound");
       urbanUnmet += unmet;

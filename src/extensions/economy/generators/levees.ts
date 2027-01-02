@@ -19,15 +19,10 @@ import {
 } from "@/extensions/economy/economyContext";
 import { rn } from "@/extensions/hostUtils";
 import type { PackedGraphCells } from "@/types/PackedGraph";
-import {
-  CIVIL_INFRASTRUCTURE_MAINTENANCE_RATE,
-  consumeNamed,
-  debitTreasury,
-  LEVEE_BUDGET,
-  marketIdForBurg
-} from "./chemMedCommon";
+import { CIVIL_INFRASTRUCTURE_MAINTENANCE_RATE, debitTreasury, LEVEE_BUDGET, marketIdForBurg } from "./chemMedCommon";
 import type { Levee, LeveeSite } from "./leveeTypes";
 import { nominal } from "./moneyScale";
+import { drawWaterworksMaterials } from "./waterworksMaterials";
 
 /** A State may maintain several levee reaches at once — looser than Dam's 3, since a reach is
  *  cheaper (LEVEE_BUDGET) and structurally more numerous than a point-source dam. */
@@ -123,10 +118,7 @@ export class LeveesModule {
     // Annual input scale: calibration TBD. Stone/Timber are the embankment fill and timber
     // revetment, built and maintained the same way every year — more Timber-heavy than Dam's
     // weir since a levee is earthwork, not masonry with an intake.
-    const stone = consumeNamed(marketId, "Stone", 1, levee.stateId);
-    const timber = consumeNamed(marketId, "Timber", 3, levee.stateId);
-    const coverage = Math.min(1, stone / 1, timber / 3);
-    levee.utilization = rn(Math.max(0, coverage), 4);
+    levee.utilization = rn(drawWaterworksMaterials(marketId, levee.stateId, { stoneTonnes: 1, timberBeams: 3 }), 4);
 
     if (levee.utilization >= 0.5) {
       levee.lastFailureReason = undefined;

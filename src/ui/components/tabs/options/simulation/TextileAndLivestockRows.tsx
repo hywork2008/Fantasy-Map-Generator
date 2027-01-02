@@ -19,6 +19,7 @@ export const TextileAndLivestockRows = () => {
       <MarketSliderRow setting="childWardrobeFactor" />
       <MarketSliderRow setting="poorWardrobeFactor" />
       <MarketSliderRow setting="undyedWoolWardrobeShare" />
+      <MarketSliderRow setting="dyedLinenWardrobeShare" />
       <MarketSliderRow setting="sheepPerRuralPerson" />
       <MarketSelectRow setting="sheepTargetRange" modes={SHEEP_TARGET_RANGE_MODES} />
       <MarketSelectRow setting="woolHerdBalance" modes={WOOL_HERD_BALANCE_MODES} />
@@ -26,6 +27,8 @@ export const TextileAndLivestockRows = () => {
       <MarketSliderRow setting="closedWoolHerdMargin" />
       <MarketSliderRow setting="closedWoolHerdFactorMin" />
       <MarketSliderRow setting="woadHectaresPerThousandPeople" />
+      <MarketSliderRow setting="madderHectaresPerThousandPeople" />
+      <MarketSliderRow setting="madderDyeShare" />
       <MarketSelectRow setting="livestockEraScaling" modes={LIVESTOCK_ERA_SCALING_MODES} />
       <MarketSelectRow
         setting="livestockEraFloor"

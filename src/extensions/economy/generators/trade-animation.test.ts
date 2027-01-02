@@ -195,26 +195,33 @@ describe("findRoutePath", () => {
     ]);
   });
 
-  it("caches results for a (startCell, endCell) pair instead of recomputing every call", () => {
+  it("caches results for a (startCell, endCell) pair while the network stays the same", () => {
     worldContext.pack = makePack({ 0: { 1: 0 }, 1: { 0: 0 } }, [{ i: 0, group: "roads" }]) as unknown as PackedGraph;
     const first = ta.findRoutePath(0, 1);
     expect(first).not.toBeNull();
-
-    // Mutate the route network so a fresh computation would now return null.
-    worldContext.pack = makePack() as unknown as PackedGraph;
-    const second = ta.findRoutePath(0, 1);
-
-    // Cached: still the original (now-stale) result, not recomputed against the new pack.
-    expect(second).toEqual(first);
+    expect(ta.findRoutePath(0, 1)).toBe(first);
   });
 
-  it("clearRouteCache() forces the next call to recompute against the current pack", () => {
-    worldContext.pack = makePack({ 0: { 1: 0 }, 1: { 0: 0 } }, [{ i: 0, group: "roads" }]) as unknown as PackedGraph;
+  it("searches again when a route has joined the network (reload-shipyards-and-routes-20261227.md)", () => {
+    const pack = makePack({ 0: { 1: 0 }, 1: { 0: 0 } }, [{ i: 0, group: "roads" }]);
+    worldContext.pack = pack as unknown as PackedGraph;
+    expect(ta.findRoutePath(0, 2)).toBeNull();
+
+    // As connectRoutes.ts adds one: into the same routes and links.
+    pack.routes.push({ i: 1, group: "trails" });
+    pack.cells.routes[1][2] = 1;
+    pack.cells.routes[2] = { 1: 1 };
+    expect(ta.findRoutePath(0, 2)).not.toBeNull();
+  });
+
+  it("clearRouteCache() forces the next call to recompute on the same network", () => {
+    const pack = makePack({ 0: { 1: 0 }, 1: { 0: 0 } }, [{ i: 0, group: "roads" }]);
+    worldContext.pack = pack as unknown as PackedGraph;
     expect(ta.findRoutePath(0, 1)).not.toBeNull();
 
-    worldContext.pack = makePack() as unknown as PackedGraph;
+    delete pack.cells.routes[0];
+    expect(ta.findRoutePath(0, 1)).not.toBeNull();
     ta.clearRouteCache();
-
     expect(ta.findRoutePath(0, 1)).toBeNull();
   });
 

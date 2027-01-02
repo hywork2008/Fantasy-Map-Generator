@@ -4,7 +4,7 @@
 Refuses a command that puts work in the background or runs it in parallel, and one that may be heavy while as many heavy
 processes run as the machine's memory allows, or memory is short. A machine with 32 GB or more runs several at once and
 counts only this project's; a smaller one runs one and counts everybody's. See the rule on heavy processes in AGENTS.md.
-Any fault here lets the command through.
+Maps may also be measured two at a time through scripts/measureMaps.mjs. Any fault here lets the command through.
 """
 import json
 import os
@@ -19,6 +19,8 @@ MAY_BE_HEAVY = re.compile(r"(?:^|[\s;|&(/])(?:node|npm|npx|tsx|vitest|playwright
 RUNNING = re.compile(
     r"node_modules/(?:\.bin/)?vitest|typescript/(?:bin|lib)/tsc|@typescript/\S*/tsc|playwright test"
     r"|ms-playwright/chromium|chrome-headless"
+    # Map measurements: the runner that may pair them, and probes started by hand.
+    r"|scripts/measureMaps\.mjs|docs/(?:analytics|run)/\S+\.m[jt]s"
 )
 # A shell only mentions the process it runs, which is listed itself.
 SHELL = re.compile(r"\s*\d+ (?:\S*/)?-?(?:ba|z|da)?sh\s")

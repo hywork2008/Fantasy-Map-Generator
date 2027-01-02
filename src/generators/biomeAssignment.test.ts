@@ -142,7 +142,7 @@ describe("biomeAssignment", () => {
           {
             ...base,
             temperature: 6,
-            moisture: 12,
+            moisture: 8,
             height: 35,
             x,
             y
@@ -157,6 +157,24 @@ describe("biomeAssignment", () => {
       if (hit) break;
     }
     expect(hit).toBe("coldSteppe");
+  });
+
+  it("judges dryness by rain and temperature together", () => {
+    const dryBiomes = (temperature: number, moisture: number) => {
+      const found = new Set<string | null>();
+      for (let x = 0; x < 500; x += 20) {
+        for (let y = 0; y < 500; y += 20) {
+          const cell = { ...base, temperature, moisture, height: 25, x, y };
+          const options = { profile: "global", seed: 11, volcanicSoilStrength: 50 } as const;
+          found.add(classifySpecialBiome(cell, options));
+          found.add(applyRegionalForestMask("grassland", cell, options));
+        }
+      }
+      return ["xericShrubland", "coldSteppe"].filter(key => found.has(key));
+    };
+    // 600 mm: humid at eastern England's 10 °C, semi-arid at 25 °C.
+    expect(dryBiomes(10, 10)).toEqual([]);
+    expect(dryBiomes(25, 10)).toEqual(["xericShrubland"]);
   });
 
   it("can assign tropical dry forest between savanna and seasonal forest moisture", () => {

@@ -431,6 +431,22 @@ describe("shipyardQueue", () => {
       expect(yard.materials.Ropes).toBeCloseTo((DEFAULT_SHIPYARD_BUILD_POINTS_PER_YEAR / 4) * 0.17, 9);
     });
 
+    it("does not count work banked before the keel is weighed as settled", () => {
+      const burgs = makeBurgs([{ i: 1, state: 0, market: 1 }]);
+      const candidates: ShipyardCandidate[] = [{ burgId: 1, forestRatio: 0.5, loggingCellId: 9 }];
+      const queue = { shipClassId: "sloop", owner: "market" as const, progress: 0, pendingWorkPoints: 2 };
+      getShipbuildingRuntimeState().queues[1] = queue;
+      const [banked] = getYardMaterialOutlook(candidates, burgs);
+      expect(banked.workPoints).toBeGreaterThan(0);
+      expect(banked.settledWorkPoints).toBe(0);
+      expect(banked.settledMaterials?.Ropes).toBe(0);
+
+      getShipbuildingRuntimeState().queues[1] = { ...queue, approvedKeelClassId: "sloop" };
+      const [approved] = getYardMaterialOutlook(candidates, burgs);
+      expect(approved.settledWorkPoints).toBe(approved.workPoints);
+      expect(approved.settledMaterials).toEqual(approved.materials);
+    });
+
     it("shares one window between a market's order and the yard's own queue, in that order", () => {
       const burgs = makeBurgs([
         { i: 1, state: 0, x: 0, y: 0, market: 1 },

@@ -14,6 +14,7 @@ import type { Burg, CultureType } from "@/extensions/hostTypes";
 import { minmax, rn } from "@/extensions/hostUtils";
 import { getMarketSettings } from "@/simulation/marketSettings";
 import { postBurgCash } from "./accounts";
+import { getTownWorkCapacity } from "./bodyReserve";
 import { creditHouseholdWealth } from "./burgMarketLedgers";
 import type { ConstructionOperation, LegacyConstructionOperation } from "./constructionEmploymentTypes";
 import { DEFAULT_PEOPLE_PER_POPULATION_POINT, pointsToPeople } from "./craftScale";
@@ -28,6 +29,7 @@ import {
 import { Markets } from "./markets-generator";
 import { CONSTRUCTION_TOTAL_PER_THOUSAND } from "./occupationalCalibration";
 import { getSubsistenceWage } from "./subsistenceWage";
+import { getTownNeedsKept } from "./textileDemand";
 
 export type { ConstructionOperation, LegacyConstructionOperation } from "./constructionEmploymentTypes";
 export {
@@ -496,10 +498,11 @@ function consumeMaterialMonthly(
   marketId: number,
   good: { i: number; name: string } | undefined,
   annualNeed: number,
-  payerBurgId: number
+  payerBurgId: number,
+  keep: number
 ): number {
   if (!good || annualNeed <= 0 || !isGoodEnabled(good)) return 0;
-  return Markets.consumeForConstruction(marketId, good.i, annualNeed / 12, MATERIAL_STOCK_SHARE, payerBurgId);
+  return Markets.consumeForConstruction(marketId, good.i, annualNeed / 12, MATERIAL_STOCK_SHARE, payerBurgId, keep);
 }
 
 /**
@@ -682,9 +685,15 @@ export class ConstructionOperationsModule {
           populationRate
         );
       }
-      const paidShare = payConstructionWages(burg, operation.marketId, workingPeople);
+      // Hungry and cold builders do, and are paid for, less of the work.
+      const capacity = getTownWorkCapacity(burg);
+      const paidShare = payConstructionWages(burg, operation.marketId, workingPeople * capacity) * capacity;
       masonFactor *= paidShare;
       carpenterFactor *= paidShare;
+
+      // The households buy the materials with what they do not need for food, fuel and cloth.
+      const market = Markets.get(operation.marketId);
+      const keep = market ? getTownNeedsKept(burg, market) : 0;
 
       const masonMaterial = recipe.stone + recipe.brick;
       const stoneFrac = masonMaterial > 0 ? recipe.stone / masonMaterial : 0;
@@ -705,7 +714,8 @@ export class ConstructionOperationsModule {
             concreteGood.i,
             concreteNeededMonthly,
             MATERIAL_STOCK_SHARE,
-            operation.burgId
+            operation.burgId,
+            keep
           );
           stoneCoveredAnnual += concreteConsumedMonthly * ROMAN_CONCRETE_STONE_EFFICIENCY * 12;
         }
@@ -716,7 +726,8 @@ export class ConstructionOperationsModule {
               operation.marketId,
               stoneGood,
               stoneNeedAnnual - stoneCoveredAnnual,
-              operation.burgId
+              operation.burgId,
+              keep
             ) * 12;
         }
       }
@@ -725,7 +736,7 @@ export class ConstructionOperationsModule {
       let brickCoveredAnnual = 0;
       if (brickNeedAnnual > 0) {
         brickCoveredAnnual =
-          consumeMaterialMonthly(operation.marketId, brickGood, brickNeedAnnual, operation.burgId) * 12;
+          consumeMaterialMonthly(operation.marketId, brickGood, brickNeedAnnual, operation.burgId, keep) * 12;
       }
       const brickFactor = brickNeedAnnual > 0 ? Math.min(1, brickCoveredAnnual / brickNeedAnnual) : 1;
 
@@ -748,7 +759,8 @@ export class ConstructionOperationsModule {
           woodGood.i,
           woodNeededAnnual / 12,
           MATERIAL_STOCK_SHARE,
-          operation.burgId
+          operation.burgId,
+          keep
         );
         woodFactor = woodNeededAnnual > 0 ? Math.min(1, (consumed * 12) / woodNeededAnnual) : 1;
       }
@@ -759,7 +771,8 @@ export class ConstructionOperationsModule {
           operation.marketId,
           woodGood,
           (residents / 1000) * HARBOUR_WOOD_PER_1000_RESIDENTS_ANNUAL,
-          operation.burgId
+          operation.burgId,
+          keep
         );
       }
 
@@ -767,7 +780,13 @@ export class ConstructionOperationsModule {
       // the town grows (docs/plan/dyes-lead-pewter-1300.md §3.1). A Lead Ingot is a tonne.
       if (leadKgPerPerson > 0) {
         const residents = getUrbanPeople(burg.population ?? 0, populationRate);
-        consumeMaterialMonthly(operation.marketId, leadGood, (residents * leadKgPerPerson) / 1000, operation.burgId);
+        consumeMaterialMonthly(
+          operation.marketId,
+          leadGood,
+          (residents * leadKgPerPerson) / 1000,
+          operation.burgId,
+          keep
+        );
       }
 
       const laborFactor = masonShare * masonFactor + (1 - masonShare) * carpenterFactor;

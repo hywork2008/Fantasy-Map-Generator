@@ -7,6 +7,7 @@ import { BiomeConstants, HeightThreshold, VolcanoConstants } from "@/data/consta
 import type { StandardBiomeKey } from "@/types/biome";
 import type { BiomeRegionProfile } from "@/types/biomeRegion";
 import { minmax } from "@/utils";
+import { precipitationProxyToMillimeters } from "@/utils/precipitationUnits";
 
 export interface CellBiomeClimate {
   readonly moisture: number;
@@ -152,12 +153,19 @@ function isMediterraneanCandidate(c: CellBiomeClimate): boolean {
   );
 }
 
+/** De Martonne aridity index of the cell: annual mm / (mean °C + 10). Lower is drier. */
+function aridityIndex(c: CellBiomeClimate): number {
+  const annualMm = precipitationProxyToMillimeters(Math.max(0, c.moisture - BiomeConstants.MOISTURE_BASE));
+  return annualMm / Math.max(1, c.temperature + 10);
+}
+
 function isXericCandidate(c: CellBiomeClimate): boolean {
   return (
     c.temperature >= BiomeConstants.XERIC_MIN_TEMP &&
     c.temperature <= BiomeConstants.XERIC_MAX_TEMP &&
     c.moisture >= BiomeConstants.XERIC_MIN_MOISTURE &&
     c.moisture <= BiomeConstants.XERIC_MAX_MOISTURE &&
+    aridityIndex(c) < BiomeConstants.XERIC_MAX_ARIDITY_INDEX &&
     !c.hasRiver
   );
 }
@@ -198,6 +206,7 @@ export function isColdSteppeCandidate(c: CellBiomeClimate): boolean {
     c.temperature <= BiomeConstants.COLD_STEPPE_MAX_TEMP &&
     c.moisture >= BiomeConstants.COLD_STEPPE_MIN_MOISTURE &&
     c.moisture <= BiomeConstants.COLD_STEPPE_MAX_MOISTURE &&
+    aridityIndex(c) < BiomeConstants.COLD_STEPPE_MAX_ARIDITY_INDEX &&
     c.height >= HeightThreshold.WATER_MAX_HEIGHT &&
     c.height <= BiomeConstants.COLD_STEPPE_MAX_HEIGHT &&
     !(c.hasRiver && c.flux >= BiomeConstants.FLOODED_FOREST_MIN_FLUX)

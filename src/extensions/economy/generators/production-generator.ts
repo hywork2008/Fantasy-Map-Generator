@@ -160,7 +160,7 @@ export class ProductionModule implements ProductionStages {
     index: ProductionIndex,
     decision: ProductionDecision,
     laborBudget: number
-  ): { yieldLots: number; laborUsed: number } {
+  ): { yieldLots: number; laborUsed: number; undoneLots?: number } {
     return executeManufacture(state, index, decision, laborBudget);
   }
 

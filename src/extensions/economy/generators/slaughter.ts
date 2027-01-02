@@ -3,8 +3,8 @@
  *
  * Cattle, sheep, pigs and goats reach the market as live heads. This pass runs after
  * craft and before household demand, and turns whatever heads remain into their
- * carcass byproducts: rendered tallow by weight (tallowKgPerHead) and a hide per
- * cow. One carcass gives both. Horses, camels and
+ * carcass byproducts: rendered tallow by weight (tallowKgPerHead), a hide per
+ * cow, and the sheep- and goatskins the leather goods take. One carcass gives both. Horses, camels and
  * other draft animals are not food-tagged and stay in the market. Chickens stay
  * too: their catalog product is eggs, not a hide or tallow.
  *
@@ -25,17 +25,15 @@ import {
 } from "@/extensions/economy/economyContext";
 import type { Burg } from "@/extensions/hostTypes";
 import { rn } from "@/extensions/hostUtils";
-import { getGrainRation } from "@/generators/grainRation";
 import { getMarketSettings } from "@/simulation/marketSettings";
 import { getPerPersonNeeds } from "@/simulation/regionalNeeds";
 import { postMarketCash, setMarketCash } from "./accounts";
 import { recordCountrysideFlow } from "./approachLedger";
 import { debitHouseholdWealth, getHouseholdWealth } from "./burgMarketLedgers";
 import { getMarketPriceLevel } from "./currencySufficiency";
-import { getTownNeedLots } from "./foodConstants";
-import { getMarketClimate, recordFoodMarketIntake } from "./foodProcessingLedger";
+import { getMarketClimate, getMarketPeople, recordFoodMarketIntake } from "./foodProcessingLedger";
 import { FARMGATE_PRICE_SHARE } from "./foodProduction";
-import { isRuralTallowCandlesHomeDip } from "./footwearDemand";
+import { getFootwearAnnualLotsPerPerson, isRuralTallowCandlesHomeDip } from "./footwearDemand";
 import { GOOD_MEASURES, WAIN_KG } from "./goodMeasureCatalog";
 import type { Good } from "./goods-generator";
 import { isGoodEnabled } from "./goods-generator";
@@ -49,6 +47,7 @@ import type { Market } from "./marketTypes";
 import { rennetBarrelsFromCalfAbomasa } from "./rennet";
 import { creditRuralHouseholdWealth } from "./ruralHouseholdWealth";
 import { setStock } from "./stockMoves";
+import { getTownNeedsKept } from "./textileDemand";
 
 /**
  * Heads that give one roll (a hide) of Leather when the catalogue's Leather has no recipe: a hide is
@@ -56,6 +55,22 @@ import { setStock } from "./stockMoves";
  * for one; an older catalogue's Leather recipe, if it has one, wins.
  */
 const LEATHER_HEADS_PER_ROLL: Readonly<Record<string, number>> = { Cattle: 1 };
+
+/** Animals whose skins the glovers, pursers and whittawyers use. */
+const SOFT_SKIN_SPECIES: ReadonlySet<string> = new Set(["Sheep", "Goats"]);
+/** Sheep- or goatskins with the leather of a cowhide, by area: 5-9 square feet against 45-55 today. */
+export const SOFT_SKINS_PER_HIDE = 7;
+
+/**
+ * Leather rolls a month a market's glovers and pursers cut from sheep- and goatskin: `sheepGoatLeatherShare` of its
+ * people's leather goods. Only this much is taken in: the rest of the skins had no use in the market's goods, and the
+ * shoes of about 1300 were calf and cattle (docs/analytics/farm-leather-20270102.md).
+ */
+function getSoftSkinNeed(market: Market): number {
+  const share = getMarketSettings().sheepGoatLeatherShare;
+  const lots = share > 0 ? getFootwearAnnualLotsPerPerson("Leather Goods") : undefined;
+  return lots ? (getMarketPeople(market) * lots * share) / 12 : 0;
+}
 
 /**
  * Food-herd species slaughtered into carcass meat (and rendered tallow for ruminants).
@@ -172,26 +187,9 @@ export interface SlaughterResult {
 export const getUrbanMeatKgPerPersonYear = (): number => getPerPersonNeeds().urbanMeat.amount;
 /**
  * Share of a town household purse, after this month's staple bill, the month's meat may take
- * (provisional). When the staple is not yet paid, its bill is held back from the purse first.
+ * (provisional), after what its households keep back for food, fuel and cloth.
  */
 export const MEAT_HOUSEHOLD_CASH_SHARE = 0.1;
-
-/**
- * Calendar months whose staple bill households have paid ahead of their production settlement.
- * The month's food is settled before its production (monthlySettlement.ts), so
- * that production must not hold the bill back a second time. 0 outside a settlement.
- */
-let prepaidStapleMonths = 0;
-
-/** The food calendar paid a month's staple bill; its production is still to run. */
-export function recordStapleBillPaid(): void {
-  prepaidStapleMonths++;
-}
-
-/** Drops prepaid months whose settlement will not run slaughter (Fast-Forward, reset). */
-export function clearPrepaidStapleBills(): void {
-  prepaidStapleMonths = 0;
-}
 
 /** Heads of `animal` one unit of `output` consumes, when the recipe is that animal alone. */
 export function singleIngredientHeads(output: Good, animalId: number): number | undefined {
@@ -301,8 +299,6 @@ export function settleSlaughter(eligibleCalfHeadsByMarket?: ReadonlyMap<number, 
   if (isWinterSlaughterExperimentEnabled()) return result;
   if (!animals.length || (!tallow && !leather)) return result;
 
-  const stapleBillPaid = prepaidStapleMonths > 0;
-  if (stapleBillPaid) prepaidStapleMonths--;
   const townsByMarket = meat ? getTownsByMarket() : undefined;
   // Lean stock give lighter carcasses: less meat and tallow, the same hides (docs/plan/livestock-lean-condition.md).
   const leanFactors = getMarketLeanCarcassFactors();
@@ -311,8 +307,10 @@ export function settleSlaughter(eligibleCalfHeadsByMarket?: ReadonlyMap<number, 
   const farmTallowNeed = tallow ? getFarmTallowNeed() : new Map<number, number>();
   const farmLeatherNeed = leather ? getFarmLeatherNeed() : new Map<number, number>();
   const burgs = getWorldContext().pack.burgs ?? [];
+  const usesSoftSkins = goods.some(good => good.name === "Leather Goods" && isGoodEnabled(good));
   for (const market of getMarkets()) {
     let meatKg = 0;
+    let softSkins = 0;
     let marketTallow = 0;
     let marketLeather = 0;
     const lean = leanFactors.get(market.i) ?? 1;
@@ -324,10 +322,12 @@ export function settleSlaughter(eligibleCalfHeadsByMarket?: ReadonlyMap<number, 
       const leatherHeads = leather
         ? (singleIngredientHeads(leather, animal.i) ?? LEATHER_HEADS_PER_ROLL[animal.name])
         : undefined;
-      if (tallowKg === undefined && leatherHeads === undefined) continue;
+      const softSkin = SOFT_SKIN_SPECIES.has(animal.name);
+      if (tallowKg === undefined && leatherHeads === undefined && !softSkin) continue;
       const row = market.goods[animal.i];
       const heads = row?.stock ?? 0;
       if (!(heads > 0.001)) continue;
+      if (softSkin) softSkins += heads;
       setStock(row!, animal.i, 0, "slaughter.heads");
       recordGoodFlow({
         direction: "sink",
@@ -354,6 +354,14 @@ export function settleSlaughter(eligibleCalfHeadsByMarket?: ReadonlyMap<number, 
       result.rennet += rennetUnits;
       meatKg += heads * getLivestockBodyProfile(animal.name, stateId, market.i).edibleMeatKg * carcass;
     }
+    if (leather && usesSoftSkins && softSkins > 0) {
+      const soft = rn(Math.min(softSkins / SOFT_SKINS_PER_HIDE, getSoftSkinNeed(market)), 2);
+      if (soft > 0) {
+        credit(market, leather, soft);
+        result.leather = rn(result.leather + soft, 2);
+        result.leatherByMarket.set(market.i, soft);
+      }
+    }
     if (leather && marketLeather > 0) {
       const kept = rn(Math.min(marketLeather, farmLeatherNeed.get(market.i) ?? 0), 2);
       const credited = rn(marketLeather - kept, 2);
@@ -373,14 +381,7 @@ export function settleSlaughter(eligibleCalfHeadsByMarket?: ReadonlyMap<number, 
       market.meatKilogramsThisCycle = (market.meatKilogramsThisCycle ?? 0) + meatKg;
       const units = meatKg / WAIN_KG;
       result.meat += units;
-      result.meatSold += sellMeat(
-        market,
-        meat,
-        units,
-        townsByMarket?.get(market.i) ?? [],
-        stapleBillPaid,
-        result.meatBoughtByBurg
-      );
+      result.meatSold += sellMeat(market, meat, units, townsByMarket?.get(market.i) ?? [], result.meatBoughtByBurg);
     }
   }
   return result;
@@ -397,9 +398,8 @@ function getTownsByMarket(): Map<number, Burg[]> {
 
 /**
  * The market's towns buy this month's fresh Meat from their household purses, each its share of
- * what the carcasses gave, up to its people's need and the cash left after the staple bill (held
- * back unless `stapleBillPaid` says the purse has already paid it this month). The
- * farm families who sent the herds are paid FARMGATE_PRICE_SHARE of what sold; the rest is the
+ * what the carcasses gave, up to its people's need and a part of the cash left after the coming food,
+ * fuel and cloth (getTownNeedsKept). The farm families who sent the herds are paid FARMGATE_PRICE_SHARE of what sold; the rest is the
  * market's margin. Meat the towns did not buy is eaten by those families and never stands in stock
  * (docs/plan/livestock-meat-sales.md §3). Returns the wains sold.
  */
@@ -408,7 +408,6 @@ function sellMeat(
   meat: Good,
   units: number,
   towns: readonly Burg[],
-  stapleBillPaid: boolean,
   boughtByBurg: Map<number, number>
 ): number {
   const world = getWorldContext();
@@ -427,18 +426,15 @@ function sellMeat(
     marketId: market.i,
     burgId: market.centerBurgId
   });
-  const staple = getGoods().find(good => good.tags.includes("stapleFood"));
-  const staplePrice = staple && !stapleBillPaid ? (market.goods[staple.i]?.price ?? staple.value) : 0;
   const people = towns.map(burg => (burg.population ?? 0) * rate * urbanization);
   const wanted = people.map(count => (count * getUrbanMeatKgPerPersonYear()) / 12 / WAIN_KG);
   const totalWanted = wanted.reduce((sum, value) => sum + value, 0);
   const offered = totalWanted > 0 ? Math.min(1, units / totalWanted) : 0;
   let sold = 0;
   let revenue = 0;
-  const townNeedLots = getTownNeedLots(getGrainRation());
   towns.forEach((burg, index) => {
-    const stapleBill = (people[index] * townNeedLots * staplePrice) / 12;
-    const budget = Math.max(0, getHouseholdWealth(burg.i) - stapleBill) * MEAT_HOUSEHOLD_CASH_SHARE;
+    const free = getHouseholdWealth(burg.i) - getTownNeedsKept(burg, market);
+    const budget = Math.max(0, free) * MEAT_HOUSEHOLD_CASH_SHARE;
     const buy = Math.min(wanted[index] * offered, budget / price);
     const paid = buy > 0 ? debitHouseholdWealth(burg.i, rn(buy * price, 2), "slaughter.meat") : 0;
     if (!(paid > 0)) return;

@@ -11,7 +11,7 @@ import { getWorldContext } from "../../../src/extensions/economy/context/economy
 import { getGoods, getMarkets } from "../../../src/extensions/economy/context/trade";
 import { addMoneyLedger } from "../../../src/extensions/economy/generators/accounts";
 import { getHouseholdWealth, setHouseholdWealthFlowObserver } from "../../../src/extensions/economy/generators/burgMarketLedgers";
-import { setManufactureCapObserver } from "../../../src/extensions/economy/generators/production-generator";
+import { setManufactureCapObserver } from "../../../src/extensions/economy/generators/production/productionObservers";
 import { getSubsistenceWage, getWageSubsistenceMultiple } from "../../../src/extensions/economy/generators/subsistenceWage";
 import { getCellArea } from "../../../src/generators/earthRegionPeople";
 import { advanceWorld, createNodeSimulationHost, loadWorld } from "../../../src/simulation/adapters/node";

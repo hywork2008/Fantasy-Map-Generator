@@ -41,6 +41,12 @@ import {
   postUrbanHouseholdCash,
   setGuildCash
 } from "./accounts";
+import {
+  characterCollectionKey,
+  mergeStateCollections,
+  stateCollectionKey,
+  transferCollection
+} from "./artCollections";
 import { creditHouseholdWealth, getBurgMarketLedger } from "./burgMarketLedgers";
 import { refreshForeignDebtTotalIfPresent } from "./foreignDebt";
 import { getLandLordOwner, getLordPurses, getRightOwnerAccount } from "./rightsOwnership";
@@ -313,6 +319,7 @@ const MERGE_CHANNEL = "orphan.stateMerged";
 
 /** Moves everything `from` holds and owes to `into` (§3.4, state merge). */
 function mergeStateHoldings(from: State, into: State, writeOffs: WriteOffs): void {
+  mergeStateCollections(from.i, into.i);
   // Navy arrears follow the port: the state that rules it after the merge owes them.
   for (const { stateId, burgId, owed } of listNavyWagesOwed()) {
     if (stateId !== from.i) continue;
@@ -405,6 +412,10 @@ function payFormerLands(stateId: number, towns: readonly Burg[], amount: number)
   postExternal(amount, REMOVE_CHANNEL);
 }
 
+/** The living ruler of a state whose household is their own: a monarchy or an anarchy. */
+const personalRuler = (state: State) =>
+  state.form === "Monarchy" || state.form === "Anarchy" ? livingRuler(state) : undefined;
+
 /** Settles a state removed with no successor (§3.4, §4 items 2 and 4). */
 function dissolveStateHoldings(state: State, provinceIds: readonly number[], writeOffs: WriteOffs): void {
   const { pack } = getWorldContext();
@@ -429,12 +440,17 @@ function dissolveStateHoldings(state: State, provinceIds: readonly number[], wri
     payFormerLands(state.i, own.length ? own : towns, held);
   }
 
+  // So does its collection stay with the living ruler of a monarchy or anarchy; others are scattered (artCollections.ts).
+  const keeper = personalRuler(state);
+  if (keeper)
+    transferCollection(stateCollectionKey(state.i), { key: characterCollectionKey(keeper.i), stateId: state.i });
+
   // The household purse of a monarchy or anarchy stays with the living ruler as personal money.
   let publicMoney = 0;
   const purse = finite(state.householdPurse);
   if (purse) {
     postStatePurseCash(state, -purse, REMOVE_CHANNEL, null);
-    const ruler = state.form === "Monarchy" || state.form === "Anarchy" ? livingRuler(state) : undefined;
+    const ruler = personalRuler(state);
     if (ruler && purse > 0) postCharacterCash(ruler, purse, REMOVE_CHANNEL, null);
     else publicMoney += purse;
   }

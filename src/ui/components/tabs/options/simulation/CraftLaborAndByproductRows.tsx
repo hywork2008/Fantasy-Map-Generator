@@ -20,6 +20,7 @@ export const CraftLaborAndByproductRows = () => (
     <MarketSliderRow setting="barrelSellingLaborDaysPerBarrel" />
     <MarketSliderRow setting="clothesMendingLaborDaysPerWardrobe" />
     <MarketSliderRow setting="shoeMendingLaborDaysPerPair" />
+    <MarketSliderRow setting="shoeShopLaborDaysPerPair" />
     <MarketSliderRow setting="laundryOutsourcedShare" />
     <MarketSliderRow setting="laundryLaborDaysPerPiece" />
     <MarketSliderRow setting="barberLaborDaysPerVisit" />

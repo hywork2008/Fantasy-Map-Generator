@@ -452,6 +452,7 @@ Phase 1–4 により標準カタログは 23 種となり、中欧大森林・�
 | --- | --- |
 | 気温 | おおよそ `-2°C .. 12°C`（ツンドラより暖かく、温帯落葉の芯より乾燥） |
 | 湿潤 | `HOT_DESERT` より上、温帯落葉候補より下（例: moisture 8–16） |
+| 乾燥指数 | 年の雨 mm ÷（年平均気温＋10）が28未満（2026-12-26。`xericShrubland` は20未満。[britain-rain-20261226.md](../analytics/britain-rain-20261226.md) §6） |
 | 標高 | 低地〜丘陵（例: height &lt; 55）。高峰は `alpineTundra` / `montaneForest` を優先 |
 | 除外 | 河畔の高流量冠水、海岸マングローブ、永続雪氷 |
 | 競合 | 同条件の `Grassland` / `xericShrubland` / マトリクスの grassland 帯 |

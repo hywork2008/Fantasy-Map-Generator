@@ -24,6 +24,7 @@ import {
   GAME_YIELD_PER_HUNTER_PER_MONTH,
   getFishingWorkerFactor,
   getHuntingGameOutput,
+  getSpareHelperDays,
   getUrbanHarvestHelpShare
 } from "./ruralOccupationAllocation";
 import { getViticultureWorkerFactor } from "./viticulture";
@@ -157,6 +158,11 @@ describe("ruralOccupationAllocation", () => {
     // The hay the harvest month could not cut is carried to the next months' regrowth with the spare
     // adults (docs/plan/hay-catch-up.md); the legacy rule loses it.
     const missedHayDays = hayDays - (seasonal.husbandryMonthlyWorkDays[6] - careChildDays);
+    // Nobody is left to milk in the harvest, the children are reaping too; the other months of the lactation are milked in full.
+    const milkingDays = (demand.milkingWorkers! * WORKABLE_DAYS_PER_ADULT) / 8;
+    expect(seasonal.milkingMonthlyWorkDays![6]).toBe(0);
+    expect(seasonal.milkingMonthlyWorkDays![5]).toBeCloseTo(milkingDays, 4);
+    expect(seasonal.milkingMonthlyWorkDays![0]).toBe(0);
     const carried = Array.from(seasonal.hayCatchUpDays ?? []);
     expect(missedHayDays).toBeGreaterThan(0);
     expect(carried[7] + carried[8] + carried[9]).toBeCloseTo(missedHayDays, 3);
@@ -179,6 +185,14 @@ describe("ruralOccupationAllocation", () => {
   afterEach(() => {
     clearEconomyContext();
     simulationContext.extensions = {};
+  });
+
+  it("lends the milking only the children and elders the harvest does not take", () => {
+    const spare = { days: 40, harvestHelperDays: 80 };
+    expect(getSpareHelperDays({ ...spare, fieldShortageDays: -50 })).toBe(40);
+    expect(getSpareHelperDays({ ...spare, fieldShortageDays: 40 })).toBe(20);
+    expect(getSpareHelperDays({ ...spare, fieldShortageDays: 200 })).toBe(0);
+    expect(getSpareHelperDays({ days: 40, harvestHelperDays: 0, fieldShortageDays: 1 })).toBe(0);
   });
 
   it("reserves household textile work after farm work in every month and reduces migration surplus", () => {
@@ -232,6 +246,8 @@ describe("ruralOccupationAllocation", () => {
     expect(offField.householdTextileWorkers[0]).toBeCloseTo(withTextiles.householdTextileWorkers[0], 4);
     expect(offField.farmLaborRequired[0]).toBeCloseTo(without.farmLaborRequired[0], 4);
     expect(offField.migratableAdults[0]).toBeCloseTo(without.migratableAdults[0], 4);
+    // Those days are counted apart, for the days a rural adult works.
+    expect(offField.offFieldWorkDays![0]).toBeCloseTo(offField.householdTextileWorkers[0] * WORKABLE_DAYS_PER_ADULT, 2);
   });
 
   it("takes the village millers from the farm workforce first and in full (grain-milling-methods.md §19)", () => {
@@ -458,6 +474,43 @@ describe("ruralOccupationAllocation", () => {
     expect(result.ruralReleasePressure[0]).toBeCloseTo(2.2, 5);
     persist(result);
     expect(getViticultureWorkerFactor(0)).toBeCloseTo(1, 5);
+  });
+
+  it("loses only the orchard work of a month the fields fill, not the year's", () => {
+    worldContext.pack = {
+      cells: {
+        i: new Uint16Array([0]),
+        h: new Uint8Array([30]),
+        biomeCode: new Uint8Array([1]),
+        pop: new Float32Array([140]),
+        maleAdults: new Float32Array([40]),
+        femaleAdults: new Float32Array([40]),
+        area: new Float32Array([50]),
+        c: [[]]
+      },
+      burgs: []
+    } as unknown as PackedGraph;
+    worldContext.populationRate = 1;
+    worldContext.distanceScale = 1;
+    worldContext.biomesData = biomesData({ 1: ["scrub"] }) as never;
+    worldContext.grid = { cells: { temp: new Int8Array([12]), prec: new Uint8Array([8]) } } as never;
+    setGoods([GRAPES_GOOD] as never);
+    setGoodCellColumn(new Uint16Array([0]));
+    const run = (fullMonths: readonly number[]) => {
+      const days = new Float32Array(12);
+      for (const month of fullMonths) days[month] = 1_000_000;
+      const result = allocateRuralOccupations(worldContext, {
+        cropLaborDaysByMonth: days,
+        minimumCropLaborDaysByMonth: days.slice(),
+        farmLaborRequired: new Float32Array([0]),
+        migratableAdults: new Float32Array([80])
+      });
+      return result.viticultureWorkers[0] / result.viticultureRequiredWorkers[0];
+    };
+    // No cell position in this fixture, so the vineyard's work is spread evenly over the year.
+    expect(run([])).toBeCloseTo(1, 5);
+    expect(run([5])).toBeCloseTo(11 / 12, 5);
+    expect(run([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11])).toBe(0);
   });
 
   it("splits a water-held Fish slot's required workers across its land neighbors", () => {

@@ -545,7 +545,8 @@ describe("FoodProduction", () => {
     setMarketSettings({ landTaxHarvestShare: 0 });
     expect(untaxed.claims.landTaxGrain).toBeUndefined();
     expect(taxed.claims.landTaxGrain).toBeGreaterThan(0);
-    expect(taxed.claims.landTaxGrain).toBeLessThanOrEqual(taxed.claims.ruralGrain);
+    // Both are rounded to 0.01 every month: the market may buy nothing but the lords' grain.
+    expect(taxed.claims.landTaxGrain).toBeLessThanOrEqual(taxed.claims.ruralGrain + 0.01);
     expect(taxed.landTaxStore).toBeGreaterThan(0);
     // No grain is made or lost by the tax.
     expect(taxed.bought + taxed.larder).toBeCloseTo(untaxed.bought + untaxed.larder, 1);

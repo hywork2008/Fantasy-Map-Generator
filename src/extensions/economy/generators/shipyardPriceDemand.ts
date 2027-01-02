@@ -55,9 +55,17 @@ class ShipyardPriceDemandModule {
     };
     // A yard's work of `points` out of the `windowPoints` its materials are for: the month's for the price, and at
     // least one whole draw for the stock kept from the town (a yard draws a chunk's materials all at once).
-    const add = (marketId: number, materials: ShipbuildingMaterials, points: number, windowPoints: number): void => {
+    const add = (
+      marketId: number,
+      materials: ShipbuildingMaterials,
+      points: number,
+      windowPoints: number,
+      /** The part of the window the price counts, where it is not all of it. */
+      priced = { materials, windowPoints }
+    ): void => {
       if (!(windowPoints > EPSILON)) return;
-      addTo(this.drawByMarket, marketId, materials, Math.min(1, points / windowPoints));
+      if (priced.windowPoints > EPSILON)
+        addTo(this.drawByMarket, marketId, priced.materials, Math.min(1, points / priced.windowPoints));
       addTo(
         this.nextDrawByMarket,
         marketId,
@@ -78,7 +86,11 @@ class ShipyardPriceDemandModule {
     // Another owner's yard: a month of its three-month window (merchant-yard-material-supply.md §4.1).
     for (const yard of yards) {
       if (!(yard.workPoints > EPSILON)) continue;
-      add(yard.marketId, yard.materials, (yard.workPointsPerYear ?? 0) / MONTHS_PER_YEAR, yard.workPoints);
+      // A keel not yet weighed asks for no material in the price; its Nails are still kept from the town.
+      add(yard.marketId, yard.materials, (yard.workPointsPerYear ?? 0) / MONTHS_PER_YEAR, yard.workPoints, {
+        materials: yard.settledMaterials ?? yard.materials,
+        windowPoints: yard.settledWorkPoints ?? yard.workPoints
+      });
     }
   }
 

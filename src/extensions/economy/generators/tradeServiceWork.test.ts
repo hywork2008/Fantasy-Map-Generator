@@ -3,7 +3,13 @@ import { DEFAULT_MARKET_SETTINGS, setMarketSettings } from "@/simulation/marketS
 import { laborPointsForLots } from "./craftDemandCalibration";
 import { WAIN_KG } from "./goodMeasureCatalog";
 import type { TownDietForms } from "./grainDietForms";
-import { getTownBreadWorkPoints, getTownMendingWorkPoints, laborPointsForPersonDays } from "./tradeServiceWork";
+import {
+  getShoeMakingShare,
+  getShoeShopWorkPoints,
+  getTownBreadWorkPoints,
+  getTownMendingWorkPoints,
+  laborPointsForPersonDays
+} from "./tradeServiceWork";
 
 const diet = (millBread: number, quernBread: number): TownDietForms => ({
   breadWanted: millBread + quernBread,
@@ -16,6 +22,9 @@ const diet = (millBread: number, quernBread: number): TownDietForms => ({
 describe("tradeServiceWork", () => {
   afterEach(() => {
     setMarketSettings({
+      bootsLaborDaysPerPair: DEFAULT_MARKET_SETTINGS.bootsLaborDaysPerPair,
+      shoeShopLaborDaysPerPair: DEFAULT_MARKET_SETTINGS.shoeShopLaborDaysPerPair,
+      footwearPairsPerPerson: DEFAULT_MARKET_SETTINGS.footwearPairsPerPerson,
       breadSellingLaborDaysPer100Kg: DEFAULT_MARKET_SETTINGS.breadSellingLaborDaysPer100Kg,
       clothesMendingLaborDaysPerWardrobe: DEFAULT_MARKET_SETTINGS.clothesMendingLaborDaysPerWardrobe,
       shoeMendingLaborDaysPerPair: DEFAULT_MARKET_SETTINGS.shoeMendingLaborDaysPerPair
@@ -31,6 +40,16 @@ describe("tradeServiceWork", () => {
     expect(getTownBreadWorkPoints(diet(0, 3), rate)).toBeCloseTo(baking(3));
     expect(getTownBreadWorkPoints(diet(3, 0), rate)).toBeCloseTo(baking(3) + selling(3));
     expect(getTownBreadWorkPoints(undefined, rate)).toBe(0);
+  });
+
+  it("keeps the shoemakers' shop apart from the making, and out of the village shoemakers' making time", () => {
+    setMarketSettings({ bootsLaborDaysPerPair: 0.25, shoeShopLaborDaysPerPair: 0.75, footwearPairsPerPerson: 1 });
+    // 12,000 people wear out 1,000 pairs a month.
+    expect(getShoeShopWorkPoints(12, 1000)).toBeCloseTo(laborPointsForPersonDays(750, 1000), 9);
+    expect(getShoeMakingShare()).toBe(0.25);
+    setMarketSettings({ shoeShopLaborDaysPerPair: 0 });
+    expect(getShoeShopWorkPoints(12, 1000)).toBe(0);
+    expect(getShoeMakingShare()).toBe(1);
   });
 
   it("counts no mending when its settings are 0, and grows with the town", () => {

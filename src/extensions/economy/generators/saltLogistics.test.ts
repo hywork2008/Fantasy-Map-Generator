@@ -51,6 +51,7 @@ import {
 } from "./saltFinance";
 import {
   auditSaltPopulationCoverage,
+  getFarSaltOrderLimit,
   getHouseholdSaltKgPerPersonYear,
   SALT_KILOGRAMS_PER_BAG,
   SALT_LIVESTOCK_CASH_SHARE,
@@ -737,8 +738,8 @@ describe("SaltLogisticsModule", () => {
     const market = getMarkets()[0];
     const salt = Goods.get(1)!;
     market.saltLandedUnitCost = undefined;
-    recordSaltLanding(market, 100, 2, 0);
-    recordSaltLanding(market, 100, 4, 300);
+    recordSaltLanding(market, salt, 100, 2, 0);
+    recordSaltLanding(market, salt, 100, 4, 300);
     // 300 bags held at 2 and 100 new at 4: the mean, not the last cargo's 4.
     expect(market.saltLandedUnitCost).toBeCloseTo(2.5, 10);
     const reference = Math.max(getSaltValuePrice(market, salt), 2.5);
@@ -753,6 +754,15 @@ describe("SaltLogisticsModule", () => {
     market.goods[1] = { stock: 400, price: reference };
     priceSalt(market, salt, 100);
     expect(market.goods[1].price).toBeLessThanOrEqual(reference);
+  });
+
+  it("counts stock with no landed cost at the salt's value, not at the first far haul's cost", () => {
+    const market = getMarkets()[0];
+    const salt = Goods.get(1)!;
+    market.saltLandedUnitCost = undefined;
+    const value = getSaltValuePrice(market, salt);
+    recordSaltLanding(market, salt, 10, value * 10, 990);
+    expect(market.saltLandedUnitCost).toBeCloseTo(value * 1.09, 10);
   });
 
   it("wholesales fresh salt from the value at the source's price levels, not its retail price (§10.36)", () => {
@@ -1010,10 +1020,12 @@ describe("SaltLogisticsModule", () => {
   });
 
   it("buys a producing state's shortfall from a state already served, with saltImports shortfall", () => {
-    const shortStateImports = (saltImports: "shortfall" | "withoutWorks") => {
+    const shortStateImports = (saltImports: "shortfall" | "withoutWorks", worksAtHome: boolean) => {
       setSaltShipments([]);
       setMarketSettings({ saltImports });
       SaltLogistics.generate();
+      // South's works stand in the other market: its own has none to wait for.
+      if (!worksAtHome) for (const works of getSaltworks()) if (works.stateId === 2) works.marketId = 1;
       // North holds its reserve and orders only the month's need; South starts empty, so its reserve
       // order exceeds its own works' monthly capacity.
       getMarkets()[0].goods[1] = { stock: 300, price: 1 };
@@ -1021,9 +1033,22 @@ describe("SaltLogisticsModule", () => {
       SaltLogistics.settleMonth();
       return getSaltShipments().filter(shipment => shipment.exporterStateId === 1 && shipment.importerStateId === 2);
     };
-    expect(shortStateImports("withoutWorks")).toHaveLength(0);
+    expect(shortStateImports("withoutWorks", false)).toHaveLength(0);
     setUpWorld();
-    expect(shortStateImports("shortfall").length).toBeGreaterThan(0);
+    expect(shortStateImports("shortfall", false).length).toBeGreaterThan(0);
+    // Works at home that make each month's need fill the reserve in time, so it is not hauled in from afar.
+    setUpWorld();
+    expect(shortStateImports("shortfall", true)).toHaveLength(0);
+  });
+
+  it("orders from afar only what the market's own works cannot make before its stock runs out (salt-price-20261227.md)", () => {
+    // Ten a month wanted over four months. No works at home: everything not in stock.
+    expect(getFarSaltOrderLimit(10, 0, [0, 0, 0, 0])).toBe(40);
+    expect(getFarSaltOrderLimit(10, 25, [0, 0, 0, 0])).toBe(15);
+    // The stock lasts until the pans' season: nothing.
+    expect(getFarSaltOrderLimit(10, 20, [0, 0, 30, 30])).toBe(0);
+    // It does not: only the months before the season, however much the pans make then.
+    expect(getFarSaltOrderLimit(10, 5, [0, 0, 100, 100])).toBe(15);
   });
 
   it("sells a market Salt on credit up to saltCreditMonths of its provision, less what it owes", () => {

@@ -19,6 +19,7 @@
 
 - [settled-questions.md](../plan/settled-questions.md) と、前の記録（`docs/analytics/` の同じ話題の md）を検索し、決まったことの範囲を確かめる。
 - 設計書（`docs/plan/`）の「ユーザーの決定」と「決めること（案）」を読み、今回の変更がどの決定に当たるかを確かめる。
+- `npm run economy:impact -- <品か設定>` で影響先と過去の記録を引き、一緒に見る品を決めて記録に書く（[economy-causal-map.md](economy-causal-map.md) §1）。
 - 用語は [glossary.md](../glossary.md) に従う。識別子は初出で併記する。
 
 ## 3. 変える
@@ -54,7 +55,8 @@ NODE_OPTIONS=--max-old-space-size=6144 npm run lint
 ### 4.1 地図の組
 
 - 標準の4枚は world-2101・2103・2104・2113（町378〜687、陸のセル1,905〜3,546）。36か月で20〜40分かかる。
-- 一番新しい組は `docs/analytics/raw/measurement-maps-20261220/`（コミット a6a8458f2 のコードで作成）。どの組がどのコードで作られたかは、各記録の「地図」の節にある。
+- 一番新しい組は、ヨーロッパも日本も `docs/analytics/raw/measurement-maps-20270102/`（コミット 78d1e82e5 のコードで作成、[measurement-maps-20270102.md](../analytics/measurement-maps-20270102.md)）。36か月の基準の計測が `run/` にある。どの組がどのコードで作られたかは、各記録の「地図」の節にある。
+- 日本の標準の3枚は world-4103・4105・4106（2026-12-31 から。前は4102・4103・4104）。東北に自分の市場がある地図を選んだ。作り方は §4.2 の `--local-storage` を `docs/analytics/japan-staples-20261223/storage-japan.json` に替える。36か月で約2分。作り直した時は、[north-market.mts](../analytics/japan-famine-20261231/north-market.mts) で40%以上であることを確かめる（[famine-mortality-japan.md](../plan/famine-mortality-japan.md) §9.1）。
 - 地図に確かめたい場合（内陸と海辺、塩湖など）が無い時は、`--scope` で小さな地図を作る（AGENTS.md「計測に使う地図の大きさ」）。
 
 ### 4.2 作り直すかどうか
@@ -130,19 +132,22 @@ cp docs/analytics/<話題>-<日付>/probe.mts $wt/docs/analytics/<話題>-<日�
 
 ### 6.2 並べ方
 
-- 1本あたり約1 GB を使う。並べるのは4本まで（16 GB の Mac）。
-- 前の4本と後の4本は、2組に分けて順に走らせる。
+- 同時に動かすのは2枚まで。必ず `npm run measure:maps`（[measureMaps.mjs](../../scripts/measureMaps.mjs)）を使い、`&` や `nohup` で並べない（AGENTS.md「重い処理の同時実行の制限」）。
+- 1枚の最大メモリは 2.7 GB（world-2104、36か月、ヒープ上限 2048 MB、2026-12-28）。2枚で約 5.4 GB を使うので、始める前に空きを 6 GB ほど用意する。
+- 前の組が全て終わってから、後の組を走らせる。計測の間は、テスト・lint・ビルドなどを始めない。
 
 ```sh
-out=docs/analytics/raw/<話題>-<日付>
-mkdir -p $out
-for s in 2101 2103 2104 2113; do
-  NODE_OPTIONS=--max-old-space-size=1536 nohup npx tsx docs/analytics/<話題>-<日付>/probe.mts \
-    <地図の組>/world-$s.fmg $out/after-$s.jsonl 36 > $out/after-$s.log 2>&1 &
-done
-# 終わるまで待つ（バックグラウンドで）
-while pgrep -f "<話題>-<日付>/probe.mts" >/dev/null; do sleep 30; done
+npm run measure:maps -- --probe docs/analytics/<話題>-<日付>/probe.mts \
+  --out docs/analytics/raw/<話題>-<日付> --prefix after- --months 36 \
+  <地図の組>/world-{2101,2103,2104,2113}.fmg
 ```
+
+- 出力は `<out>/after-2104.jsonl`、記録は同じ場所の `after-2104.log`。拡張子は `--ext json` で変える。
+- 前のコード（§6.1）を走らせる時は `--root $wt --prefix before-` を付ける。`--probe` は `$wt` からの相対で書く。
+- 環境変数（`FMG_CONFLICT_AUTONOMY`、`FMG_SETTINGS` など）は、そのまま観測のスクリプトに渡る。
+- 時間がかかるので、Claude Code では `run_in_background` で1回だけ起動する。
+- 空きメモリが足りない時や、スワップが 512 MB を超えて増えた時は、自動で1枚ずつになる。
+- 1枚でも失敗すると、次の地図を始めずに終わり、残りの地図を表示する。途中保存（`resumableRun.mts`）を使うスクリプトは、同じ引数で残りの地図を走らせると続きから始まる。
 
 ### 6.3 組み合わせ
 
@@ -157,6 +162,7 @@ while pgrep -f "<話題>-<日付>/probe.mts" >/dev/null; do sleep 30; done
 - 数える式（例: 市場の損得 = 売り − 仕入れ ＋ 在庫の値打ちの変わり）は、集計のスクリプトの冒頭と記録の両方に書く。
 - 見る範囲は、3年目（25〜36か月）の合計か、36か月目の値。年の動きを見る時は年ごと。
 - 地図ごとに並べる。1枚だけの動きで結論を出さない。
+- 始めに決めた、一緒に見る品も同じ表に並べる。見込みと違った動きは、因果の地図の §5 に行を足す。
 
 ## 8. 記録
 
@@ -173,7 +179,11 @@ while pgrep -f "<話題>-<日付>/probe.mts" >/dev/null; do sleep 30; done
 
 全量の出力（JSONL）は Git 管理外の `docs/analytics/raw/<話題>-<日付>/` に置く（AGENTS.md「観測データの保存」）。
 
-### 8.2 設計書
+### 8.2 知見のページ
+
+- その品の [economy-knowledge](../economy-knowledge/README.md) のページに、修正の履歴を1行足し、「今の形」を書き換える。無ければ作り、目次に足す。
+
+### 8.3 設計書
 
 - 設計書に、ユーザーの決定（日付）と進み具合（結果の要約、記録へのリンク）と、次の「決めること（案）」を書く。案には推奨を付ける。
 - 新しい設計書を作った時は、[docs/plan/CHANGELOG.md](../plan/CHANGELOG.md) に足す。

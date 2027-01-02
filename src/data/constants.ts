@@ -374,6 +374,18 @@ export const BiomeConstants = {
   XERIC_MIN_TEMP: 8,
   XERIC_MAX_TEMP: 30,
 
+  /** Added to the precipitation proxy to make a cell's biome moisture. */
+  MOISTURE_BASE: 4,
+
+  /**
+   * De Martonne aridity index, annual mm / (mean °C + 10), the dry biomes stay below: rain alone calls
+   * cool, humid lowlands such as eastern England dry (docs/analytics/britain-rain-20261226.md §4).
+   * Xeric shrubland ends with the semi-arid class (10-20); cold steppe, which includes forest-steppe,
+   * with the semi-humid class (24-28).
+   */
+  XERIC_MAX_ARIDITY_INDEX: 20,
+  COLD_STEPPE_MAX_ARIDITY_INDEX: 28,
+
   /** Heath / moorland: cool open wetland-edge. */
   HEATH_MAX_TEMP: 12,
   HEATH_MIN_TEMP: 0,

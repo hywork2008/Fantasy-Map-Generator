@@ -295,12 +295,14 @@ export function getSaltValuePrice(market: Market, good: Good): number {
  * weighted by the `heldBags` it already holds or has on the way. The last cargo's cost alone swung the reference
  * between the works' cost and a far haul's, 0.03 to 0.5 a bag month by month (labor-per-good.md §10.36).
  */
-export function recordSaltLanding(market: Market, bags: number, unitCost: number, heldBags: number): void {
+export function recordSaltLanding(market: Market, salt: Good, bags: number, unitCost: number, heldBags: number): void {
   if (!(bags > 0) || !(unitCost >= 0)) return;
   const held = Math.max(0, heldBags);
-  const previous = market.saltLandedUnitCost;
-  market.saltLandedUnitCost =
-    previous === undefined || !(held > 0) ? unitCost : (previous * held + unitCost * bags) / (held + bags);
+  // Stock without a landed cost was made here or stood here from the start, and counts at the salt's value. At the first
+  // haul's cost, a few bags from afar put the price of half a year's stock at seven times its value, and the keepers
+  // could not pay for their herds' salt beside full stores (docs/analytics/cattle-after-rain-20261227.md §8).
+  const previous = market.saltLandedUnitCost ?? getSaltValuePrice(market, salt);
+  market.saltLandedUnitCost = held > 0 ? (previous * held + unitCost * bags) / (held + bags) : unitCost;
 }
 
 /**

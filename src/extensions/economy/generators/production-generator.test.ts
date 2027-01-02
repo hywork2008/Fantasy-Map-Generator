@@ -33,7 +33,7 @@ import { solveRuralBudgetScale } from "./production/householdPurchases";
 import { isGoodManufacturableInState } from "./production/manufacture";
 import { settlePomaceWineMarketProcessing } from "./production/pomaceWine";
 import { buildRecipesArray } from "./production/productionIndex";
-import { runWorkerLoop, settleCalibratedProduction } from "./production/workerLoop";
+import { LOCAL_STAGE_PLAN_LOTS, runWorkerLoop, settleCalibratedProduction } from "./production/workerLoop";
 import { ProductionModule } from "./production-generator";
 import type { ProductionConstraint, ProductionCycleDiagnostic } from "./productionDiagnostics";
 import type { MfgRecord, ProductionRecord } from "./productionRecordTypes";
@@ -302,6 +302,65 @@ describe("ProductionModule byproducts", () => {
     expect(market.goods[2].stock).toBeCloseTo(0, 2);
     // The inputs are paid for (wages come on top).
     expect(1_000 - burg.treasury).toBeGreaterThanOrEqual(2.5 * 1.4 - 0.01);
+  });
+
+  it("keeps the thousandths of a barrel of ink a town boils, and writes its book with no more", () => {
+    // Rounded to 0.01 of a lot, all of Europe's ink vanished (docs/analytics/paper-ink-20270101.md).
+    setEconomyCalibrationState({ applyCalibration: false });
+    const inkPerBook = 0.5 / 120;
+    setGoods([
+      { i: 1, name: "Test Pigment", tags: [], value: 1, unit: "bag", icon: "", color: "" },
+      { i: 2, name: "Ink", tags: [], value: 3.4, unit: "barrel", icon: "", color: "" },
+      { i: 3, name: "Books", tags: [], value: 18, unit: "volume", icon: "", color: "" }
+    ]);
+    Goods.sync();
+    const market = {
+      i: 1,
+      centerBurgId: 1,
+      goods: { 1: { stock: 10, price: 1 }, 2: { stock: 0, price: 3.4 } }
+    } as unknown as Market;
+    setMarkets([market]);
+    (Markets as unknown as { indexMarkets(markets: Market[]): void }).indexMarkets([market]);
+    const state = {
+      burg: { i: 1, cell: 0, treasury: 1_000, market: 1 },
+      market,
+      inventory: [] as number[],
+      demandCoverage: [],
+      records: [] as ProductionRecord[],
+      ingredientCosts: 0,
+      productionDiagnostics: { rows: [], steps: 0, maxSteps: 0 } as ProductionCycleDiagnostic,
+      smithingProgramByGood: new Map<string, never>(),
+      strategicLaborMarket: undefined,
+      strategicDemandByGood: new Map<number, never>()
+    };
+    const make = (goodId: number, ingredient: { goodId: number; amount: number }, lots: number) =>
+      (new ProductionModule() as unknown as ManufactureHarness).executeManufacture(
+        state,
+        { demandCoverageByGood: [] },
+        {
+          action: {
+            good: Goods.get(goodId)!,
+            ingredients: [ingredient],
+            byproducts: [],
+            maxYield: lots,
+            ingredientCostPerUnit: 0.1,
+            smithingProgram: null
+          },
+          candidates: [],
+          goalGoodId: goodId,
+          laborProductivity: 1
+        },
+        lots
+      );
+    make(2, { goodId: 1, amount: 0.1 }, 0.003);
+    expect(state.inventory[2]).toBeCloseTo(0.003, 9);
+    // On the market's shelf, as another town finds it.
+    state.inventory[2] = 0;
+    market.goods[2].stock = 0.003;
+    const lots = 0.003 / inkPerBook;
+    make(3, { goodId: 2, amount: inkPerBook }, lots);
+    expect(state.inventory[3]).toBeCloseTo(lots, 9);
+    expect(market.goods[2].stock).toBeCloseTo(0, 9);
   });
 
   it.each(["Cloth", "Wool Cloth", "Fine Wool Cloth", "Fine Wool Garments"])(
@@ -597,6 +656,44 @@ describe("ProductionModule byproducts", () => {
 
       expect(yieldLots).toBeCloseTo(0.7, 6);
       expect(laborUsed).toBeCloseTo(0.7, 6);
+    });
+
+    it("leaves the hungry craftsmen's share undone for the month, however often it is tried", () => {
+      setEconomyCalibrationState({ applyCalibration: true });
+      worldContext.populationRate = 1000;
+      const wood = { i: 12, name: "Wood", tags: [], value: 1, unit: "wain", icon: "", color: "" } as Good;
+      const mill = { i: 11, name: "Mill", tags: [], value: 3, unit: "piece", icon: "", color: "" } as Good;
+      setGoods([mill, wood]);
+      Goods.sync();
+      const makeAll = (workCapacity: number, batch: number) => {
+        const production = new ProductionModule() as unknown as ManufactureHarness;
+        const state = Object.assign(harnessState(), { workCapacity, undoneLots: new Map<number, number>() });
+        state.inventory[12] = 10;
+        const action = {
+          good: mill,
+          ingredients: [{ goodId: 12, amount: 1 }],
+          byproducts: [],
+          maxYield: 100,
+          ingredientCostPerUnit: 0,
+          smithingProgram: null
+        };
+        let made = 0;
+        for (let attempt = 0; attempt < 30; attempt++)
+          made += production.executeManufacture(
+            state,
+            { demandCoverageByGood: [] },
+            { action, candidates: [], goalGoodId: 11, laborProductivity: 1 },
+            batch
+          ).yieldLots;
+        return { made, woodLeft: state.inventory[12] };
+      };
+      expect(makeAll(1, 100).made).toBeCloseTo(10, 1);
+      // Wood for ten: eight are made, in one go or in many, and the wood for two is left.
+      for (const batch of [100, 1]) {
+        const { made, woodLeft } = makeAll(0.8, batch);
+        expect(made).toBeCloseTo(8, 1);
+        expect(woodLeft).toBeCloseTo(2, 1);
+      }
     });
 
     it("returns laborUsed 0 (not the offered budget) when an ingredient purchase fails", () => {
@@ -902,7 +999,7 @@ describe("runWorkerLoop steps (port-freight-queue-and-warehouses.md §10.23)", (
     expect(total).toBe(2);
   });
 
-  it("staffs a town's own calibrated need before the profit ranking, up to 1.5 times its craft's headcount", () => {
+  it("staffs a town's own calibrated need before the profit ranking, past its craft's headcount in the urban table", () => {
     setEconomyCalibrationState({ applyCalibration: true });
     worldContext.populationRate = 1000;
     worldContext.options = { ...worldContext.options, historicalPeriod: "highMedieval" };
@@ -923,7 +1020,8 @@ describe("runWorkerLoop steps (port-freight-queue-and-warehouses.md §10.23)", (
       return { yieldLots: labor / laborPointsForLots(action.good.name, 1, 1000), laborUsed: labor };
     };
 
-    // 5,000 people: 15 shoemakers a thousand, 75 people, 0.075 points; the stage stops at 1.5 times.
+    // 5,000 people: 15 shoemakers a thousand in the table are 0.075 points; the need takes 0.2.
+    const lotLabor = laborPointsForLots("Boots", 1, 1000);
     runWorkerLoop(
       production as never,
       { priorityGoods: [], productiveGoods: [boots, perfume] },
@@ -933,16 +1031,110 @@ describe("runWorkerLoop steps (port-freight-queue-and-warehouses.md §10.23)", (
         workforce: 1,
         activeGoalGoodId: null,
         strategicDemandByGood: new Map(),
-        remainingCalibratedLots: new Map([[boots.i, 1000]]),
+        remainingCalibratedLots: new Map([[boots.i, 0.2 / lotLabor]]),
         orderedCalibratedLots: new Map(),
         demandTargets: [],
         demandCoverage: []
       }
     );
 
-    expect(made[0].name).toBe("Boots");
-    expect(made[0].labor).toBeCloseTo(0.075 * 1.5, 6);
-    expect(made.slice(1).every(entry => entry.name === "Perfume")).toBe(true);
+    const firstPerfume = made.findIndex(entry => entry.name === "Perfume");
+    const shoemaking = made.slice(0, firstPerfume).reduce((sum, entry) => sum + entry.labor, 0);
+    expect(shoemaking).toBeCloseTo(0.2, 6);
+    expect(made.slice(firstPerfume).every(entry => entry.name === "Perfume")).toBe(true);
+  });
+
+  it.each([
+    // The weavers' cloth, however much is wanted, leaves labor for the blankets (weaver-craft-cap-20261229.md).
+    { first: "Wool Cloth", second: "Wool Blankets", order: ["Wool Cloth", "Wool Blankets"] },
+    // The glaziers wait for the soap boilers, whose need alone the Potash is burned for.
+    { first: "Glass", second: "Soap", order: ["Soap", "Glass"] }
+  ])("makes both $first and $second in the local stage", ({ first, second, order }) => {
+    setEconomyCalibrationState({ applyCalibration: true });
+    worldContext.populationRate = 1000;
+    worldContext.options = { ...worldContext.options, historicalPeriod: "highMedieval" };
+    const goods = [good(1, first), good(2, second)];
+    const production = new ProductionModule() as unknown as LoopHarness;
+    const made: string[] = [];
+    const plans: number[] = [];
+    production.makeProductionDecision = (...args: unknown[]) => {
+      const candidates = args[7] as Good[];
+      // The local stage plans one good at a time; the ranking after it is left out.
+      if (candidates.length !== 1) return null;
+      plans.push(args[6] as number);
+      const goal = candidates[0];
+      return { action: { good: goal }, candidates: [], goalGoodId: goal.i, laborProductivity: 1 };
+    };
+    production.executeManufacture = (...args: unknown[]) => {
+      const { name } = (args[2] as { action: { good: Good } }).action.good;
+      const labor = args[3] as number;
+      if (!made.includes(name)) made.push(name);
+      return { yieldLots: labor / laborPointsForLots(name, 1, 1000), laborUsed: labor };
+    };
+    runWorkerLoop(
+      production as never,
+      { priorityGoods: [], productiveGoods: goods },
+      {
+        burg: { i: 0, cell: 0, state: 0 },
+        population: 5,
+        workforce: 1,
+        activeGoalGoodId: null,
+        strategicDemandByGood: new Map(),
+        remainingCalibratedLots: new Map(goods.map(({ i }) => [i, 1000])),
+        orderedCalibratedLots: new Map(),
+        demandTargets: [],
+        demandCoverage: []
+      }
+    );
+    expect(made).toEqual(order);
+    // A small plan: the shelves need not hold the inputs of the whole month's lots.
+    expect(Math.max(...plans)).toBeLessThanOrEqual(LOCAL_STAGE_PLAN_LOTS);
+  });
+
+  it("saws the town's share of the year's beams before the profit ranking", () => {
+    setEconomyCalibrationState({ applyCalibration: true });
+    worldContext.populationRate = 1000;
+    worldContext.options = { ...worldContext.options, historicalPeriod: "highMedieval" };
+    const timber = good(1, "Timber");
+    const perfume = good(2, "Perfume");
+    const burg = { i: 1, cell: 0, state: 0, market: 1, population: 5 } as unknown as Burg;
+    worldContext.pack.burgs = [{ i: 0 } as Burg, burg, { ...burg, i: 2, population: 15 } as Burg];
+    const production = new ProductionModule() as unknown as LoopHarness;
+    const inventory: Record<number, number> = {};
+    const made: { name: string; lots: number }[] = [];
+    production.makeProductionDecision = (...args: unknown[]) => {
+      const candidates = args[7] as Good[];
+      const goal = candidates.includes(perfume) ? perfume : candidates[0];
+      return goal ? { action: { good: goal }, candidates: [], goalGoodId: goal.i, laborProductivity: 1 } : null;
+    };
+    production.executeManufacture = (...args: unknown[]) => {
+      const action = (args[2] as { action: { good: Good } }).action;
+      const labor = args[3] as number;
+      const lots = labor / laborPointsForLots(action.good.name, 1, 1000);
+      inventory[action.good.i] = (inventory[action.good.i] ?? 0) + lots;
+      made.push({ name: action.good.name, lots });
+      return { yieldLots: lots, laborUsed: labor };
+    };
+    runWorkerLoop(
+      production as never,
+      { priorityGoods: [], productiveGoods: [perfume, timber] },
+      {
+        burg,
+        // 24 beams a year, 4 in stock: a quarter of the market's townspeople saw 5 of the 20.
+        market: { i: 1, goods: { 1: { stock: 4, price: 1 } }, clothUse: { 1: { month: 0, past: [24] } } },
+        inventory,
+        population: 5,
+        workforce: 1,
+        activeGoalGoodId: null,
+        strategicDemandByGood: new Map(),
+        remainingCalibratedLots: new Map(),
+        orderedCalibratedLots: new Map(),
+        demandTargets: [],
+        demandCoverage: []
+      }
+    );
+    expect(made[0].name).toBe("Timber");
+    expect(made.filter(entry => entry.name === "Timber").reduce((sum, entry) => sum + entry.lots, 0)).toBeCloseTo(5, 6);
   });
 
   it("makes the farm families' Boots with the village shoemakers, outside the town's workforce (labor-per-good.md §8)", () => {
@@ -1085,7 +1277,7 @@ describe("linen clothing preparation", () => {
       icon: "",
       color: ""
     });
-    const goods = [good(1, "Matchlock"), good(2, "Artillery"), good(3, "Instruments")];
+    const goods = [good(1, "Matchlock"), good(2, "Artillery"), good(3, "Instruments"), good(4, "Sword")];
     setGoods(goods);
     Goods.sync();
     setMarkets([{ i: 1, centerBurgId: 1, goods: {}, merchantOrderLots: { 1: 4 } }] as never);
@@ -1105,6 +1297,53 @@ describe("linen clothing preparation", () => {
     expect(remainingCalibratedLots.get(1)).toBeCloseTo(2, 6); // Half the market's town people, half its merchants' order.
     expect(remainingCalibratedLots.get(2)).toBe(0);
     expect(remainingCalibratedLots.has(3)).toBe(false);
+    expect(remainingCalibratedLots.get(4)).toBe(0); // Nobody buys single arms (medievalArmourContracts.ts).
+  });
+
+  it("weaves linen for sale up to the room in the market's stock, but all a garment needs", () => {
+    setEconomyCalibrationState({ applyCalibration: true });
+    const flax = { ...Goods.getDefaultGood("Flax")!, i: 1 };
+    const linen = { ...Goods.getDefaultGood("Linen")!, i: 2, recipes: [{ 1: 10 }] };
+    setGoods([flax, linen]);
+    Goods.sync();
+    const make = (goalGoodId: number): number => {
+      const burg = { i: 1, cell: 0, market: 1, population: 10, treasury: 1000 };
+      worldContext.pack.burgs = [burg as Burg];
+      const market = {
+        i: 1,
+        centerBurgId: 1,
+        color: "",
+        goods: { 1: { stock: 0, price: 0.3 }, 2: { stock: 4, price: 18 } },
+        clothUse: { 2: { month: 0, past: [2] } }
+      };
+      setMarkets([market]);
+      const state = {
+        burg,
+        market,
+        inventory: [0, 1000],
+        demandCoverage: [],
+        records: [] as ProductionRecord[],
+        ingredientCosts: 0,
+        productionDiagnostics: { rows: [], steps: 0, maxSteps: 0 } as ProductionCycleDiagnostic,
+        smithingProgramByGood: new Map<string, never>(),
+        strategicLaborMarket: undefined,
+        strategicDemandByGood: new Map<number, never>(),
+        orderedCalibratedLots: new Map<number, number>()
+      };
+      const action = {
+        good: linen,
+        ingredients: [{ goodId: 1, amount: 10 }],
+        byproducts: [],
+        maxYield: 100,
+        ingredientCostPerUnit: 0,
+        smithingProgram: null
+      };
+      const decision = { action, candidates: [] as [], goalGoodId, laborProductivity: 1 };
+      const planner = new ProductionModule() as unknown as ManufactureHarness;
+      return planner.executeManufacture(state, { demandCoverageByGood: [] }, decision, 1).yieldLots;
+    };
+    expect(make(2)).toBeCloseTo(2, 8); // Three months of a use of 2, less the 4 in stock.
+    expect(make(3)).toBeGreaterThan(2);
   });
 
   it("shares the basic clothing production ceiling without touching luxury apparel", () => {

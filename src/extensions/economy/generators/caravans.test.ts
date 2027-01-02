@@ -280,6 +280,47 @@ describe("caravan loading accumulation", () => {
     expect(getMarkets()[0].goods[0].stock).toBeCloseTo(originStockBefore + 2, 5);
   });
 
+  it("gives the market nothing back for a town's thin load called off: the town used the goods when it bought them", () => {
+    setCaravans([
+      {
+        i: 1,
+        seller: 0,
+        sellerType: "market",
+        buyer: 2,
+        buyerType: "burg",
+        payload: [{ goodId: 0, dealId: 1, units: 2, value: 100, cargoSlotsPerUnit: 1 }],
+        units: 2,
+        value: 100,
+        draftAnimalId: "horse",
+        routeSegments: [
+          {
+            type: "land",
+            points: [
+              [0, 0],
+              [400, 0]
+            ]
+          }
+        ],
+        totalDistance: 400,
+        currentDistance: 0,
+        travelLegs: [{ endKm: 400, speedKmPerDay: 40 }],
+        state: "loading",
+        departReason: "waiting",
+        loading: {
+          waitedDays: 30,
+          maxWaitDays: 2,
+          targetUtilization: 0.55,
+          minSailUtilization: 0.2,
+          plannedCapacitySlots: 80
+        }
+      } as Caravan
+    ]);
+    const stockBefore = getMarkets()[0].goods[0].stock;
+
+    expect(Caravans.tick(3).lost).toHaveLength(1);
+    expect(getMarkets()[0].goods[0].stock).toBe(stockBefore);
+  });
+
   it("sends a thin paid road load once its wait is over (port-freight-queue-and-warehouses.md §10.24)", () => {
     simulationContext.worldSettings = { "fmg-long-distance-trade": "on", "fmg-caravan-raids": "off" };
     try {
@@ -1196,6 +1237,25 @@ describe("port transfer (port-freight-queue-and-warehouses.md §10.19)", () => {
     expect(consignment.state).toBe("transit");
     expect(consignment.transportAllocations?.some(allocation => allocation.shipHullIds?.includes(30))).toBe(true);
     expect(consignment.currentDistance).toBeGreaterThan(100);
+  });
+
+  it("leaves the port's stock as it was when a town's cargo waits too long for a ship", () => {
+    simulationContext.worldSettings = { "fmg-long-distance-trade": "on", "fmg-caravan-raids": "off" };
+    try {
+      MerchantTransportAssets.reconcileMerchantHulls([]);
+      const caravan = { ...inlandCaravan(1, 60), buyer: 2, buyerType: "burg" } as Caravan;
+      caravan.currentDistance = 100;
+      caravan.portTransfer = { seaSegmentIndex: 1, atKm: 100, portBurgId: 2, atPort: true };
+      caravan.loading = { ...caravan.loading!, waitedDays: 10000, minSailUtilization: 0 };
+      setCaravans([caravan]);
+
+      Caravans.tick(1);
+
+      expect(getCaravans()).toEqual([]);
+      expect(getMarkets().map(market => market.goods[0].stock)).toEqual([200, 0]);
+    } finally {
+      delete simulationContext.worldSettings;
+    }
   });
 
   it("sells cargo given up on in port to the port's market at a discount, after paying its rent", () => {

@@ -179,9 +179,10 @@ export const CATALOG_SLICE_3: GoodData[] = [
     tags: ["clothing"],
     icon: "good-linen",
     color: "#f5f0e6",
-    // A 200 kg bale (10 bolts of 20 kg) at 18.6 times the grain price per kilogram, in the sources' range
-    // (goods-physical-units.md §24); the bolt was worth 6, 140 times. Linen keeps a lot's gain of about 5.
-    value: 8,
+    // A 200 kg bale (10 bolts of 20 kg) at 41.9 times the grain price per kilogram. A model value, set so that
+    // Linen Garments fall in the range of the one source, a chemise at 8 d in 1313 (Dyer), whose weight is itself
+    // assumed (docs/analytics/linen-value-1300-20261228.md); was 8 (goods-physical-units.md §24).
+    value: 18,
     chance: 0,
     recipes: TEXTILE_RECIPES.Linen,
     unit: "bale",

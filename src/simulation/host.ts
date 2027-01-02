@@ -286,7 +286,7 @@ export function createSimulationHost(options: SimulationHostOptions = {}): Simul
       updateAllBurgWaterAccess(worldContext.pack);
       // Same as the browser save: only a map that never had a name takes the request's.
       worldContext.options.mapName ||= generationRequestStore.getState().mapName;
-      const blob = await new ChunkedWorldCodecAdapter().encode(await worldRuntime.captureArchiveDocument());
+      const blob = await worldRuntime.encodeArchive(new ChunkedWorldCodecAdapter());
       return new Uint8Array(await blob.arrayBuffer());
     },
     dispatch: request => dispatchExtensionCommand(request),

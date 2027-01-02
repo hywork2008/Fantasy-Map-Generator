@@ -18,15 +18,19 @@ import {
 import { withFrozenClimateInputs } from "@/generators/climateInputScope";
 import { yieldToHost } from "@/simulation/ports";
 import { settleArmsTheft } from "../armsTheft";
+import { settleCollectionHeirs } from "../artCollections";
 import { reviewExtractionCrews } from "../basicEmployment";
 import { syncBurgMarketLedgers } from "../burgMarketLedgers";
 import { reanchorBurgWorks } from "../burgWorksMarkets";
 import { settleByproductExport } from "../byproductExport";
 import { Caravans } from "../caravans";
+import { settleCharacterCollectionSales } from "../collectionSales";
 import { ConstructionOperations } from "../constructionEmployment";
+import { settleCourtPainters } from "../courtPainters";
 import { getBasicWorkersByBurg, getChildLabourEquivalent } from "../craftWorkforce";
 import { settleCropResiduePreparation } from "../cropResidueSettlement";
 import { ExportStaging } from "../exportStaging";
+import { holdFarmIronwareBudgets } from "../farmIronwareBudget";
 import { refreshAleHouseholdDemand, settleFoodProcessingHouseholds } from "../foodProcessingLedger";
 import { type Good, Goods, isGoodEnabled } from "../goods-generator";
 import type { CraftDomainEmploymentRecord } from "../guildKnowledgeTypes";
@@ -67,6 +71,7 @@ import {
 } from "../textileDemand";
 import { TradeSecurity } from "../tradeSecurity";
 import { TransportAssetOrders } from "../transportAssetOrders";
+import { settleVillageKilns } from "../villageKilns";
 import { refreshMillPlans } from "../villageMills";
 import { VolcanicOperations } from "../volcanicOperations";
 import { settleWinterSlaughter } from "../winterSlaughterSettlement";
@@ -330,6 +335,13 @@ export const PRODUCTION_CYCLE_STEPS: readonly CycleEntry[] = [
           { id: "refreshAleHouseholdDemand", run: () => refreshAleHouseholdDemand() }
         ]
       },
+      // After the prices and before the purchase budgets and the burg loop, as the towns' own potters sell theirs.
+      {
+        id: "settleVillageKilns",
+        moves: ["goods", "market", "ruralHousehold"],
+        tick: "production:villageKilns",
+        run: () => settleVillageKilns()
+      },
       // stapleFood (Grain) production and Burg demand are owned by the Food Ledger's own
       // quarterly/monthly pipeline (foodProduction.ts / foodLedgerConsumption.ts), not by the
       // generic worker-production / demand-fulfillment loops built from this index.
@@ -466,6 +478,20 @@ export const PRODUCTION_CYCLE_STEPS: readonly CycleEntry[] = [
         moves: ["lordPurse", "urbanHousehold", "market", "goods", "granary"],
         tick: "production:lordHouseholds",
         run: () => withGrazingAllocationCache(() => spendLordPurses())
+      },
+      // The collections of the dead and of lost holdings pass on before anyone sells (docs/plan/art-collections.md §3).
+      { id: "settleCollectionHeirs", moves: [], tick: "production:collections", run: () => settleCollectionHeirs() },
+      {
+        id: "settleCourtPainters",
+        moves: ["state", "character"],
+        tick: "production:collections",
+        run: () => settleCourtPainters()
+      },
+      {
+        id: "settleCharacterCollectionSales",
+        moves: ["market", "character", "goods"],
+        tick: "production:collections",
+        run: () => settleCharacterCollectionSales()
       }
     ]
   },
@@ -571,6 +597,13 @@ export const PRODUCTION_CYCLE_STEPS: readonly CycleEntry[] = [
         moves: ["goods", "granary", "market", "ruralHousehold"],
         tick: "production:livestockFeed",
         run: () => settleLivestockFeed()
+      },
+      // Before the footwear: the farm families keep the month's money for their tools, nails and pots.
+      {
+        id: "holdFarmIronwareBudgets",
+        moves: ["ruralHousehold"],
+        tick: "production:farmIronwareBudget",
+        run: () => holdFarmIronwareBudgets()
       },
       {
         id: "fillBurgsDemand",

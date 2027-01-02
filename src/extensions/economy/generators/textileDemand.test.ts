@@ -14,6 +14,7 @@ import { setEconomyCalibrationState } from "@/extensions/economy/store/economyCa
 import { worldContext } from "@/extensions/hostCore";
 import type { ExtensionAPI, PackedGraph } from "@/extensions/hostTypes";
 import { DEFAULT_MARKET_SETTINGS, setMarketSettings } from "@/simulation/marketSettings";
+import { getBurgMonthlyFoodBill } from "./burgFoodNeed";
 import { getHouseholdWealth } from "./burgMarketLedgers";
 import { GuildChapters } from "./guildChapters";
 import type { FoodLedger } from "./marketTypes";
@@ -166,9 +167,17 @@ describe("textile household demand", () => {
     market.goods[6] = { stock: 2, price: 10 };
     market.goods[8] = { stock: 0.5, price: 9 };
     market.goods[7] = { stock: 9, price: 30 };
-    expect(getGarmentProductionHeadroom(market, 0)).toBe(0);
     const demand = getMarketTextileDemandProfile(1).monthlyDemand;
     const linenPart = demand * getLinenWardrobeShare();
+    // The unsold wool side beyond its part stops its own making, not the linen's.
+    expect(getGarmentProductionHeadroom(market, [], { name: "Garments" })).toBe(0);
+    expect(getGarmentProductionHeadroom(market, [], { name: "Linen Garments" })).toBeCloseTo(
+      Math.max(0, linenPart - 2),
+      10
+    );
+    market.goods[6].stock = 0;
+    expect(getGarmentProductionHeadroom(market, [], { name: "Linen Garments" })).toBeCloseTo(linenPart, 10);
+    market.goods[6].stock = 2;
     settleTextileHouseholdDemand();
     // The cheaper linen does not make the wool part while wool and cloth garments are on the shelf.
     expect(market.goods[6].stock).toBeCloseTo(2 - linenPart, 2);
@@ -181,7 +190,14 @@ describe("textile household demand", () => {
     settleTextileHouseholdDemand();
     expect(linenLeft - market.goods[6].stock).toBeCloseTo(Math.min(linenLeft, demand), 2);
     market.goods[6].stock = 0.5;
-    expect(getGarmentProductionHeadroom(market, 0.25)).toBeCloseTo(demand - 0.75, 10);
+    // The month above left the town short; here a full set, so that the orders are the steady need.
+    worldContext.pack.burgs[1]!.householdTextiles = undefined;
+    const held = [0, 0, 0, 0, 0, 0.25];
+    expect(getGarmentProductionHeadroom(market, held, { name: "Linen Garments" })).toBeCloseTo(demand - 0.75, 10);
+    expect(getGarmentProductionHeadroom(market, held, { name: "Garments" })).toBeCloseTo(
+      Math.min(demand - 0.75, demand - linenPart - 0.25),
+      10
+    );
   });
 
   it("buys the undyed part of the wool wardrobes undyed and the rest dyed, then each for the other", () => {
@@ -207,6 +223,37 @@ describe("textile household demand", () => {
     market.goods[10].stock = 100;
     settleTextileHouseholdDemand();
     expect(100 - market.goods[10].stock).toBeCloseTo(demand, 2);
+  });
+
+  it("dyes the set share of the linen clothes from the buyers' money, and leaves them undyed without dye", () => {
+    const garments = getGoods()[5];
+    setGoods([
+      ...getGoods(),
+      { ...garments, i: 6, name: "Linen Garments" },
+      { ...garments, i: 7, name: "Woad", value: 4, tags: ["dye"], unit: "bag", demandCoverage: {} }
+    ]);
+    setMarketSettings({ ...FOUR_YEAR_WARDROBES, linenWardrobesPerAdultYear: 0.25, dyedLinenWardrobeShare: 0.5 });
+    const market = getMarkets()[0];
+    market.goods[5] = { stock: 0, price: 20 };
+    market.goods[6] = { stock: 100, price: 10 };
+    market.goods[7] = { stock: 100, price: 4 };
+    market.clothUse = { 7: { month: 0, past: [] } };
+    const wealth = () => getHouseholdWealth(1) + getRuralHouseholdWealth(market);
+    const before = wealth();
+    settleTextileHouseholdDemand();
+    const worn = 100 - market.goods[6].stock;
+    const used = 100 - market.goods[7].stock;
+    expect(worn).toBeGreaterThan(0);
+    // A tenth of the 2.4 t of cloth in a lot, 4 bags of 60 kg, for half the lots.
+    expect(used / worn).toBeCloseTo(2, 2);
+    expect(before - wealth()).toBeCloseTo(worn * 10 + used * 4, 6);
+    // No dye on the shelf: the same clothes, and the want stands as the market's use of the month.
+    market.goods[6].stock = 100;
+    market.goods[7].stock = 0;
+    const counted = market.clothUse[7].month;
+    settleTextileHouseholdDemand();
+    expect(100 - market.goods[6].stock).toBeCloseTo(worn, 1);
+    expect(market.clothUse[7].month - counted).toBeGreaterThan(worn);
   });
 
   it("uses independent bedding ownership and cold-climate additions", () => {
@@ -248,7 +295,7 @@ describe("textile household demand", () => {
     market.foodLedger!.ruralHouseholdWealth = 0;
     expect(getAffordableTextileDemand(market, false)).toBe(0);
     expect(getAffordableTextileDemand(market, true)).toBe(0);
-    expect(getGarmentProductionHeadroom(market, 0)).toBe(0);
+    expect(getGarmentProductionHeadroom(market, [], { name: "Garments" })).toBe(0);
     expect(getBlanketProductionHeadroom(market, 0)).toBe(0);
     settleTextileHouseholdDemand();
     expect(market.goods[5].stock).toBe(4);
@@ -289,6 +336,57 @@ describe("textile household demand", () => {
     settleTextileHouseholdDemand();
     expect(getRuralHouseholdWealth(market)).toBe(95);
     expect(market.goods[9].stock).toBe(before);
+  });
+
+  it("wears a town's set thin when it cannot buy, and asks for more once it can", () => {
+    const market = getMarkets()[0];
+    const burg = worldContext.pack.burgs[1]!;
+    market.goods[5].stock = 0;
+    settleTextileHouseholdDemand();
+    expect(burg.householdTextiles?.clothes).toBeCloseTo(1 - 1 / 24, 5);
+    // No blankets in this catalogue: nothing to hold, nothing to miss.
+    expect(burg.householdTextiles?.blankets).toBe(1);
+
+    market.goods[5].stock = 100;
+    settleTextileHouseholdDemand();
+    const town = market.textileLedger!.settlementDiagnostics!.buyers.find(row => row.burgId === 1)!;
+    const farms = market.textileLedger!.settlementDiagnostics!.buyers.find(row => row.rural)!;
+    expect(town.wanted).toBeCloseTo(town.need * (1 - 1 / 24 + 24 / 24 / 12), 6);
+    expect(town.supplied).toBeGreaterThan(town.need);
+    expect(farms.wanted).toBe(farms.need);
+    expect(burg.householdTextiles!.clothes).toBeGreaterThan(1 - 1 / 24);
+  });
+
+  it("puts a town's food first, then clothes and blankets alike as far as the purse goes", () => {
+    const market = getMarkets()[0];
+    setGoods([
+      ...getGoods(),
+      { i: 6, name: "Wool Blankets", value: 20, tags: ["clothing"], unit: "lot", icon: "", color: "" },
+      { i: 7, name: "Grain", value: 1, tags: ["stapleFood"], unit: "wain", icon: "", color: "" }
+    ]);
+    market.goods[7] = { stock: 0, price: 1 };
+    const bought = (householdWealth: number) => {
+      market.goods[5] = { stock: 100, price: 20 };
+      market.goods[6] = { stock: 100, price: 20 };
+      worldContext.pack.burgs[1]!.householdTextiles = undefined;
+      setBurgMarketLedgers([{ burgId: 1, marketId: 1, merchants: [], householdWealth }]);
+      settleTextileHouseholdDemand();
+      const share = (ledger: typeof market.textileLedger) => {
+        const town = ledger!.settlementDiagnostics!.buyers.find(buyer => buyer.burgId === 1)!;
+        return town.supplied / town.need;
+      };
+      return { clothes: share(market.textileLedger), blankets: share(market.blanketLedger) };
+    };
+    const food = getBurgMonthlyFoodBill(worldContext.pack.burgs[1]!, market);
+    expect(food).toBeGreaterThan(0);
+    expect(bought(food)).toEqual({ clothes: 0, blankets: 0 });
+    const some = bought(food + 1.5);
+    expect(some.clothes).toBeGreaterThan(0.1);
+    expect(some.clothes).toBeLessThan(0.9);
+    expect(some.blankets).toBeCloseTo(some.clothes, 1);
+    const enough = bought(food + 100);
+    expect(enough.clothes).toBeCloseTo(1, 1);
+    expect(enough.blankets).toBeCloseTo(1, 1);
   });
 
   it("lets money held for wardrobes that are not on the shelf buy bedding", () => {

@@ -8,6 +8,8 @@ import type { MonthlyMillingRecord } from "./millCapacity";
 import type { ContainerCirculation } from "./returnableContainers";
 import type { RuralTextileProduction } from "./ruralTextileProductionTypes";
 import type { StapleCropInventory } from "./stapleCropInventoryTypes";
+import type { TownHaulageMonth } from "./townHaulageLedger";
+import type { VillageKilnLedger } from "./villageKilns";
 
 export interface Market {
   /**
@@ -16,15 +18,21 @@ export interface Market {
    */
   byproductUse?: Record<number, { intake: number; stock: number; shipped: number; use?: number; inflow?: number }>;
   /**
-   * Raw goods drawn by recipes (town workshops, rural weaving) since the last price pass, by good
+   * Goods drawn from the market by recipes (town workshops, rural weaving) since the last price pass, by good
    * id; the pass prices from it and starts it again (docs/plan/raw-good-processing-demand.md).
    */
   rawProcessingUse?: Record<number, number>;
+  /** Share of what its households last asked of a good, and found in stock, that they paid for (payableDemand.ts). */
+  payableShares?: Record<number, number>;
+  /** Each cloth's use since the last price pass and in up to twelve months before it, by good id (clothUse.ts). */
+  clothUse?: Record<number, { month: number; past: number[] }>;
   /**
    * Ore and ingots the inter-market trade took from this market since the last price pass, by good
    * id; the pass counts them in the good's demand and starts it again (docs/plan/iron-supply.md §16.5 option J).
    */
   mineralExports?: Record<number, number>;
+  /** A month's mean of those exports over up to a year, and the months in it, by good id (mineralExportMean.ts). */
+  mineralExportMeans?: Record<number, [mean: number, months: number]>;
   /**
    * Last raw-good pricing's demand by Good, a month's stock; caps what the market buys from the farms
    * (docs/plan/rural-goods-farmgate-payment.md §3.3).
@@ -57,6 +65,8 @@ export interface Market {
    * to a year's need, never sold to the market nor bought back (docs/plan/wool-export.md §6).
    */
   homeWoolStock?: number;
+  /** Cheese the farm families laid by for the months without milk, lots: what the market did not buy (homeCheese.ts). */
+  homeCheeseStock?: number;
   /**
    * The factor on the market's sheep target, moved once a year by its wool price over value
    * (woolHerdBalance.ts, docs/plan/wool-closed-market.md §2.1). Undefined reads as 1.
@@ -84,6 +94,8 @@ export interface Market {
     cash: number;
     credit: number;
   };
+  /** What the market's towns had carried and sold them, by month (townHaulageLedger.ts). */
+  townHaulage?: TownHaulageMonth[];
   /** Town hearth ash bought for the market and its monthly Ash use (hearthAsh.ts). */
   hearthAshLedger?: HearthAshLedger;
   /** The market's forest glasshouses and its monthly Glass draw (forestGlasshouses.ts). */
@@ -92,6 +104,8 @@ export interface Market {
   forestTarKilns?: ForestTarKilnLedger;
   /** The clay the market's farms dug to order this month (clayPits.ts). */
   clayPits?: ClayPitLedger;
+  /** The ware the market's village kilns fired this month for its farms and its towns (villageKilns.ts). */
+  villageKilns?: VillageKilnLedger;
   i: number;
   centerBurgId: number;
   color: string;
@@ -241,7 +255,10 @@ export interface TextileLedger {
     buyers: {
       burgId: number | null;
       rural: boolean;
+      /** The steady replacement need of the month. */
       need: number;
+      /** What the buyer set out to buy: `need`, and for a town with a thin set the part it buys back (heldTextiles.ts). */
+      wanted: number;
       supplied: number;
       marketSupplied: number;
       marketPaid: number;
@@ -366,10 +383,8 @@ export type FoodProcessingGoodLedger = {
   cellHarvest?: number;
   /** The same in the current production cycle. */
   cellHarvestThisCycle?: number;
-  /** Wine only: wine made in the market in the current production cycle. */
-  madeThisCycle?: number;
-  /** Wine only: wine made in each of the last 12 production cycles, oldest first. */
-  madeMonths?: number[];
+  /** Wine only: wine the towns' households paid for in each of the last 12 production cycles, oldest first. */
+  townBoughtMonths?: number[];
   /** Beer only: ordinary household demand before unsafe-water substitution is applied. */
   baselineHouseholdDemand?: number;
   /** Beer only: demand added because drinking water is unsafe or insecure. */
@@ -552,6 +567,10 @@ export interface FoodLedger {
     ruralFromHousehold: number;
     ruralFromMarket: number;
     ruralPaid: number;
+    /** What the parish clergy paid from their alms for country people who could not buy their grain. */
+    ruralAlms?: number;
+    /** Units the countryside went without for want of money, alms taken off (great-famine-mortality.md §4.2). */
+    ruralBudgetGap?: number;
     urbanNeed: number;
     urbanSupplied: number;
     urbanPaid: number;
@@ -718,6 +737,11 @@ export interface FoodLedger {
    */
   urbanSevereDeficitQuartersByBurg?: Record<string, number>;
   /**
+   * The staple each town needed and got in the quarter so far, by Burg id: `burg.foodSecurity` is set from the whole
+   * quarter, not its last month (docs/plan/living-shortfall-penalties.md §3.4). Emptied at quarter-end.
+   */
+  townFoodThisQuarter?: Record<string, { needed: number; satisfied: number }>;
+  /**
    * The rural population's own pooled cash under this Market's catchment (docs/plan/
    * economy-coupling-audit.md L2 Phase 2). Credited by farmgate payments in foodProduction.ts
    * (both the immediate cash portion and, later, the deferred grain credit (`claims.ruralGrain`, payables.ts) once urban
@@ -735,6 +759,8 @@ export interface FoodLedger {
   ruralTownBudget?: number;
   /** What of `ruralTownBudget` the household goods took. */
   ruralTownGoodsPaid?: number;
+  /** What of `ruralTownBudget` is kept for the farms' iron goods (farmIronwareBudget.ts). */
+  ruralTownIronwareHeld?: number;
   /** What came into the farm purse since the month was last closed (closeRuralIncomeMonth). */
   ruralIncomeThisMonth?: number;
   /** What came into the farm purse in each of the last twelve months, oldest first: the base of their credit. */

@@ -30,9 +30,13 @@
  */
 
 import { getEconomicMonth, getOrCreateFaunaStockTable } from "@/extensions/economy/economyContext";
-import { ANNUAL_LITERS_PER_LACTATING_FEMALE, LACTATING_SHARE_OF_BREEDING_COHORT } from "./dairyProductionPolicy";
+import {
+  ANNUAL_LITERS_PER_LACTATING_FEMALE,
+  LACTATING_SHARE_OF_BREEDING_COHORT,
+  LACTATION_MONTHS
+} from "./dairyProductionPolicy";
 import { LITERS_PER_MILK_LOT } from "./foodLots";
-import { getHusbandryCareFactor } from "./husbandry";
+import { getHusbandryCareFactor, getMilkingFactor } from "./husbandry";
 import { getLeanMilkFactor, getLivestockFeedCoverage } from "./livestockFeedState";
 import { getSaltMilkFactor } from "./livestockSodium";
 
@@ -46,10 +50,11 @@ function getLocalBreedingHeadcount(cellId: number, speciesKey: string): number {
 }
 
 function lactationMonths(): number {
-  // Central-European baseline: spring to autumn. A detailed temperature/hemisphere calendar can
-  // replace this seam later without changing the physical lot contract.
+  // A detailed temperature/hemisphere calendar can replace this seam later without changing the
+  // physical lot contract.
   const month = getEconomicMonth();
-  return month >= 3 && month <= 10 ? 8 : 0;
+  const { first, last } = LACTATION_MONTHS;
+  return month >= first && month <= last ? last - first + 1 : 0;
 }
 
 /**
@@ -70,5 +75,6 @@ export function getMilkOutput(cellId: number): number {
       getSaltMilkFactor(cellId, species);
   }
   if (rawYield <= 0) return 0;
-  return rawYield * getHusbandryCareFactor(cellId) * getLivestockFeedCoverage(cellId) * getLeanMilkFactor(cellId);
+  const hands = Math.min(getHusbandryCareFactor(cellId), getMilkingFactor(cellId));
+  return rawYield * hands * getLivestockFeedCoverage(cellId) * getLeanMilkFactor(cellId);
 }

@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 import type { Character } from "@/extensions/characters/characterTypes";
 import { formatPrice } from "@/extensions/hostUtils";
+import { ArtCollectionSection } from "./ArtCollectionSection";
 import { getEconomyInventoryRows } from "./economyReadings";
 import { findSlotForGoodName, slotLabelKey } from "./loadoutSlots";
 import type { LoadoutCommands } from "./useLoadoutCommands";
@@ -72,6 +73,7 @@ export function InventoryTab({ character, commands }: { character: Character; co
       ) : (
         <p>{t("characters.noInventory")}</p>
       )}
+      <ArtCollectionSection character={character} />
     </div>
   );
 }

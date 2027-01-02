@@ -96,7 +96,7 @@
 | 都市の人口の「1/3、時にそれ以上」が、時々仕事の無い職人の水準より下で暮らした | 中世後期の都市 | 人口 | Geremek, *Le salariat* p.42 を引く論考【二次。数の推定ではない】 |
 | 救貧が養えたのは人口の約1% | 's-Hertogenbosch・Utrecht | 人口 | Blockmans・Prevenier 1975（van Bavel ほか 2016 による）【二次】 |
 
-都市の失業率を直に示す数は見つからなかった。
+都市の失業率を直に示す数は見つからなかった。農村の推計と、2026-12-31 に足した史料は §3.6 に書く。
 
 ### 3.4 貧しい家の割合
 
@@ -130,6 +130,22 @@
 | 大人40人に1人が醸造に関わった | イングランド 1381 | Clark p.17【直読】 |
 
 貧しい家とエールの関係を数で示した研究は見つからなかった。
+
+### 3.6 1300年ごろの失業と働く日の追加の史料（2026-12-31）
+
+| 数 | 場所・年 | 母数 | 出典 |
+| --- | --- | --- | --- |
+| 「ほぼ半分」が失業（1500年以後の5世紀の働き方を完全雇用とした時） | イングランド 1300 | 農業人口 | Allen 2005 表3と本文【直読】 |
+| 1戸の働く日 309日（1300）→ 522日（1500） | イングランド | 農家（1戸4.5人） | 同上【直読】 |
+| 働く日 約143日（1300）、126日（1340）、116日（1450） | イングランド | 1人 | Broadberry ほか 2015 の伸び率から、1800年を300日と置いて論評者が逆算した値【二次】 |
+| 仕事が足りず、不完全就業が広がっていた。家族4人の最低限の暮らしには、不熟練の働き手の180日以上の賃金が要った | イングランド 1300年ごろ | — | 14世紀の農村の賃労働の規制の論文（*Continuity and Change*）【要約で確認。率は示されていない】 |
+
+- R. Allen, "English and Welsh Agriculture, 1300-1850"（2005）— http://piketty.pse.ens.fr/files/Allen2005.pdf
+- "An evaluation of British Economic Growth"（LSE、表1）— https://www.lse.ac.uk/asset-library/Economic-History/An-evaluation-of-British-Economic-Growth.pdf
+- "The regulation of the rural market in waged labour in fourteenth-century England" — https://www.cambridge.org/core/journals/continuity-and-change/article/regulation-of-the-rural-market-in-waged-labour-in-fourteenthcentury-england/C7726EC8A2D0C628ACFF49428FDA95A7
+- 未確認: J. Langdon, "Minimum Wages and Unemployment Rates in Medieval England: The Case of Old Woodstock, Oxfordshire, 1256–1357"（Dodds・Liddy 編、2011、pp. 25–44）。失業率を題名に掲げるが、本文が有料で数を読めていない。
+
+FMG との比べは [labor-l6-20261231.md](labor-l6-20261231.md) に書く。町の仕事の無い大人は40〜42%で史料の働く日から換算した不足（約2〜5割【計算】）に入り、農村の働く日は大人1人に年79〜87日で、Allen の約140日【計算】より少ない。
 
 ## 4. 分かったこと
 

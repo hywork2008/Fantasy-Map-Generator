@@ -12,13 +12,7 @@ import type { Good } from "./goods-generator";
 import { HERD_MEAT_OFFTAKE } from "./herdDiet";
 import type { Market } from "./marketTypes";
 import { getRuralHouseholdWealth } from "./ruralHouseholdWealth";
-import {
-  clearPrepaidStapleBills,
-  getUrbanMeatKgPerPersonYear,
-  MEAT_HOUSEHOLD_CASH_SHARE,
-  recordStapleBillPaid,
-  settleSlaughter
-} from "./slaughter";
+import { getUrbanMeatKgPerPersonYear, MEAT_HOUSEHOLD_CASH_SHARE, settleSlaughter } from "./slaughter";
 
 function market(goods: Market["goods"]): Market {
   return { i: 1, centerBurgId: 1, color: "#000", goods };
@@ -214,7 +208,24 @@ describe("settleSlaughter", () => {
       expect(stall.goods[3]).toEqual({ stock: 0, price: 2.5 });
     });
 
-    it("lets a poor town buy only from what is left after its staple bill, and the rest is eaten at home", () => {
+    it("takes in sheepskins only for the soft leather goods, seven to a hide", () => {
+      const skins = (sheep: number) => {
+        const stall = setUp(1000);
+        setGoods([
+          { i: 1, name: "Sheep", tags: ["food", "liveAnimal"], value: 1 },
+          { i: 2, name: "Leather", tags: ["clothing"], value: 0.16 },
+          { i: 3, name: "Leather Goods", tags: ["clothing"], value: 0.2, recipes: [{ 2: 1 }] }
+        ] as Good[]);
+        stall.goods[1].stock = sheep;
+        settleSlaughter();
+        return stall.goods[2]?.stock ?? 0;
+      };
+      expect(skins(7)).toBe(1);
+      // A thousand people's leather goods take 50 hides a year, a quarter of them in soft skins.
+      expect(skins(7000)).toBeCloseTo((50 * 0.25) / 12, 2);
+    });
+
+    it("lets a poor town buy only from what is left after its next food bill, and the rest is eaten at home", () => {
       const stall = setUp(50);
       const budget = (50 - (people * getTownNeedLots(getGrainRation())) / 12) * MEAT_HOUSEHOLD_CASH_SHARE;
       const result = settleSlaughter();
@@ -224,21 +235,6 @@ describe("settleSlaughter", () => {
       // Nothing waits in stock for craft or trade, and the unsold meat earns nothing.
       expect(stall.goods[3].stock).toBe(0);
       expect(getHouseholdWealth(1)).toBeCloseTo(50 - budget, 1);
-    });
-
-    it("does not hold the staple bill back again when the food calendar has already paid it", () => {
-      const stall = setUp(50);
-      // Supply enough c.1300 carcasses so the purse, not supply, binds the purchase.
-      stall.goods[1].stock = 20;
-      recordStapleBillPaid();
-      const result = settleSlaughter();
-      expect(result.meatSold).toBeCloseTo((50 * MEAT_HOUSEHOLD_CASH_SHARE) / 2.5, 2);
-      expect(getRuralHouseholdWealth(stall)).toBeGreaterThan(0);
-      // The prepaid month is spent: the next settlement holds the bill back again.
-      stall.goods[1].stock = 20;
-      const again = settleSlaughter();
-      expect(again.meatSold).toBeLessThan(result.meatSold);
-      clearPrepaidStapleBills();
     });
 
     it("keeps the year's meat produced and sold, and closes the sold share when the year turns", () => {

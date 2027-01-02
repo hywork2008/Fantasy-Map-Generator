@@ -25,6 +25,7 @@ import { getGoods, getMarkets } from "@/extensions/economy/economyContext";
 import { rn } from "@/extensions/hostUtils";
 import type { GoodFlowCategory, GoodFlowDirection, GoodFlowRecord } from "./goodFlowTypes";
 import type { FoodLedger, Market } from "./marketTypes";
+import { recordTownHaulage } from "./townHaulageLedger";
 
 /** Quantity in the good's unit and value at the market price, by entry key. */
 type Amounts = Record<string, [number, number]>;
@@ -81,6 +82,7 @@ export const GOODS_BALANCE_GROUPS: Readonly<Record<GoodFlowCategory, GoodsBalanc
   mineSupply: "harvested",
   hearthAsh: "harvested",
   vesselSalvage: "harvested",
+  collectionSale: "other",
   containerReturn: "harvested",
   farmReturn: "harvested",
   farmRetention: "usedAsIs",
@@ -215,6 +217,7 @@ function marketStocks(): NonNullable<GoodsAnnualBalanceMonth["openingStock"]> {
   const states: Record<number, Record<number, number>> = {};
   const staple = stapleFoodGoodId();
   const wool = getGoods().find(good => good.name === "Wool")?.i;
+  const cheese = getGoods().find(good => good.name === "Cheese")?.i;
   const cropIds = new Set(
     getGoods()
       .filter(good => good.tags?.includes("stapleCrop"))
@@ -237,6 +240,7 @@ function marketStocks(): NonNullable<GoodsAnnualBalanceMonth["openingStock"]> {
     }
     if (granary) for (const [goodId, stock] of Object.entries(granary)) put(state, Number(goodId), stock);
     if (wool !== undefined) put(state, wool, Math.max(0, market.homeWoolStock ?? 0));
+    if (cheese !== undefined) put(state, cheese, Math.max(0, market.homeCheeseStock ?? 0));
   }
   for (const [marketId, stocks] of farmStocks(staple)) {
     const state = marketState(findMarket(marketId));
@@ -326,6 +330,8 @@ export function recordAnnualGranaryFlow(
   // Isolated food-ledger tests run without an economy context, so there is no ledger to add to.
   if (goodId === undefined || !(units > 0) || !isEconomyContextReady()) return;
   addEntry(goodId, `${direction}:${category}`, units, market, marketState(market));
+  const good = getGoods().find(entry => entry.i === goodId);
+  if (good) recordTownHaulage(market, good, { direction, category, goodId, units, marketId: market.i });
 }
 
 /** Adds a flow in or out of a cell's farm store (larder, cell food reserve), booked to the cell's market. */

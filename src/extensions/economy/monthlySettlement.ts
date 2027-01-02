@@ -46,7 +46,7 @@ import {
   type SettlementGroup,
   type SettlementRunContext
 } from "./generators/settlementSteps";
-import { recordStapleBillPaid, spoilSummerHides } from "./generators/slaughter";
+import { spoilSummerHides } from "./generators/slaughter";
 import { SmelterOperations } from "./generators/smelterOperations";
 import { refreshStateEconomySummaries } from "./generators/stateEconomySummary";
 import { Taxes } from "./generators/taxes-generator";
@@ -136,7 +136,6 @@ const FOOD_CALENDAR: SettlementGroup<MonthlySettlementContext> = {
       tick: "food:consumption",
       run: c => settleMonthlyFoodConsumption(c.month)
     },
-    { id: "recordStapleBillPaid", run: () => recordStapleBillPaid() },
     {
       id: "FoodProduction.generateMonthlyLedger",
       moves: ["granary", "goods", "market", "ruralHousehold", "lordPurse"],

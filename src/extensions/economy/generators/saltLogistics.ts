@@ -18,7 +18,7 @@ import { rn } from "@/extensions/hostUtils";
 import { getMarketSettings } from "@/simulation/marketSettings";
 import { getPerPersonNeeds } from "@/simulation/regionalNeeds";
 import { postMarketCash } from "./accounts";
-import { isGoodEnabled } from "./goods-generator";
+import { type Good, isGoodEnabled } from "./goods-generator";
 import { recordGoodFlow } from "./goodsBalanceLedger";
 import { type CellLivestockSodium, getCellLivestockSodium, settleLivestockSaltDeficit } from "./livestockSodium";
 import { readClaim, writeClaim } from "./marketClaims";
@@ -47,6 +47,7 @@ import { getSaltworksOperator } from "./saltOwnership";
 import { settleSaltResistance, updateSaltPolicies } from "./saltPolicy";
 import { createSaltProductionBudget } from "./saltProduction";
 import { postStock, setStock } from "./stockMoves";
+import { recordTownHaulage } from "./townHaulageLedger";
 
 /** The normalized physical quantity represented by Salt's `bag` Good unit. */
 export const SALT_KILOGRAMS_PER_BAG = 60;
@@ -411,6 +412,28 @@ export function seedWorldBirthSaltStock(): void {
   }
 }
 
+/**
+ * The most a market orders from other markets' works: what its people and herds will want over the reserve's months
+ * beyond the salt it holds and what its own works can make by then. Each market's pans have their own best months.
+ * Ordering the whole reserve in the first month other pans had salt to spare paid the freight of a far haul, several
+ * times the salt's cost, and left the market's own pans idle in their season a month later
+ * (docs/analytics/salt-price-20261227.md).
+ */
+export function getFarSaltOrderLimit(
+  monthlyNeedBags: number,
+  heldBags: number,
+  /** What the market's own works can make this month and in each of the reserve's months after it. */
+  ownCapacityBags: readonly number[]
+): number {
+  let limit = 0;
+  let made = 0;
+  ownCapacityBags.forEach((bags, month) => {
+    made += Math.max(0, bags);
+    limit = Math.max(limit, monthlyNeedBags * (month + 1) - heldBags - made);
+  });
+  return limit;
+}
+
 function addSaltMarketOutput(market: Market, saltGoodId: number, bags: number): void {
   if (bags <= 0) return;
   const cumulativeIntake = getOrCreateCumulativeMarketIntake();
@@ -452,6 +475,25 @@ function advanceShipments(
     delivered.push({ ...shipment, remainingDays: 0, status: "delivered", unitPrice: destinationGood.price });
   }
   return { inTransit, delivered };
+}
+
+/** The porters' work of a load of salt sent from one market to another: loaded there and landed here. */
+function recordSaltHaulage(source: Market, destination: Market, salt: Good, bags: number): void {
+  if (source.i === destination.i) return;
+  recordTownHaulage(source, salt, {
+    direction: "sink",
+    category: "exportDeparture",
+    goodId: salt.i,
+    units: bags,
+    marketId: source.i
+  });
+  recordTownHaulage(destination, salt, {
+    direction: "source",
+    category: "importArrival",
+    goodId: salt.i,
+    units: bags,
+    marketId: destination.i
+  });
 }
 
 /**
@@ -840,6 +882,18 @@ export class SaltLogisticsModule {
               ? foreignOperations()
               : [...stateOperations.toSorted(byTravel), ...(importsShortfall ? foreignOperations() : [])];
 
+        const homeStateId = stateId || neutralHost;
+        const ownWorks = supplierOperations.filter(
+          operation => operation.marketId === demand.market.i && operation.stateId === homeStateId
+        );
+        let farOrderLimit = getFarSaltOrderLimit(
+          needBags,
+          destinationGood.stock * stockShare + inboundBags,
+          Array.from({ length: Math.ceil(saltReserveMonths()) + 1 }, (_, ahead) =>
+            ownWorks.reduce((sum, operation) => sum + production.seasonCapacity(operation, ahead), 0)
+          )
+        );
+
         // First release historical surplus. A source market retains its own reserve, so rebalancing old
         // stock cannot starve the city that hosts a saltworks or export a producer state's ration.
         for (const operation of supplierOperations) {
@@ -855,15 +909,20 @@ export class SaltLogisticsModule {
             source.i === demand.market.i
               ? Infinity
               : Math.max(0, saltMarketCash(demand.market, committedCash) - 0.02) / (quote + freight);
-          const bags = Math.min(remaining, Math.max(0, sourceGood.stock - sourceReserve), cashLimit);
+          const isFar = source.i !== demand.market.i;
+          const wanted = isFar ? Math.min(remaining, farOrderLimit) : remaining;
+          const bags = Math.min(wanted, Math.max(0, sourceGood.stock - sourceReserve), cashLimit);
           if (bags <= 0) continue;
+          if (isFar) farOrderLimit -= bags;
           postStock(sourceGood, salt.i, -bags, "salt.dispatch", 4);
+          recordSaltHaulage(source, demand.market, salt, bags);
           remaining -= bags;
           dispatched += bags;
           const payment = paySaltWholesale(operation, source, demand.market, stateId, bags, quote, freight, false);
           if (source.i !== demand.market.i)
             recordSaltLanding(
               demand.market,
+              salt,
               bags,
               quote + freight,
               destinationGood.stock + (inboundBagsByMarketId.get(demand.market.i) ?? 0)
@@ -937,13 +996,15 @@ export class SaltLogisticsModule {
             firstQuote = false;
           }
           const limits = operation.monthlyLimitBags;
-          const afterCapacity = Math.min(remaining, remainingCapacity);
+          const isFar = source.i !== demand.market.i;
+          const wanted = isFar ? Math.min(remaining, Math.max(0, farOrderLimit)) : remaining;
+          const afterCapacity = Math.min(wanted, remainingCapacity);
           if (limits) {
-            limits.ordered += remaining;
-            limits.capacity += remaining - afterCapacity;
+            limits.ordered += wanted;
+            limits.capacity += wanted - afterCapacity;
             limits.buyerCash += afterCapacity - Math.min(afterCapacity, cashLimit);
           }
-          const output = production.produce(operation, Math.min(remaining, remainingCapacity, cashLimit), {
+          const output = production.produce(operation, Math.min(wanted, remainingCapacity, cashLimit), {
             pricePerBag: quote,
             freightPerBag: freight,
             buyerCash: cash
@@ -962,6 +1023,7 @@ export class SaltLogisticsModule {
           );
           recordSaltLanding(
             demand.market,
+            salt,
             output,
             quote + freight,
             destinationGood.stock + (inboundBagsByMarketId.get(demand.market.i) ?? 0)
@@ -979,8 +1041,10 @@ export class SaltLogisticsModule {
           });
 
           postStock(sourceGood, salt.i, -output, "salt.dispatch", 4);
+          recordSaltHaulage(source, demand.market, salt, output);
           remainingCapacityBySaltworksId.set(operation.i, Math.max(0, remainingCapacity - output));
           remaining -= output;
+          if (isFar) farOrderLimit -= output;
           dispatched += output;
           const travelDays = marketTravelDays(source, demand.market);
           const shipment: SaltShipment = {
@@ -1008,10 +1072,16 @@ export class SaltLogisticsModule {
           dispatchedShipmentIds.add(shipment.i);
         }
         if (orderedBags > 0) {
-          const capacityLeft = supplierOperations.reduce(
-            (sum, operation) => sum + (remainingCapacityBySaltworksId.get(operation.i) ?? 0),
-            0
-          );
+          // What the works could still have made of the order, had the buyer paid: from afar no more than it asked there.
+          const left = (far: boolean) =>
+            supplierOperations.reduce(
+              (sum, operation) =>
+                (operation.marketId !== demand.market.i) === far
+                  ? sum + (remainingCapacityBySaltworksId.get(operation.i) ?? 0)
+                  : sum,
+              0
+            );
+          const capacityLeft = left(false) + Math.min(left(true), Math.max(0, farOrderLimit));
           orderLimit.orderedBags += orderedBags;
           orderLimit.filledBags += orderedBags - Math.max(0, remaining);
           orderLimit.buyerCashBags += Math.min(Math.max(0, remaining), capacityLeft);

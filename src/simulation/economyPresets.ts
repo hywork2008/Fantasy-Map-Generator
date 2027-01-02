@@ -44,7 +44,7 @@ const MEDIEVAL_1300_BASE: Partial<MarketSettings> = {
   woolWardrobesPerAdultYear: 0.625,
   linenWardrobesPerAdultYear: 0.46,
   undyedWoolWardrobeShare: 0.45,
-  woadHectaresPerThousandPeople: 0.1,
+  woadHectaresPerThousandPeople: 0.03,
   fodderValue: "historical",
   grainTownRelief: "off",
   grainChurchAlms: "parish",

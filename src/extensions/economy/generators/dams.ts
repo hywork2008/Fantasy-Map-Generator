@@ -31,6 +31,7 @@ import {
 import type { Dam, DamSite } from "./damTypes";
 import { upsertInstruments } from "./experimentalWorkshops";
 import { nominal } from "./moneyScale";
+import { drawWaterworksMaterials } from "./waterworksMaterials";
 
 /** A State may run several dams at once (one per site) — looser than PowerStation's single plant
  *  per State, but capped so flood-prone States don't blanket every river in dams. */
@@ -139,10 +140,7 @@ export class DamsModule {
     // Annual input scale: calibration TBD. Stone/Timber are the weir and intake works — built and
     // maintained the same way every year, same shape as PowerStation's Coal/Copper Wire/Machine
     // Parts/Firebrick inputs.
-    const stone = consumeNamed(marketId, "Stone", 3, dam.stateId);
-    const timber = consumeNamed(marketId, "Timber", 2, dam.stateId);
-    const coverage = Math.min(1, stone / 3, timber / 2);
-    dam.utilization = rn(Math.max(0, coverage), 4);
+    dam.utilization = rn(drawWaterworksMaterials(marketId, dam.stateId, { stoneTonnes: 3, timberBeams: 2 }), 4);
 
     if (dam.utilization >= 0.5) {
       dam.documentedRuns += 1;

@@ -66,9 +66,14 @@ export function planCellFoodRescue(
     const reservePerOutput = positive(input.reservePath?.inputPerOutput ?? 0);
     const requestedOwnInput =
       reservePerOutput > 0 ? positive(input.ownPreservedDemandUnits ?? 0) * reservePerOutput : 0;
+    const requestedOwnDrinkInput = positive(input.ownDrinkDemandUnits ?? 0) * commercialInputPerOutput;
     const plannedProcessingInput = Math.min(
       maximumPreservationCapacity,
-      requestedOwnInput + reserveInputNeededWithoutFresh + requestedDriedInput + requestedCommercialInput
+      requestedOwnInput +
+        reserveInputNeededWithoutFresh +
+        requestedOwnDrinkInput +
+        requestedDriedInput +
+        requestedCommercialInput
     );
     const freshShare = unitInterval(input.maxFreshHouseholdShare);
     const maxFreshByProcessing =
@@ -83,11 +88,19 @@ export function planCellFoodRescue(
     const preservationCapacity = Math.max(0, Math.min(freshRemaining, maximumPreservationCapacity));
     const ownInputUnits = Math.min(preservationCapacity, requestedOwnInput);
     const reserveInputUnits = Math.min(preservationCapacity - ownInputUnits, reserveInputNeeded);
-    const driedInputCapacity = Math.max(0, preservationCapacity - ownInputUnits - reserveInputUnits);
+    const ownDrinkInputUnits = Math.min(
+      Math.max(0, preservationCapacity - ownInputUnits - reserveInputUnits),
+      requestedOwnDrinkInput
+    );
+    const driedInputCapacity = Math.max(
+      0,
+      preservationCapacity - ownInputUnits - reserveInputUnits - ownDrinkInputUnits
+    );
     const driedInputUnits = Math.min(driedInputCapacity, requestedDriedInput);
     const commercialInputCapacity = Math.max(0, driedInputCapacity - driedInputUnits);
     const commercialInputUnits = Math.min(commercialInputCapacity, requestedCommercialInput);
-    const processedInputUnits = ownInputUnits + reserveInputUnits + driedInputUnits + commercialInputUnits;
+    const processedInputUnits =
+      ownInputUnits + reserveInputUnits + ownDrinkInputUnits + driedInputUnits + commercialInputUnits;
     const laborUsed = processedInputUnits * laborPerUnit;
     laborRemaining = Math.max(0, laborRemaining - laborUsed);
     processingLaborUsed += laborUsed;
@@ -96,7 +109,7 @@ export function planCellFoodRescue(
     const canMakeCommercialOutput = input.commercialPath !== null && input.preservationSuppliesAvailable;
     const spoiledForMissingSuppliesUnits =
       (canPreserve ? 0 : reserveInputUnits + ownInputUnits) +
-      (canMakeCommercialOutput ? 0 : commercialInputUnits) +
+      (canMakeCommercialOutput ? 0 : commercialInputUnits + ownDrinkInputUnits) +
       (input.preservationSuppliesAvailable ? 0 : driedInputUnits);
     const effectiveDriedInput = input.preservationSuppliesAvailable ? driedInputUnits : 0;
     const effectiveReserveInput = canPreserve ? reserveInputUnits : 0;
@@ -116,7 +129,9 @@ export function planCellFoodRescue(
       marketDriedOutputUnits: driedInputPerOutput > 0 ? effectiveDriedInput / driedInputPerOutput : 0,
       marketDriedInputUnits: effectiveDriedInput,
       spoiledForMissingSuppliesUnits,
-      ownPreservedEatenUnits: canPreserve && reservePerOutput > 0 ? ownInputUnits / reservePerOutput : 0
+      ownPreservedEatenUnits: canPreserve && reservePerOutput > 0 ? ownInputUnits / reservePerOutput : 0,
+      ownDrunkUnits:
+        canMakeCommercialOutput && commercialInputPerOutput > 0 ? ownDrinkInputUnits / commercialInputPerOutput : 0
     });
   }
 

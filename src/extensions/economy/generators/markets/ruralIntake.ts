@@ -1,11 +1,14 @@
 import { getLivestockDispatchTable } from "@/extensions/economy/context/cellTables";
 import {
   getOrCreateCumulativeGoodsSales,
-  getOrCreateMarketGoodProductionTotals
+  getOrCreateMarketGoodProductionTotals,
+  getWorldContext
 } from "@/extensions/economy/economyContext";
 import { minmax, rn } from "@/extensions/hostUtils";
+import { getHouseholdHoneyKilograms } from "@/simulation/householdHoneySettings";
 import { getMarketSettings } from "@/simulation/marketSettings";
 import { postMarketCash } from "../accounts";
+import { getHarvestYearRoom, getStockRoom } from "../clothUse";
 import { getMarketPriceLevel } from "../currencySufficiency";
 import type { FaunaCohorts } from "../faunaPopulationTypes";
 import { isOrchardDrink } from "../foodLots";
@@ -15,11 +18,15 @@ import {
   recordFoodMarketIntake
 } from "../foodProcessingLedger";
 import { FARMGATE_PRICE_SHARE } from "../foodProduction";
+import type { GoodFlowRecord } from "../goodFlowTypes";
+import { GOOD_MEASURES } from "../goodMeasureCatalog";
 import { type Good, Goods, isGoodEnabled } from "../goods-generator";
 import { recordAnnualKeptWool, recordAnnualUnsold } from "../goodsAnnualBalance";
 import { recordGoodFlow } from "../goodsBalanceLedger";
+import { getMonthlyFarmCheeseNeed, keepHomeCheese, WINTER_CHEESE_MONTHS_KEPT } from "../homeCheese";
 import { readClaim, writeClaim } from "../marketClaims";
 import { observeMarketGoodMoney } from "../marketGoodMoney";
+import { getMarketRuralPopulation } from "../marketPopulation";
 import { getPriceFloor, LAPLACE_PRICE_SMOOTHING, PRICE_CEILING_FACTOR, PRICE_FLOOR_FACTOR } from "../marketPricing";
 import { getMarketGood } from "../marketPurchases";
 import type { Market } from "../marketTypes";
@@ -49,6 +56,38 @@ export function keepHomeWool(market: Market, amount: number): number {
   market.homeWoolStock = (market.homeWoolStock ?? 0) + kept;
   recordAnnualKeptWool(market, kept);
   return amount - kept;
+}
+
+/**
+ * Keeps the farm families' own honey from the month's take before any is offered to the market, up to `left` lots of
+ * what they still eat this month and `ruralHoneyEatShare` of the take, and returns the rest (docs/plan/wine-buyers.md §8). Sold whole, it was bought back by
+ * families that could pay for 1-3% of it.
+ */
+export function keepHomeHoney(
+  market: Market,
+  good: Good,
+  amount: number,
+  left: number
+): { offered: number; left: number } {
+  const kept = Math.min(amount * getMarketSettings().ruralHoneyEatShare, Math.max(0, left));
+  if (!(kept > 0)) return { offered: amount, left };
+  recordHomeEaten(market, good, kept);
+  return { offered: amount - kept, left: left - kept };
+}
+
+/**
+ * Tree crops the families of the groves eat themselves, all that the market does not buy: the hill villages' dried
+ * chestnuts and the oases' dates (docs/analytics/chestnuts-eaten-20270101.md). A grove yields its families at most
+ * some 7.5 kg of chestnuts a head, far under the 100 kg of the chestnut valleys, so nothing caps what they eat. It is eaten beside the grain,
+ * as their honey and cheese are: the grain ration already leaves the other foods out.
+ */
+const HOME_EATEN_TREE_CROPS: ReadonlySet<string> = new Set(["Chestnuts", "Dates"]);
+
+/** Books food the farm families ate of their own: in the yearly balance, but never in the market's stock or its use. */
+function recordHomeEaten(market: Market, good: Good, units: number): void {
+  const flow = { goodId: good.i, units, marketId: market.i, offMarket: true } as const;
+  recordGoodFlow({ ...flow, direction: "source", category: "ruralHarvest" });
+  recordGoodFlow({ ...flow, direction: "sink", category: "householdFood" });
 }
 
 /** Live animals kept for work, war or company, not for meat (no "food" tag). */
@@ -121,7 +160,46 @@ export class RuralIntake {
   /** The most each market pays the farms for a lot of wool this month (getWoolIntakeCaps). */
   woolIntakeCaps = new Map<number, number>();
 
+  /** Honey the farm families of each market still eat of their own this month; filled as a market's first lot comes. */
+  homeHoneyLeft = new Map<number, number>();
+
+  /** A month of the farm families' cheese by market, counted once a collection. */
+  farmCheeseNeed = new Map<number, number>();
+
+  /** What the farm families of each market still lay by for the winter this month, before they sell. */
+  winterCheeseLeft = new Map<number, number>();
+
   constructor(private readonly network: MarketNetwork) {}
+
+  /** What of a month's take the farms offer the market, once their homes have kept their own. */
+  private offerAfterHomes(market: Market, good: Good, amount: number): number {
+    if (good.name === "Wool") return keepHomeWool(market, amount);
+    if (good.name === "Cheese") {
+      const need = this.getFarmCheeseNeed(market);
+      const left = this.winterCheeseLeft.get(market.i) ?? need * WINTER_CHEESE_MONTHS_KEPT;
+      const part = Math.min(amount, left);
+      const kept = part - keepHomeCheese(market, good.i, part, need);
+      this.winterCheeseLeft.set(market.i, left - kept);
+      return amount - kept;
+    }
+    if (good.name !== "Honey") return amount;
+    const month =
+      (getMarketRuralPopulation(getWorldContext(), market.i) * getHouseholdHoneyKilograms()) /
+      12 /
+      GOOD_MEASURES.Honey.kg;
+    const { offered, left } = keepHomeHoney(market, good, amount, this.homeHoneyLeft.get(market.i) ?? month);
+    this.homeHoneyLeft.set(market.i, left);
+    return offered;
+  }
+
+  private getFarmCheeseNeed(market: Market): number {
+    let need = this.farmCheeseNeed.get(market.i);
+    if (need === undefined) {
+      need = getMonthlyFarmCheeseNeed(market);
+      this.farmCheeseNeed.set(market.i, need);
+    }
+    return need;
+  }
 
   addRuralOutput(
     marketId: number,
@@ -140,7 +218,7 @@ export class RuralIntake {
     // Live arrivals have already been selected and debited in real animals at source. Other rural
     // goods are bought from the farms up to what the market can sell and paid for at the farmgate;
     // the rest stays with the farms (docs/plan/rural-goods-farmgate-payment.md §3).
-    const offered = good.name === "Wool" ? keepHomeWool(market, amount) : amount;
+    const offered = this.offerAfterHomes(market, good, amount);
     if (offered <= 0) return;
     const resolvedAmount = isFarmgatePaidRuralGood(good)
       ? this.buyRuralGood(market, good, marketGood, offered)
@@ -149,16 +227,7 @@ export class RuralIntake {
         : amount;
     if (resolvedAmount <= 0) return;
 
-    postStock(
-      marketGood,
-      good.i,
-      resolvedAmount,
-      "rural.harvest",
-      isOrchardDrink(good.name) || good.tags.includes("liveAnimal") ? null : 2
-    );
-    recordGoodFlow({
-      direction: "source",
-      category: "ruralHarvest",
+    this.takeIn(market, good, marketGood, collectionBurgId, resolvedAmount, {
       livestockSourceCellId: good.tags.includes("liveAnimal") ? sourceCellId : undefined,
       livestockCohorts:
         sourceCellId === undefined
@@ -167,14 +236,44 @@ export class RuralIntake {
               getLivestockDispatchTable()?.[`${sourceCellId}:${good.name}`]?.observation?.cohortHeads,
               // The ages of the animals the market took, when it took fewer than were offered.
               (dispatchedShare * resolvedAmount) / amount
-            ),
-      goodId,
-      units: resolvedAmount,
-      marketId,
+            )
+    });
+  }
+
+  /** Buys a crop of the families' gardens that they offer only as far as the market wants it; the rest stays theirs. */
+  takeGardenCrop(market: Market, good: Good, units: number): void {
+    const marketGood = getMarketGood(market, good);
+    this.payForRuralGood(market, good, marketGood, units);
+    this.takeIn(market, good, marketGood, market.centerBurgId, units);
+  }
+
+  /** Puts what a market took in from the farms into its stock and the records. */
+  private takeIn(
+    market: Market,
+    good: Good,
+    marketGood: Market["goods"][number],
+    collectionBurgId: number,
+    units: number,
+    livestock: Pick<GoodFlowRecord, "livestockSourceCellId" | "livestockCohorts"> = {}
+  ): void {
+    postStock(
+      marketGood,
+      good.i,
+      units,
+      "rural.harvest",
+      isOrchardDrink(good.name) || good.tags.includes("liveAnimal") ? null : 2
+    );
+    recordGoodFlow({
+      direction: "source",
+      category: "ruralHarvest",
+      ...livestock,
+      goodId: good.i,
+      units,
+      marketId: market.i,
       burgId: collectionBurgId || undefined
     });
-    recordFoodMarketIntake(market, good.name, resolvedAmount);
-    if (collectionBurgId) addWholesaleGoodStock(collectionBurgId, marketId, goodId, resolvedAmount);
+    recordFoodMarketIntake(market, good.name, units);
+    if (collectionBurgId) addWholesaleGoodStock(collectionBurgId, market.i, good.i, units);
 
     // 2026-08-08 (docs/temp/0807-alcoholic.md): rural/biome-produced goods (Grapes, Milk, Fish, Game,
     // Wood, ...) enter a market's stock through this path, never through sell() below — they're not
@@ -188,16 +287,16 @@ export class RuralIntake {
     const salesTable = getOrCreateCumulativeGoodsSales();
     if (salesTable)
       salesTable[good.i] = isOrchardDrink(good.name)
-        ? (salesTable[good.i] ?? 0) + resolvedAmount
-        : rn((salesTable[good.i] ?? 0) + resolvedAmount, 2);
+        ? (salesTable[good.i] ?? 0) + units
+        : rn((salesTable[good.i] ?? 0) + units, 2);
 
     // Market-scoped counterpart — see the matching call site in sell() above.
     const marketProductionTable = getOrCreateMarketGoodProductionTotals();
     if (marketProductionTable) {
-      const key = `${marketId}:${goodId}`;
+      const key = `${market.i}:${good.i}`;
       marketProductionTable[key] = isOrchardDrink(good.name)
-        ? (marketProductionTable[key] ?? 0) + resolvedAmount
-        : rn((marketProductionTable[key] ?? 0) + resolvedAmount, 2);
+        ? (marketProductionTable[key] ?? 0) + units
+        : rn((marketProductionTable[key] ?? 0) + units, 2);
     }
   }
 
@@ -216,7 +315,11 @@ export class RuralIntake {
     // At a port the market also holds the wool the foreign buyers take this month for the return goods and
     // the inland markets' keep, and no more (docs/plan/wool-closed-market.md §2.2 の3).
     const portRoom = good.name === "Wool" ? (this.woolPortRoom.get(market.i) ?? 0) : 0;
-    if (demandRecord && marketGood.price < baseValue) {
+    // A crop gathered once a year is bought in for the year, whatever its price.
+    const yearRoom = demandRecord ? getHarvestYearRoom(market, good) : undefined;
+    if (yearRoom !== undefined) {
+      bought = Math.min(offered, yearRoom);
+    } else if (demandRecord && marketGood.price < baseValue) {
       // Recipes and the modelled demand are in the record; the households' own table (honey) is not.
       // The families' spinning wheels want the wool their clothes and blankets went without; their
       // own draws are in the record, so a short month must not hold the next month's buying short.
@@ -233,13 +336,28 @@ export class RuralIntake {
       const dealer = good.name === "Wool" ? (this.woolDealerRoom.get(market.i) ?? 0) : 0;
       bought = Math.min(offered, room + dealer);
       if (dealer > 0) this.woolDealerRoom.set(market.i, Math.max(0, dealer - Math.max(0, bought - room)));
-      if (bought < offered) {
+    }
+    // Whatever its price: woad's does not follow its stock, and stood over the value on a century of it.
+    bought = Math.min(bought, getStockRoom(market, good, 0));
+    if (bought < offered && HOME_EATEN_TREE_CROPS.has(good.name)) recordHomeEaten(market, good, offered - bought);
+    else {
+      const unsold =
+        good.name === "Cheese" && bought < offered
+          ? keepHomeCheese(market, good.i, offered - bought, this.getFarmCheeseNeed(market))
+          : offered - bought;
+      if (unsold > 0) {
         market.unsoldRuralGoods ??= {};
-        market.unsoldRuralGoods[good.i] = rn((market.unsoldRuralGoods[good.i] ?? 0) + offered - bought, 4);
-        recordAnnualUnsold(market, good.i, offered - bought);
+        market.unsoldRuralGoods[good.i] = rn((market.unsoldRuralGoods[good.i] ?? 0) + unsold, 4);
+        recordAnnualUnsold(market, good.i, unsold);
       }
     }
     if (!(bought > 0)) return 0;
+    this.payForRuralGood(market, good, marketGood, bought);
+    return bought;
+  }
+
+  /** Pays the farms for `bought` units at the farmgate. */
+  private payForRuralGood(market: Market, good: Good, marketGood: Market["goods"][number], bought: number): void {
     // The farms are paid the new crop's price, the one the market's last pricing gives with the bought
     // lots in stock. The month before a vintage or a shearing, the old stock is short and dear; paying
     // that for the whole year's crop gave the wine farms twice its value.
@@ -254,7 +372,6 @@ export class RuralIntake {
       amount: -bought * price * FARMGATE_PRICE_SHARE,
       units: bought
     });
-    return bought;
   }
 
   /**

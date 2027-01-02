@@ -32,7 +32,7 @@
 | --- | --- | --- | --- | --- | --- |
 | 町のエール | 大人 300 L | 町の人 | 満額を飲む家の割合（`fmg-town-ale-taxed-share`、既定 0.4）、貧しい家の量（`fmg-town-ale-poor-liters`） | 町の醸造（Beer）。下限が無く、利益の順で作る | `ALE_TARGETS.urbanLitersPerAdultYear`（foodLots.ts）、townAleSettings.ts |
 | 農村のエール | 大人 48 L | 農村 | 水の安全で最大5割増し | 農家が自分の穀物で醸す | `ALE_TARGETS.baselineLitersPerAdultYear` |
-| 葡萄酒 | 大人 8 L（葡萄の地域）、1 L（ほかへ運ばれる分） | 市場の全員 | 葡萄の地域 | 葡萄畑の圧搾（農村） | `WINE_TARGETS`（foodLots.ts） |
+| 葡萄酒 | 葡萄の地域は大人 8 L。ほかの地域は、買う家の大人 30 L（`wineBuyerLiters`） | 葡萄の地域は町の全員と、葡萄畑のセルの農家（自分の酒）。ほかの地域は町の家の15%（`wineBuyerShare`） | 葡萄の地域、払えた分だけ（[wine-buyers.md](wine-buyers.md)） | 葡萄畑の圧搾（農村） | `getWineTargets()`（foodLots.ts）、市場の設定 |
 | 林檎酒・梨酒 | 大人 6 L・3 L | 市場の全員 | — | 果樹園の圧搾（農村） | `ORCHARD_TARGETS` |
 | 樽 | 飲み物の量から（樽の入れ替え） | 町 | 飲み物の量 | 樽屋（Barrels） | `getMonthlyHouseholdContainerDemand()`（foodProcessingLedger.ts） |
 
@@ -44,7 +44,7 @@
 | 亜麻の衣服 | 亜麻 0.15 kg（2.16 kg の衣服で約0.07着分） | 市場の全員 | 同上 | 同上 | `clothingLinenKgPerPersonYear` |
 | 毛布 | 5人の家に2〜4枚、8年で入れ替え | 市場の全員 | 気温（5 °C 未満で+1、0 °C 未満でさらに+1） | 織り手（Wool Blankets） | `getBlanketsPerHousehold()`（textileHouseholdPolicy.ts） |
 | 靴 | 1足 | 全員（`footwearDemand` everyone） | — | 町の靴屋。農村の分の一部は村の靴屋（`ruralShoemakersPerThousand`、1,000人に2人） | `footwearPairsPerPerson`（市場の設定） |
-| 革の小物（帯・袋・手袋） | 靴の皮の0.5倍 | 全員 | — | 町の革細工 | `leatherGoodsShare` |
+| 革の小物（帯・袋・手袋） | 靴の皮の0.5倍（うち25%は羊・山羊の皮） | 全員 | — | 町の革細工 | `leatherGoodsShare`、`sheepGoatLeatherShare` |
 
 ### 2.4 住まい・燃料・灯り・洗い
 
@@ -61,8 +61,8 @@
 
 | 必要 | 量 | 誰の分 | 変わり方 | 作る・扱う人 | 場所 |
 | --- | --- | --- | --- | --- | --- |
-| 道具 | 0.8 kg | 町の人 | — | 鍛冶（Tools） | `townToolsKgPerPerson`（市場の設定） |
-| 鍋・炉の鉄 | 0.03 kg | 全員 | — | 鍛冶（Cauldrons） | `GOOD_DEMAND_CALIBRATION`。史料で確かめていない |
+| 道具 | 0.3 kg（2027-01-02 まで0.8 kg） | 町の人 | — | 鍛冶（Tools） | `townToolsKgPerPerson`（市場の設定） |
+| 鍋・炉の鉄 | 0.01 kg（2027-01-02 まで0.03 kg。[farm-ironware-20270101.md](../analytics/farm-ironware-20270101.md) §4.1） | 全員 | — | 鍛冶（Cauldrons） | `GOOD_DEMAND_CALIBRATION`。史料で確かめていない |
 | 釘 | 0.05 kg | 町 | 造船の注文が上に乗る | 鍛冶（Nails） | 同上。史料で確かめていない |
 | 白鑞の器 | 0.02 kg | 町の人 | — | 白鑞の職人 | `townPewterKgPerPerson` |
 | 鉛 | 0.1 kg | 町の人 | — | 鉛の職人 | `townLeadKgPerPerson` |

@@ -4,7 +4,8 @@ import {
   getHusbandryMonthlyWorkDays,
   initEconomyContext,
   setHusbandryMonthlyWorkDays,
-  setHusbandryWorkers
+  setHusbandryWorkers,
+  setMilkingMonthlyWorkDays
 } from "@/extensions/economy/economyContext";
 import { simulationContext, worldContext } from "@/extensions/hostCore";
 import type { ExtensionAPI } from "@/extensions/hostTypes";
@@ -69,6 +70,24 @@ describe("shared reserved husbandry work", () => {
     expect(labor.careRequiredDays).toBeGreaterThan(0.5);
     expect(labor.careDays).toBe(0.5);
     expect(labor.hayCapacityDays).toBe(0);
+  });
+  it("keeps the milking apart: hay and care cannot spend its days, nor its shortfall take theirs", () => {
+    const milking = {
+      ...demand,
+      requiredWorkers: 1.2,
+      milkingWorkers: 0.2,
+      milkingMonthlyLaborWeights: demand.monthlyLaborWeights
+    };
+    const monthly = WORKABLE_DAYS_PER_ADULT / 12;
+    setHusbandryMonthlyWorkDays(new Float32Array(12).fill(monthly * 1.05));
+    setMilkingMonthlyWorkDays(new Float32Array(12).fill(monthly * 0.05));
+    const labor = getHusbandryLaborBudget(0, 9, milking);
+    const without = getHusbandryLaborBudget(0, 9, demand);
+    expect(labor.milkingRequiredDays).toBeCloseTo(monthly * 0.2);
+    expect(labor.milkingDays).toBeCloseTo(monthly * 0.05);
+    expect(labor.reservedDays).toBeCloseTo(monthly);
+    expect(labor.careRequiredDays).toBeCloseTo(without.careRequiredDays);
+    expect(labor.hayCapacityDays).toBeCloseTo(monthly * 0.2);
   });
   it("keeps explicitly requested residue work available rather than charging it again as routine care", () => {
     setHusbandryMonthlyWorkDays(new Float32Array(12).fill(20));

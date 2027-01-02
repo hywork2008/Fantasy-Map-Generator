@@ -11,10 +11,37 @@ export const HouseholdGoodsRows = () => (
     <MarketSelectRow setting="householdGoodsPayment" modes={HOUSEHOLD_GOODS_PAYMENT_MODES} />
     <MarketSliderRow setting="ruralGoodsCreditMonths" />
     <MarketSliderRow setting="townGoodsCreditMonths" />
+    <MarketSliderRow setting="wineBuyerShare" />
+    <MarketSliderRow setting="wineBuyerLiters" />
+    <MarketSliderRow setting="ruralHoneyEatShare" />
     <MarketSelectRow setting="freeGoodsTownPayment" modes={FREE_GOODS_TOWN_PAYMENT_MODES} />
     <MarketSelectRow setting="ruralTownSpending" modes={RURAL_TOWN_SPENDING_MODES} />
     <MarketSliderRow setting="ruralPurseMonths" />
     <MarketSliderRow setting="urbanHouseholdReserveMonths" />
+    <MarketSliderRow setting="coldElderDeathRate" />
+    <MarketSliderRow setting="blanketRestoreMonths" />
+    <MarketSliderRow setting="clothesLifetimeMonths" />
+    <MarketSliderRow setting="clothesRestoreMonths" />
+    <MarketSliderRow setting="heldTextileHarmShare" />
+    <MarketSliderRow setting="blanketColdWeight" />
+    <MarketSliderRow setting="clothesColdWeight" />
+    <MarketSliderRow setting="bodyReserveLoss" />
+    <MarketSliderRow setting="bodyReserveRecovery" />
+    <MarketSliderRow setting="weaknessDeathMultiple" />
+    <MarketSliderRow setting="hungerDeathRate" />
+    <MarketSliderRow setting="hungerDeathStartMonths" />
+    <MarketSliderRow setting="landPoorFamilyShare" />
+    <MarketSliderRow setting="landPoorBoughtShare" />
+    <MarketSliderRow setting="landPoorBearablePrice" />
+    <MarketSliderRow setting="townPoorShare" />
+    <MarketSliderRow setting="townPoorBoughtShare" />
+    <MarketSliderRow setting="hungerFlightRate" />
+    <MarketSliderRow setting="refugeeDeathRate" />
+    <MarketSliderRow setting="refugeeMealShare" />
+    <MarketSliderRow setting="refugeeAlmsKeepMonths" />
+    <MarketSliderRow setting="refugeeSicknessRate" />
+    <MarketSliderRow setting="hungerWorkLoss" />
+    <MarketSliderRow setting="coldWorkLoss" />
     <MarketSliderRow setting="ruralSpendElasticityAbove" />
     <MarketSliderRow setting="ruralSpendElasticityBelow" />
     <MarketSliderRow setting="ruralTownNeedStapleKg" />

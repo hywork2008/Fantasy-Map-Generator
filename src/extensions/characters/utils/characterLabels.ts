@@ -140,6 +140,7 @@ const ROLE_KEY_BY_KIND: Readonly<Record<string, string>> = {
   burgMarketMerchant: "marketMerchant",
   guildMaster: "guildMaster",
   guildApprentice: "guildApprentice",
+  courtPainter: "courtPainter",
   merchantOrganizationHead: "merchantCompanyHead",
   merchantOrganizationSecretary: "merchantCompanySecretary",
   merchantOrganizationBodyguard: "merchantCompanyBodyguard",

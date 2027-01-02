@@ -11,10 +11,18 @@ import { portWarehouseOwner } from "../portWarehouses";
 import { markRetailInventoryDirty } from "../retailInventory";
 import { UNIT_EPSILON } from "./epsilons";
 
+/**
+ * Whether the caravan only shows the haul of what a town bought: the purchase took the goods off the market's stock,
+ * paid for them and used them (buyMarketGoods()), so called off it has nothing to give back. Given back, the goods
+ * were used and in stock again (docs/analytics/town-haul-return-20261225.md).
+ */
+const showsTownPurchase = (caravan: Caravan): boolean => caravan.buyerType === "burg";
+
 /** Return loading cargo to the exporter market retail stock when a thin hold is cancelled. */
 export function restoreLoadingCargoToOrigin(caravan: Caravan): void {
   if (caravan.sellerType !== "market") return;
   restoreFoodCoLoadToOrigin(caravan);
+  if (showsTownPurchase(caravan)) return;
   for (const item of caravan.payload) {
     if (item.isFoodCoLoad) continue;
     ExportStaging.returnUnitsToRetail(caravan.seller, item.goodId, item.units, item.livestockCargoIds);
@@ -105,6 +113,7 @@ export function sellStaleCargoAtPort(caravan: Caravan, portBurgId: number): void
   }
   payPortStorage(caravan, portBurgId);
   restoreFoodCoLoadToOrigin(caravan);
+  if (showsTownPurchase(caravan)) return;
   let cost = 0;
   let saleValue = 0;
   for (const item of caravan.payload) {

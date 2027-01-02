@@ -8,17 +8,23 @@
  * port burg nearest the first point of the route's first sea leg (and the last point of its last).
  */
 
-import { getWorldContext } from "@/extensions/economy/economyContext";
+import {
+  getSimulationDay,
+  getSimulationMonth,
+  getSimulationYear,
+  getWorldContext
+} from "@/extensions/economy/economyContext";
 import type { Caravan, TradeRoutePoint, TradeRouteSegment } from "./marketTypes";
 import { calculateRouteDurationDays } from "./tradeRouteDuration";
 
 let portIndex: {
   pack: unknown;
+  date: number;
   ports: { burgId: number; x: number; y: number; marketId: number | undefined }[];
 } | null = null;
 const nearestCache = new Map<string, number | null>();
 
-/** Drops the port list: it is rebuilt only when `pack` changes identity, which a world replace keeps. */
+/** Drops the port list: it is rebuilt when the day or `pack` changes, and a world replace can keep both. */
 export function clearSeaRoutePorts(): void {
   portIndex = null;
   nearestCache.clear();
@@ -26,10 +32,13 @@ export function clearSeaRoutePorts(): void {
 
 function ports() {
   const pack = getWorldContext().pack;
-  if (portIndex?.pack !== pack) {
+  // Kept for one day: towns become ports and are founded while the world advances.
+  const date = (getSimulationYear() * 12 + getSimulationMonth()) * 31 + getSimulationDay();
+  if (portIndex?.pack !== pack || portIndex.date !== date) {
     nearestCache.clear();
     portIndex = {
       pack,
+      date,
       ports: (pack.burgs ?? [])
         .filter(burg => burg?.i && !burg.removed && burg.port)
         .map(burg => ({
@@ -123,9 +132,4 @@ export function stageSegments(caravan: StagedCaravan): readonly TradeRouteSegmen
   return transfer.atPort
     ? caravan.routeSegments.slice(transfer.seaSegmentIndex)
     : caravan.routeSegments.slice(0, transfer.seaSegmentIndex);
-}
-
-export function clearSeaRoutePortCache(): void {
-  portIndex = null;
-  nearestCache.clear();
 }

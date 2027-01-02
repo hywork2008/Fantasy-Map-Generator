@@ -97,9 +97,11 @@ export const getDairyTargets = byRegionalNeeds(needs => ({
 }));
 
 export const getWineTargets = byRegionalNeeds(needs => ({
-  /** Wine-country residents; this is not a claim that all medieval Germans drank this amount. */
+  /**
+   * The wine country's townsfolk, and the vineyard cells' people from their own vines; the towns elsewhere drink by
+   * `wineBuyerShare` and `wineBuyerLiters` (docs/plan/wine-buyers.md §3.1).
+   */
   regionalLitersPerAdultYear: needs.regionalWine.amount,
-  importedLitersPerAdultYear: needs.importedWine.amount,
   adultShare: NEEDS_ADULT_SHARE,
   /** The vintage comes once a year, so the cellars hold a year's wine as the orchard drinks do. */
   reserveMonths: 12

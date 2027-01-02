@@ -19,11 +19,12 @@ export interface PrecipitationModelInput {
    * Absent: the whole year has the one wind field.
    */
   readonly secondSeason?: PrecipitationSecondSeason;
+  /** How moist the region's sea winds are against the rest of the world's. Absent: 1. */
+  readonly regionalMoisture?: number;
   /** Grid-density correction; it must not include the precipitation setting. */
   readonly resolutionModifier: number;
   /** World Configurator global atmospheric-moisture setting, where 100 is standard. */
   readonly precipitationPercent: number;
-  readonly randomInteger: (min: number, max: number) => number;
 }
 
 export interface PrecipitationSecondSeason {
@@ -55,8 +56,25 @@ export interface PrecipitationModelResult {
 }
 
 const LATITUDE_MODIFIERS = [4, 2, 2, 2, 1, 1, 2, 2, 2, 2, 3, 3, 2, 2, 1, 1, 1, 0.5] as const;
-const MAX_PASSABLE_ELEVATION = 85;
 const MAX_PRECIPITATION_PROXY = 255;
+/** Cell size of an ordinary random map (10,000 cells, about 5,170 km wide), which CELLS_PER_MOISTURE_LOSS is for. */
+const STANDARD_CELL_KM = 38.6;
+/**
+ * The next three were chosen together against station normals of Europe, the Mediterranean and both Atlantic coasts
+ * (docs/analytics/inland-rain-20261226.md §4): changing one alone makes either coasts too wet or interiors too dry.
+ */
+/** Level land takes one part in this many of the wind's moisture per cell. */
+const CELLS_PER_MOISTURE_LOSS = 20;
+/** Share of the rain on land that evaporates back into the wind; 0.52-0.73 in studies of the land's water balance. */
+const LAND_EVAPORATION_SHARE = 0.6;
+/** Scales the moisture the sea gives and, with it, the rain that slopes wring out. */
+const SEA_MOISTURE_SCALE = 0.85;
+/**
+ * Most of the wind's moisture one cell can take, however steep. Without it the cell below a range got up to 20,000 mm
+ * (docs/analytics/inland-rain-20261226.md §8); with it the wettest get about 4,000.
+ */
+const MAX_MOISTURE_SHARE_PER_CELL = 0.15;
+const KM_PER_LATITUDE_DEGREE = 111.2;
 
 /**
  * Annual precipitation: the field of the map's winds, or its blend with a second season's field.
@@ -110,12 +128,18 @@ function accumulatePrecipitation(input: PrecipitationModelInput): {
     winds,
     resolutionModifier,
     precipitationPercent,
-    randomInteger
+    regionalMoisture = 1
   } = input;
   const cellCount = elevations.length;
   const precipitation = new Float32Array(cellCount);
-  const moistureMultiplier = Math.max(0, precipitationPercent) / 100;
+  const moistureScale = SEA_MOISTURE_SCALE * regionalMoisture;
+  const moistureMultiplier = (moistureScale * Math.max(0, precipitationPercent)) / 100;
   const safeResolutionModifier = Math.max(resolutionModifier, Number.EPSILON);
+  // Smaller cells each take less of the moisture, or a map of a small area rains out at its coasts
+  // (docs/analytics/britain-rain-20261226.md §7.2). Denser grids already do by the resolution modifier.
+  const cellKm = (latT * KM_PER_LATITUDE_DEGREE) / cellsY;
+  const cellsPerMoistureLoss =
+    CELLS_PER_MOISTURE_LOSS * Math.max(safeResolutionModifier, cellKm > 0 ? Math.sqrt(STANDARD_CELL_KM / cellKm) : 0);
   const { westerly, easterly, northerlyCount, southerlyCount } = scanWindSources(
     cellCount,
     cellsX,
@@ -185,14 +209,15 @@ function accumulatePrecipitation(input: PrecipitationModelInput): {
         step < steps && current >= 0 && current < cellCount;
         step++, current += next
       ) {
-        if ((temperatures[current] ?? -128) < -5) continue;
-
         const nextCell = current + next;
-        const nextElevation = elevations[nextCell];
+        // Past the last step lies the map's edge, or the far end of the next row.
+        const nextElevation = step < steps - 1 ? elevations[nextCell] : undefined;
         if ((elevations[current] ?? 0) < 20) {
-          if (nextElevation !== undefined && nextElevation >= 20) {
-            precipitation[nextCell] += Math.max(humidity / randomInteger(10, 20), 1);
-          } else {
+          // Frozen sea gives no moisture. Frozen land still takes its share, as snow.
+          if ((temperatures[current] ?? -128) < -5) continue;
+          // The first land cell takes its rain in its own step, by the rule of all land. Rain added to it here as
+          // well, out of no moisture, made coasts about 1.4 times as wet (docs/analytics/britain-rain-20261226.md §7).
+          if (nextElevation === undefined || nextElevation < 20) {
             const recharge = 5 * safeResolutionModifier * moistureMultiplier;
             humidity = Math.min(humidity + recharge, sourceMaximumHumidity);
             precipitation[current] += recharge;
@@ -200,21 +225,22 @@ function accumulatePrecipitation(input: PrecipitationModelInput): {
           continue;
         }
 
-        const isPassable = nextElevation !== undefined && nextElevation <= MAX_PASSABLE_ELEVATION;
-        const rainfall = isPassable ? getRainfall(humidity, current, nextCell) : humidity;
+        const rainfall = getRainfall(humidity, elevations[current] ?? 0, nextElevation);
         precipitation[current] += rainfall;
-        const evaporation = rainfall > 1.5 ? 1 : 0;
-        humidity = isPassable ? clamp(humidity - rainfall + evaporation, 0, sourceMaximumHumidity) : 0;
+        // No range stops the wind: the slopes dry it, and the summits need their snow to feed the rivers
+        // (docs/analytics/inland-rain-20261226.md §9).
+        humidity -= rainfall * (1 - LAND_EVAPORATION_SHARE);
       }
     }
   }
 
-  function getRainfall(humidity: number, current: number, nextCell: number): number {
-    const normalLoss = Math.max(humidity / (10 * safeResolutionModifier), 1);
-    const elevationDifference = Math.max((elevations[nextCell] ?? 0) - (elevations[current] ?? 0), 0);
-    const terrainRise = (elevations[nextCell] ?? 0) / 70;
+  function getRainfall(humidity: number, elevation: number, nextElevation = elevation): number {
+    const normalLoss = humidity / cellsPerMoistureLoss;
+    const elevationDifference = Math.max(nextElevation - elevation, 0);
+    const terrainRise = nextElevation / 70;
     const terrainModifier = terrainRise * terrainRise;
-    return clamp(normalLoss + elevationDifference * terrainModifier, 1, humidity);
+    const slopeRain = moistureScale * elevationDifference * terrainModifier;
+    return Math.min(normalLoss + slopeRain, humidity * MAX_MOISTURE_SHARE_PER_CELL);
   }
 }
 

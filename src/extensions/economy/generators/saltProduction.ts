@@ -22,6 +22,7 @@ import { paySaltInputs, saltInvoice, saltOwnerCash } from "./saltFinance";
 import type { Saltworks } from "./saltLogisticsTypes";
 import { getSaltworksOperator } from "./saltOwnership";
 import { readAgriculturalClimate } from "./seasonalCropClimate";
+import { createSolarSaltYieldReader } from "./solarSaltWeather";
 import { setStock } from "./stockMoves";
 import { getSubsistenceWage } from "./subsistenceWage";
 
@@ -97,20 +98,30 @@ export function createSaltProductionBudget() {
     const fuelCostPerBag = (fuels.find(fuel => fuel.stock > 0) ?? fuels[0])?.costPerBag ?? 0;
     return { pointsPerBag, market, fuels, fuelPerBag, wagesPerBag, fuelCostPerBag };
   };
+  const isSolar = (operation: Saltworks): boolean =>
+    operation.kind === "saltPan" && solarWeights(operation.cellId).some(weight => weight > 0);
+  const solarYield = createSolarSaltYieldReader();
+  /**
+   * Bags the works can make in the month `ahead` months from now, by its season, and a pan this month by the year's
+   * weather; of the months to come the buyers know only the season.
+   */
+  const seasonCapacity = (operation: Saltworks, ahead: number): number => {
+    const month = (Math.max(0, (getEconomicMonth() || 1) - 1) + ahead) % 12;
+    return (
+      Math.max(0, operation.annualCapacityBags) *
+      (isSolar(operation) ? solarWeights(operation.cellId)[month] * (ahead ? 1 : solarYield(operation.cellId)) : 1 / 12)
+    );
+  };
   return {
     charged,
+    seasonCapacity,
     unitCost(operation: Saltworks): number {
       const input = inputs(operation);
       return input.wagesPerBag + input.fuelCostPerBag;
     },
     capacity(operation: Saltworks): number {
-      const weights = solarWeights(operation.cellId);
       operation.productionMethod =
-        operation.kind === "rockSaltMine"
-          ? "mining"
-          : operation.kind === "saltPan" && weights.some(w => w > 0)
-            ? "solar"
-            : "boiling";
+        operation.kind === "rockSaltMine" ? "mining" : isSolar(operation) ? "solar" : "boiling";
       operation.monthlyLaborHours = 0;
       operation.monthlyFuelWoodUnits = 0;
       operation.settlementOwner = { ...getSaltworksOperator(operation) };
@@ -118,9 +129,7 @@ export function createSaltProductionBudget() {
       operation.monthlyFuelPaid = 0;
       operation.monthlyWholesaleReceived = 0;
       operation.monthlyFreightPaid = 0;
-      operation.monthlyCapacityBags =
-        Math.max(0, operation.annualCapacityBags) *
-        (operation.productionMethod === "solar" ? weights[Math.max(0, (getEconomicMonth() || 1) - 1)] : 1 / 12);
+      operation.monthlyCapacityBags = seasonCapacity(operation, 0);
       return operation.monthlyCapacityBags;
     },
     /**

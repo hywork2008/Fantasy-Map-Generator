@@ -2,7 +2,7 @@
  * The town work that makes no Good, counted from what the townspeople eat, drink and wear out
  * (docs/plan/labor-per-good.md §8 items 2 and 4, §10 L4): the bakers' baking and selling of the
  * town's bread, the alewives' and coopers' selling and carting of the ale and casks the town made,
- * and the old-clothes dealers' and cobblers' mending. The selling and carting are kept apart from
+ * the shoemakers' buying and selling, and the old-clothes dealers' and cobblers' mending. The selling and carting are kept apart from
  * the making (the goods' lot labour) so the services can be tuned by themselves (§8 item 4).
  * Pure: the production cycle records the points (production/burgProduction.ts recordCarcassAndBreadWork).
  */
@@ -63,6 +63,23 @@ export function getDrinkSellingWorkPoints(
       populationRate
     )
   };
+}
+
+/**
+ * Labour points a month of a town's shoemakers at buying leather, minding the shop and selling
+ * (`shoeShopLaborDaysPerPair`), on the pairs its people wear out in a year. The farm families' pairs take the village
+ * shoemakers' time instead (getShoeMakingShare).
+ */
+export function getShoeShopWorkPoints(populationPoints: number, populationRate: number): number {
+  const { footwearPairsPerPerson, shoeShopLaborDaysPerPair } = getMarketSettings();
+  const pairsPerMonth = (laborPeople(populationPoints, populationRate) / 12) * Math.max(0, footwearPairsPerPerson);
+  return laborPointsForPersonDays(pairsPerMonth * shoeShopLaborDaysPerPair, populationRate);
+}
+
+/** The share of a shoemaker's days spent at the making, the shop taking the rest: what a village shoemaker sews with. */
+export function getShoeMakingShare(): number {
+  const { bootsLaborDaysPerPair, shoeShopLaborDaysPerPair } = getMarketSettings();
+  return bootsLaborDaysPerPair / (bootsLaborDaysPerPair + Math.max(0, shoeShopLaborDaysPerPair));
 }
 
 /**

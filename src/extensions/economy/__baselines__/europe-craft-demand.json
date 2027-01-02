@@ -369,13 +369,13 @@
       "provenances": [
         "householdPerCapita"
       ],
-      "annualLotsPerPerson": 0.0003,
+      "annualLotsPerPerson": 0.0001,
       "fixtureLotsPerMonth": 0.03,
       "laborPointsPerLotAtDefaultRate": 0.0126,
       "residualWeight": 0,
       "typicalRecipeIndex": 0,
       "sources": [
-        "model value: 0.03 kg a person a year, docs/plan/iron-uses-1300.md §7.1 (not yet checked against a source)"
+        "provisional: the iron of the household inventories over 25 years, docs/analytics/farm-ironware-20270101.md §4; Japan 0.03 kg, docs/plan/iron-uses-1300.md §7.1"
       ]
     },
     {
@@ -503,12 +503,13 @@
       "provenances": [
         "householdPerCapita"
       ],
-      "annualLotsPerPerson": 0.005,
+      "annualLotsPerPerson": 0.0043,
       "fixtureLotsPerMonth": 3.75,
       "laborPointsPerLotAtDefaultRate": 0.000672,
       "residualWeight": 0,
+      "householdPurchase": true,
       "sources": [
-        "~2 kg pottery/person/year in 400 kg wains (0.005 wain/person/year)"
+        "~2 kg pottery/person/year in 465 kg wains (0.0043 wain/person/year)"
       ]
     },
     {

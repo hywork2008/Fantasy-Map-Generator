@@ -27,7 +27,7 @@ export interface ProductionStages {
     index: ProductionIndex,
     decision: ProductionDecision,
     laborBudget: number
-  ): { yieldLots: number; laborUsed: number };
+  ): { yieldLots: number; laborUsed: number; undoneLots?: number };
   makeProductionDecision(
     index: ProductionIndex,
     state: BurgProductionState,

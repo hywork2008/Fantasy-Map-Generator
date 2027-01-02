@@ -24,6 +24,7 @@ export const SaltAndFeedRows = () => (
   <>
     <MarketSelectRow setting="saltImports" modes={SALT_IMPORT_MODES} />
     <MarketSliderRow setting="saltReserveMonths" />
+    <MarketSliderRow setting="solarSaltVariability" />
     <MarketSliderRow setting="saltCreditMonths" />
     <MarketSliderRow setting="saltworksRentShare" />
     <MarketSliderRow setting="inlandHerbageSodium" />
@@ -40,6 +41,7 @@ export const SaltAndFeedRows = () => (
     <MarketSelectRow setting="footwearDemand" modes={FOOTWEAR_DEMAND_MODES} />
     <MarketSliderRow setting="footwearPairsPerPerson" />
     <MarketSliderRow setting="leatherGoodsShare" />
+    <MarketSliderRow setting="sheepGoatLeatherShare" />
     <MarketSelectRow setting="urbanHarvestHelp" modes={URBAN_HARVEST_HELP_MODES} />
     <MarketSliderRow setting="urbanHarvestHelpShare" />
     <MarketSelectRow setting="hayCatchUp" modes={HAY_CATCH_UP_MODES} />

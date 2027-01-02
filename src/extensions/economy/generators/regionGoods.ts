@@ -61,7 +61,8 @@ const JAPAN_CLOTH: RegionGoods["overrides"] = {
   Garments: { value: 305 },
   // Ships sailed under woven mats: 400 kg of reeds and straw to a 200 kg set of canvas.
   Sails: { recipes: [{ Reeds: 16 }] },
-  Aketon: { value: 0.25 }
+  // Still of ramie, which the value was set with; Europe's went over to Cloth when its Linen was repriced.
+  Aketon: { value: 0.25, recipes: [{ "Ramie Cloth": 0.0075, Cotton: 0.003 }] }
 };
 
 /**

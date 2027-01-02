@@ -225,13 +225,26 @@ const PROFILE_PRIORITY: readonly MineralDistrictType[] = [
   "cinnabarVein"
 ];
 
+/** From this accessibility a deposit is mined when the map begins, whoever holds the land. */
+export const INITIAL_OPERATION_ACCESSIBILITY = 0.5;
 const DEFAULT_IRON_DEPOSITS_PER_STATE = 0.4;
 const MIN_IRON_DEPOSITS_PER_STATE = 0.3;
 const MAX_IRON_DEPOSITS_PER_STATE = 0.8;
 const MIN_IRON_DEPOSITS = 3;
 const MAX_SECONDARY_IRON_SITES_PER_PRIMARY = 2;
+/** Years a district's iron sand lasts at its yearly yield: Chugoku's was worked from the sixth century to the twentieth. */
+const IRON_SAND_DISTRICT_LIFE_YEARS = 500;
 /** Sulfur sites of a volcanic region on a map without its real volcanoes. */
 const SULFUR_SITES_WITHOUT_PLACES = 4;
+
+/** Everyone on the map, town and country. */
+function getMapPeople(): number {
+  const { pack, populationRate, urbanization } = getWorldContext();
+  let points = 0;
+  for (const cell of pack.cells.pop ?? []) points += Math.max(0, cell);
+  for (const burg of pack.burgs ?? []) if (burg?.i && !burg.removed) points += (burg.population ?? 0) * urbanization;
+  return points * populationRate || 0;
+}
 
 /**
  * Phase-1 deterministic pseudo-geology. Terrain height, drainage and map seed remain the only
@@ -267,17 +280,23 @@ export class MineralResourcesModule {
     const districts: MineralDistrict[] = [];
     const deposits: MineralDeposit[] = [];
 
-    const addDeposit = (profile: DistrictProfile, ordinal: number): boolean => {
+    /** `accepts` turns down a drawn site, whose cell stays spent: the next call draws another. */
+    const addDeposit = (
+      profile: DistrictProfile,
+      ordinal: number,
+      accepts?: (cell: number, richness: number) => boolean
+    ): boolean => {
       const provinceKind = profile.provinces.find(kind => provincePools.get(kind)?.length) ?? profile.provinces[0];
       const province = provinceByKind.get(provinceKind);
       const pool = provincePools.get(provinceKind);
       if (!province || !pool) return false;
       const cell = this.pickCell(seed, profile.type, ordinal, pool);
       if (cell === null) return false;
+      const richness = 1 + Math.floor(this.hash(seed, `${profile.type}:richness`, cell) * 5);
+      if (accepts && !accepts(cell, richness)) return true;
 
       const districtId = districts.length + 1;
       const depositId = deposits.length + 1;
-      const richness = 1 + Math.floor(this.hash(seed, `${profile.type}:richness`, cell) * 5);
       const depth = richness >= 5 ? "deep" : richness >= 3 ? "shallow" : "surface";
       const commodities = this.getCommodities(profile, seed, cell);
       const yields = commodities.map(commodity =>
@@ -325,10 +344,13 @@ export class MineralResourcesModule {
     }
 
     this.addSecondaryIronDeposits(seed, provinces, districts, deposits);
+    this.topUpIronToPeople(seed, provinces, districts, deposits, addDeposit);
     this.addVolcanicSulfur(seed, provinces, districts, deposits);
     // "random" keeps the geology's draw (docs/plan/mineral-earth-composition.md §15).
     if ((getWorldContext().options.mineralDepositMode ?? "historical") === "historical")
       applyHistoricalOutputRatios(deposits);
+    // After the ratios, so the other metals stay what the draw gives them.
+    this.placeRegionIronSand(provinces, districts, deposits);
 
     setMineralGeologicalProvinces(provinces);
     setMineralDistricts(districts);
@@ -497,6 +519,140 @@ export class MineralResourcesModule {
   }
 
   /**
+   * The iron of a region known for its iron sand (`ironSandOreTons`, docs/plan/iron-production-japan.md §3), where the
+   * map shows its real districts: those alone hold iron, and the drawn deposits keep only their other metals.
+   */
+  private placeRegionIronSand(
+    provinces: readonly MineralGeologicalProvince[],
+    districts: MineralDistrict[],
+    deposits: MineralDeposit[]
+  ): void {
+    const tons = ECONOMY_REGION_DATA[getEconomyRegionProfile()].ironSandOreTons;
+    const world = getWorldContext();
+    const places = getShownEarthRegion(world)?.ironSandDistricts;
+    if (!tons || !places?.length) return;
+    const shareByCell = new Map<number, number>();
+    for (const { place, share } of places) {
+      const [cell] = findNearestLandCells(world, [place]);
+      if (cell !== undefined) shareByCell.set(cell, (shareByCell.get(cell) ?? 0) + share);
+    }
+
+    const kept = deposits.filter(deposit => {
+      if (!deposit.commodities.includes("iron")) return true;
+      deposit.commodities = deposit.commodities.filter(commodity => commodity !== "iron");
+      deposit.yields = deposit.yields.filter(yieldInfo => yieldInfo.commodity !== "iron");
+      if (!deposit.commodities.length) return false;
+      if (deposit.primaryCommodity === "iron") deposit.primaryCommodity = deposit.commodities[0]!;
+      const evidence = deposit.surveyEvidence?.filter(
+        sign => sign !== "ironOxideOutcrop" && sign !== "magneticAnomaly"
+      );
+      deposit.surveyEvidence = evidence?.length ? evidence : undefined;
+      return true;
+    });
+    const districtById = new Map(districts.map(district => [district.i, district]));
+    districts.length = 0;
+    deposits.length = 0;
+    // Ids run on without gaps, one district to a deposit.
+    const push = (deposit: MineralDeposit, district: Omit<MineralDistrict, "i" | "depositIds">): void => {
+      const i = deposits.length + 1;
+      deposits.push({ ...deposit, i, districtId: i });
+      districts.push({ ...district, i, depositIds: [i] });
+    };
+    for (const deposit of kept) push(deposit, districtById.get(deposit.districtId)!);
+
+    const provinceByCell = new Map(provinces.flatMap(province => province.cells.map(cell => [cell, province.i])));
+    const richness = 2;
+    for (const [cell, share] of shareByCell) {
+      const provinceId = provinceByCell.get(cell);
+      if (!provinceId) continue;
+      const annualCapacityTons = Math.round(tons * share * 100) / 100;
+      push(
+        {
+          i: 0,
+          districtId: 0,
+          cell,
+          type: "ironSand",
+          primaryCommodity: "iron",
+          commodities: ["iron"],
+          yields: [
+            {
+              commodity: "iron",
+              annualCapacityTons,
+              reserveTons: Math.round(annualCapacityTons * IRON_SAND_DISTRICT_LIFE_YEARS)
+            }
+          ],
+          richness,
+          depth: "surface",
+          groundwaterPressure: getGroundwaterPressureForCell(cell),
+          surveyEvidence: ["workedIronSand"],
+          accessibility: this.getAccessibility(cell),
+          discovered: false,
+          exhausted: false
+        },
+        { type: "ironSand", provinceId, cell, richness }
+      );
+    }
+  }
+
+  /**
+   * Adds iron mines until the ore dug from the start meets the people's use (`ironOreKgPerPerson`): the drawn iron
+   * follows the land and the number of States, and a well-peopled map had 0.1 kg of ore a head
+   * (docs/analytics/iron-price-europe-20261226.md). Only the map's total is met. The sites are drawn from the rock that
+   * bears them, with the sand and bog iron their rivers and wetlands get, and never by who lacks iron: that some States
+   * lack it is meant.
+   */
+  private topUpIronToPeople(
+    seed: string,
+    provinces: readonly MineralGeologicalProvince[],
+    districts: MineralDistrict[],
+    deposits: MineralDeposit[],
+    addDeposit: (
+      profile: DistrictProfile,
+      ordinal: number,
+      accepts: (cell: number, richness: number) => boolean
+    ) => boolean
+  ): void {
+    const world = getWorldContext();
+    if ((world.options.mineralDepositMode ?? "historical") !== "historical") return;
+    const { cells } = world.pack;
+    const kgPerPerson = ECONOMY_REGION_DATA[getEconomyRegionProfile()].ironOreKgPerPerson ?? 0;
+    const targetTons = (kgPerPerson * getMapPeople()) / 1000;
+    if (!(targetTons > 0)) return;
+
+    const isClaimed = (cell: number) => (cells.state?.[cell] ?? 0) > 0;
+    // The mines a new map opens with (MineOperations.generate): the rest waits for surveys and expeditions.
+    const frontier = world.options.initialSettlementPattern === "frontier";
+    const isOpenFromStart = ({ cell, depth, accessibility }: MineralDeposit) =>
+      isClaimed(cell)
+        ? depth !== "deep" || accessibility >= INITIAL_OPERATION_ACCESSIBILITY
+        : !frontier && accessibility >= INITIAL_OPERATION_ACCESSIBILITY;
+    const getMissingTons = () =>
+      targetTons -
+      deposits
+        .filter(isOpenFromStart)
+        .flatMap(deposit => deposit.yields)
+        .reduce((sum, y) => (y.commodity === "iron" ? sum + y.annualCapacityTons : sum), 0);
+
+    const smallestMine = BASE_ANNUAL_CAPACITY_TONS.iron;
+    let profiles = DISTRICT_PROFILES.filter(profile => profile.primary === "iron");
+    let missing = getMissingTons();
+    // Past the ordinals of the drawn districts, so no site is drawn twice from one number.
+    for (let ordinal = districts.length; missing >= smallestMine / 2 && profiles.length; ordinal++) {
+      const profile = profiles[ordinal % profiles.length]!;
+      const count = deposits.length;
+      const drawn = addDeposit(
+        profile,
+        ordinal,
+        (cell, richness) => isClaimed(cell) && richness < 5 && smallestMine * richness <= missing + smallestMine / 2
+      );
+      if (!drawn) profiles = profiles.filter(candidate => candidate !== profile);
+      if (deposits.length === count) continue;
+      this.addSecondaryIronDeposits(seed, provinces, districts, deposits, [deposits[count]!]);
+      missing = getMissingTons();
+    }
+  }
+
+  /**
    * Adds small, water-borne iron resources after primary deposits are placed.
    * Iron sand appears downstream on the same river as a nearby primary deposit;
    * bog iron occupies a low, wet cell in the same local drainage catchment.
@@ -505,13 +661,13 @@ export class MineralResourcesModule {
     seed: string,
     provinces: readonly MineralGeologicalProvince[],
     districts: MineralDistrict[],
-    deposits: MineralDeposit[]
+    deposits: MineralDeposit[],
+    primaryIronDeposits: readonly MineralDeposit[] = deposits.filter(
+      deposit => deposit.commodities.includes("iron") && deposit.type !== "ironSand" && deposit.type !== "bogIron"
+    )
   ): void {
     const world = getWorldContext();
     const { cells } = world.pack;
-    const primaryIronDeposits = deposits.filter(
-      deposit => deposit.commodities.includes("iron") && deposit.type !== "ironSand" && deposit.type !== "bogIron"
-    );
     if (!primaryIronDeposits.length || !world.pack.rivers?.length) return;
 
     const provinceByCell = new Map<number, number>();

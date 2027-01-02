@@ -120,6 +120,13 @@ export type BurgProductionState = {
    * less its basic industries (craftWorkforce.ts, docs/plan/child-labour-history.md §5).
    */
   workforce: number;
+  /**
+   * The part of their usual work the craftsmen manage this month (getTownWorkCapacity, bodyReserve.ts), and by good id
+   * the lots they would have made and did not. The work stays undone for the month: materials and orders left over by a
+   * hungry weaver are not taken up by the town's idle, who do not know the trade.
+   */
+  workCapacity?: number;
+  undoneLots?: Map<number, number>;
   demandTargets: number[];
   inventory: number[];
   demandCoverage: number[];

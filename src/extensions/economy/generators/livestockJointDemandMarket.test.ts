@@ -36,7 +36,7 @@ describe("market joint livestock demand", () => {
     expect(result.annualDairy.milkForCheeseLiters).toBeCloseTo(7000);
     expect(result.annualDairy.usableMilkInventoryLiters).toBe(1000);
     expect(result.assessment.products.milkLiters.netAnnualDemand).toBeCloseTo(18000);
-    expect(result.assessment.products.milkLiters.annualPotential).toBe(281.25);
+    expect(result.assessment.products.milkLiters.annualPotential).toBe(187.5);
     expect(result.selectedRuralWoolOrdersKgThisMonth).toBe(750);
     expect(result.assessment.products.woolKg.netAnnualDemand).toBeNull();
     expect(result.targetHeads).toBeNull();

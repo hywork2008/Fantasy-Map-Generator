@@ -3,6 +3,7 @@ import { FRONTIER_STAGE, simulationContext } from "@/context/simulationContext";
 import { type WorldContext, worldContext } from "@/context/worldContext";
 import { isLichState } from "@/extensions/characters/lichPolicy";
 import { mapSetting } from "@/simulation/mapOptions";
+import { getMarketSettings } from "@/simulation/marketSettings";
 import { getBirthFloorProvider } from "./birthModifiers";
 import { Burgs } from "./burgs-generator";
 import {
@@ -14,9 +15,12 @@ import {
 import { replacementAwareBirths } from "./demographyBirths";
 import { getSanitationDemographicMultipliers } from "./frontierGovernance";
 import { flushFuneralDemand, processFuneralDeaths } from "./funeralRites";
+import { getHungerToll, getRuralHungerProvider, getTownHungerGroups } from "./hungerDeaths";
 import { applyWoundedReturn, isManpowerSimEnabled, scaleLandMilitary } from "./manpower";
 import { recordDeaths } from "./populationLossTracker";
+import { type RuralVitalReason, ruralVitalObserver } from "./ruralVitalObserver";
 import { getCellSubsistenceCapacity } from "./subsistenceCapacity";
+import { type TownVitalReason, townVitalObserver } from "./townVitalObserver";
 import { waterborneDeathRatePerYear } from "./waterborneMortality";
 
 /**
@@ -39,26 +43,11 @@ const SETTLEMENT_SPACING_HOPS = 2;
  */
 const FOOD_SECURE_THRESHOLD = 1;
 /**
- * Burg.foodSecurity at/above this carries no ledger-driven famine mortality — births may
- * already have been cut. Economy keeps foodSecurity in this band until two consecutive
- * severe-deficit quarters, so a single empty month cannot erase a city.
- * Keep in lockstep with URBAN_FOOD_FAMINE_DEATH_BAND in foodLedgerConsumption.ts.
+ * Cold kills a town's elders at the yearly rate `coldElderDeathRate` (market settings) at `Burg.coldExposure` 1 (no
+ * heating in a month averaging 0 °C or colder), for as long as the exposure lasts. Children die at half that rate and
+ * working adults at a tenth. The rate is set so that a 1 °C colder winter of four unheated months adds about 3% to the
+ * year's deaths (docs/plan/living-shortfall-penalties.md §7.1).
  */
-const FOOD_FAMINE_DEATH_THRESHOLD = 0.85;
-/**
- * Full collapse (foodSecurity 0)
- * costs ~8%/year, so a megacity cut off from imports shrinks over several years rather
- * than vanishing after one bad harvest.
- */
-const FAMINE_RATE_SCALE = 0.08;
-/**
- * calibration TBD — yearly death rate of a town's elders at `Burg.coldExposure` 1 (no heating in
- * a month averaging 0 °C or colder), applied for as long as the exposure lasts: 2.5% of the old a
- * month. Children die at half that rate and working adults at a tenth. A winter of four such
- * months kills about 10% of the old, the order of the excess winter deaths of the fuel famines
- * (the Great Frost of 1709). docs/plan/farm-labour-calibration.md §23.
- */
-const COLD_ELDER_DEATH_RATE = 0.3;
 const COLD_CHILD_DEATH_SHARE = 0.5;
 const COLD_ADULT_DEATH_SHARE = 0.1;
 
@@ -108,6 +97,8 @@ export function simulateDemographics(deltaYears: number): DemographicsSimulation
   const demographicBirthRate = mapSetting("demographicBirthRate");
   const demographicChildMortalityRate = mapSetting("demographicChildMortalityRate");
   const baseGrowthRate = demographicBirthRate;
+  const { coldElderDeathRate, weaknessDeathMultiple, refugeeSicknessRate } = getMarketSettings();
+  const ruralHunger = getRuralHungerProvider();
   const populationRate = worldContext.populationRate || 1;
   /** Batch natural/famine/epidemic point losses per state, convert once to people. */
   const naturalPts = new Map<number, number>();
@@ -140,6 +131,9 @@ export function simulateDemographics(deltaYears: number): DemographicsSimulation
       // nor natural increase (reproduction). Population remains static until disrupted by war.
       continue;
     }
+    const observeRural = (reason: RuralVitalReason, points: number) => {
+      if (ruralVitalObserver && points > 0) ruralVitalObserver(i, reason, points * populationRate);
+    };
     const capacity = getCellSubsistenceCapacity(pack.cells, i);
     let children = pack.cells.children[i];
     let maleAdults = pack.cells.maleAdults[i];
@@ -160,8 +154,23 @@ export function simulateDemographics(deltaYears: number): DemographicsSimulation
     const childDeaths = children * (effectiveChildMortalityRate / CHILD_COHORT_YEARS) * deltaYears;
     addLoss(naturalPts, stateId, elderDeaths + childDeaths);
     processFuneralDeaths(i, (elderDeaths + childDeaths) * populationRate);
+    observeRural("age", elderDeaths);
+    observeRural("childhood", childDeaths);
 
-    children = Math.max(0, children - childrenToAdults - childDeaths);
+    // The hungry, as in the towns below: more of the usual deaths of children, and deaths of long hunger
+    // (docs/plan/great-famine-mortality.md §4.3). Cold and bad water are not counted in the countryside.
+    const { weakness, deathRate: hungerRate } = getHungerToll(ruralHunger?.(i) ?? []);
+    const weakChildDeaths = Math.min(
+      children - childDeaths,
+      childDeaths * Math.max(0, weaknessDeathMultiple - 1) * weakness
+    );
+    if (weakChildDeaths > 0) {
+      addLoss(epidemicPts, stateId, weakChildDeaths);
+      processFuneralDeaths(i, weakChildDeaths * populationRate);
+      observeRural("childhoodWeak", weakChildDeaths);
+    }
+
+    children = Math.max(0, children - childrenToAdults - childDeaths - Math.max(0, weakChildDeaths));
     maleAdults = Math.max(0, maleAdults + childrenToAdults / 2 - adultsToEldersMale);
     femaleAdults = Math.max(0, femaleAdults + childrenToAdults / 2 - adultsToEldersFemale);
     elders = Math.max(0, elders + adultsToEldersMale + adultsToEldersFemale - elderDeaths);
@@ -171,13 +180,15 @@ export function simulateDemographics(deltaYears: number): DemographicsSimulation
     const roomForGrowth = capacity > 0 ? Math.max(-0.5, 1 - currentTotal / capacity) : 0;
 
     if (roomForGrowth >= 0) {
-      children += replacementAwareBirths({
+      const births = replacementAwareBirths({
         femaleAdults,
         baseGrowthRate: baseGrowthRate * growthRateMultiplier,
         deltaYears,
         roomForGrowth,
         naturalDeaths: elderDeaths + childDeaths
       });
+      children += births;
+      observeRural("birth", births);
     } else {
       // OVERPOPULATION -> Try to migrate!
       const excessTotal = currentTotal - capacity;
@@ -213,6 +224,7 @@ export function simulateDemographics(deltaYears: number): DemographicsSimulation
         const ratio = excessTotal / currentTotal;
         const { moved, remaining } = splitDemographicBuckets({ children, maleAdults, femaleAdults, elders }, ratio);
         ({ children, maleAdults, femaleAdults, elders } = remaining);
+        observeRural("moved", excessTotal);
 
         setCellDemographics(
           pack.cells,
@@ -229,7 +241,20 @@ export function simulateDemographics(deltaYears: number): DemographicsSimulation
         elders *= 1 - starvationRate;
         addLoss(faminePts, stateId, before - (children + maleAdults + femaleAdults + elders));
         processFuneralDeaths(i, (before - (children + maleAdults + femaleAdults + elders)) * populationRate);
+        observeRural("crowding", before - (children + maleAdults + femaleAdults + elders));
       }
+    }
+
+    if (hungerRate > 0) {
+      const dead = Math.min(0.99, hungerRate * deltaYears);
+      const hungerDeaths = (children + maleAdults + femaleAdults + elders) * dead;
+      children *= 1 - dead;
+      maleAdults *= 1 - dead;
+      femaleAdults *= 1 - dead;
+      elders *= 1 - dead;
+      addLoss(faminePts, stateId, hungerDeaths);
+      processFuneralDeaths(i, hungerDeaths * populationRate);
+      observeRural("hunger", hungerDeaths);
     }
 
     const newPop = children + maleAdults + femaleAdults + elders;
@@ -255,6 +280,9 @@ export function simulateDemographics(deltaYears: number): DemographicsSimulation
       burg.zombieShare = Math.max(0.05, (burg.zombieShare ?? 0.75) - deltaYears * 0.02);
       continue;
     }
+    const observeVital = (reason: TownVitalReason, points: number) => {
+      if (townVitalObserver && burg.i && points > 0) townVitalObserver(burg.i, reason, points * urbanPopulationRate);
+    };
     const { capacity } = burg.demographics;
     // Economy's food-import network may temporarily raise a burg's carrying capacity.
     // Older saved maps have no effectiveCapacity, so retain the base-capacity behavior.
@@ -273,8 +301,22 @@ export function simulateDemographics(deltaYears: number): DemographicsSimulation
     const childDeaths = children * (effectiveChildMortalityRate / CHILD_COHORT_YEARS) * deltaYears;
     addLoss(naturalPts, stateId, elderDeaths + childDeaths);
     processFuneralDeaths(burg.cell, (elderDeaths + childDeaths) * urbanPopulationRate);
+    observeVital("age", elderDeaths);
+    observeVital("childhood", childDeaths);
 
-    children = Math.max(0, children - childrenToAdults - childDeaths);
+    // The hungry die more of what kills anyway: a multiple of the usual deaths, not deaths added to them
+    // (docs/plan/living-shortfall-penalties.md §3.4). Economy writes bodyReserve monthly; unset is strong.
+    const townHunger = getHungerToll(getTownHungerGroups(burg));
+    const weakness = 1 + Math.max(0, weaknessDeathMultiple - 1) * townHunger.weakness;
+    // Kept out of the natural deaths below, which births make up for.
+    const weakChildDeaths = Math.max(0, Math.min(children - childDeaths, childDeaths * (weakness - 1)));
+    if (weakChildDeaths > 0) {
+      addLoss(epidemicPts, stateId, weakChildDeaths);
+      processFuneralDeaths(burg.cell, weakChildDeaths * urbanPopulationRate);
+      observeVital("childhoodWeak", weakChildDeaths);
+    }
+
+    children = Math.max(0, children - childrenToAdults - childDeaths - weakChildDeaths);
     maleAdults = Math.max(0, maleAdults + childrenToAdults / 2 - adultsToEldersMale);
     femaleAdults = Math.max(0, femaleAdults + childrenToAdults / 2 - adultsToEldersFemale);
     elders = Math.max(0, elders + adultsToEldersMale + adultsToEldersFemale - elderDeaths);
@@ -307,17 +349,20 @@ export function simulateDemographics(deltaYears: number): DemographicsSimulation
                 deltaYears
               })
             : 0;
-        const births =
-          replacementAwareBirths({
-            femaleAdults,
-            baseGrowthRate,
-            deltaYears,
-            roomForGrowth,
-            naturalDeaths: elderDeaths + childDeaths,
-            extraFloor: birthsFromPregnancy
-          }) * fertilityMultiplier;
+        const fedBirths = replacementAwareBirths({
+          femaleAdults,
+          baseGrowthRate,
+          deltaYears,
+          roomForGrowth,
+          naturalDeaths: elderDeaths + childDeaths,
+          extraFloor: birthsFromPregnancy
+        });
+        const bornOfTheFed = fedBirths * fertilityMultiplier;
         // Great towns bear fewer children than they bury; migrants make up the rest.
-        children += Math.max(0, births - (burg.birthDeficitRate ?? 0) * currentTotal * deltaYears);
+        const births = Math.max(0, bornOfTheFed - (burg.birthDeficitRate ?? 0) * currentTotal * deltaYears);
+        children += births;
+        observeVital("birth", births);
+        observeVital("birthForgone", fedBirths - bornOfTheFed);
       }
     } else {
       const starvationRate = Math.min(0.99, Math.abs(roomForGrowth) * deltaYears * 0.02);
@@ -328,15 +373,14 @@ export function simulateDemographics(deltaYears: number): DemographicsSimulation
       elders *= 1 - starvationRate;
       addLoss(faminePts, stateId, before - (children + maleAdults + femaleAdults + elders));
       processFuneralDeaths(burg.cell, (before - (children + maleAdults + femaleAdults + elders)) * urbanPopulationRate);
+      observeVital("crowding", before - (children + maleAdults + femaleAdults + elders));
     }
 
-    // Ledger-driven famine: independent of carrying-capacity starvation above. Economy
-    // only writes foodSecurity below FOOD_FAMINE_DEATH_THRESHOLD after two consecutive
-    // severe-deficit quarters, so a single empty month cannot erase a city. Rural cells
-    // are fed through subsistenceCapacity and are intentionally excluded.
-    if (foodSecurity < FOOD_FAMINE_DEATH_THRESHOLD) {
-      const pressure = (FOOD_FAMINE_DEATH_THRESHOLD - foodSecurity) / FOOD_FAMINE_DEATH_THRESHOLD;
-      const famineRate = Math.min(0.99, pressure * pressure * deltaYears * FAMINE_RATE_SCALE);
+    // Long hunger: independent of carrying-capacity starvation above. The body reserve must be spent first, so a
+    // single empty month cannot erase a city (docs/plan/great-famine-mortality.md §4.4).
+    const townHungerRate = townHunger.deathRate;
+    if (townHungerRate > 0) {
+      const famineRate = Math.min(0.99, townHungerRate * deltaYears);
       const beforeFamine = children + maleAdults + femaleAdults + elders;
       children *= 1 - famineRate;
       maleAdults *= 1 - famineRate;
@@ -347,13 +391,14 @@ export function simulateDemographics(deltaYears: number): DemographicsSimulation
         burg.cell,
         (beforeFamine - (children + maleAdults + femaleAdults + elders)) * urbanPopulationRate
       );
+      observeVital("hunger", beforeFamine - (children + maleAdults + femaleAdults + elders));
     }
 
     // Cold: a town that cannot buy or find its fuel loses its old and young first. Economy writes
-    // coldExposure monthly; rural households cut their own fuel and are excluded, like famine.
+    // coldExposure monthly; rural households cut their own fuel and are excluded.
     const coldExposure = typeof burg.coldExposure === "number" ? Math.max(0, Math.min(1, burg.coldExposure)) : 0;
     if (coldExposure > 0) {
-      const elderRate = Math.min(0.99, coldExposure * COLD_ELDER_DEATH_RATE * deltaYears);
+      const elderRate = Math.min(0.99, coldExposure * coldElderDeathRate * weakness * deltaYears);
       const beforeCold = children + maleAdults + femaleAdults + elders;
       elders *= 1 - elderRate;
       children *= 1 - elderRate * COLD_CHILD_DEATH_SHARE;
@@ -363,6 +408,8 @@ export function simulateDemographics(deltaYears: number): DemographicsSimulation
       // Recorded as disease: most winter deaths were of chills, pneumonia and influenza.
       addLoss(epidemicPts, stateId, coldDeaths);
       processFuneralDeaths(burg.cell, coldDeaths * urbanPopulationRate);
+      observeVital("cold", coldDeaths / weakness);
+      observeVital("coldWeak", coldDeaths - coldDeaths / weakness);
     }
 
     // Water-borne disease: independent of food supply/roomForGrowth above — a well-fed, growing
@@ -371,7 +418,7 @@ export function simulateDemographics(deltaYears: number): DemographicsSimulation
     // water-security.md §4 decision 3).
     const waterborneDeathRate = waterborneDeathRatePerYear(burg.waterSecurity);
     if (waterborneDeathRate > 0) {
-      const epidemicRate = Math.min(0.99, waterborneDeathRate * deltaYears);
+      const epidemicRate = Math.min(0.99, waterborneDeathRate * weakness * deltaYears);
       const beforeEpidemic = children + maleAdults + femaleAdults + elders;
       children *= 1 - epidemicRate;
       maleAdults *= 1 - epidemicRate;
@@ -382,6 +429,24 @@ export function simulateDemographics(deltaYears: number): DemographicsSimulation
         burg.cell,
         (beforeEpidemic - (children + maleAdults + femaleAdults + elders)) * urbanPopulationRate
       );
+      const waterDeaths = beforeEpidemic - (children + maleAdults + femaleAdults + elders);
+      observeVital("water", waterDeaths / weakness);
+      observeVital("waterWeak", waterDeaths - waterDeaths / weakness);
+    }
+
+    // The fevers and fluxes that famine refugees bring among the townspeople, the hungry first
+    // (docs/plan/famine-mortality-japan.md §8).
+    const crowding = Math.max(0, Math.min(1, burg.refugeeCrowding ?? 0));
+    if (crowding > 0 && refugeeSicknessRate > 0) {
+      const survive = 1 - Math.min(0.99, crowding * refugeeSicknessRate * weakness * deltaYears);
+      const sickDeaths = (children + maleAdults + femaleAdults + elders) * (1 - survive);
+      children *= survive;
+      maleAdults *= survive;
+      femaleAdults *= survive;
+      elders *= survive;
+      addLoss(epidemicPts, stateId, sickDeaths);
+      processFuneralDeaths(burg.cell, sickDeaths * urbanPopulationRate);
+      observeVital("refugeeSickness", sickDeaths);
     }
 
     const newPop = children + maleAdults + femaleAdults + elders;

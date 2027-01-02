@@ -1,7 +1,11 @@
 import { getEconomyCalibrationState } from "@/extensions/economy/state/economyCalibrationStore";
 import { minmax, rn } from "@/extensions/hostUtils";
+import { getEconomyRegionProfile } from "@/simulation/economyRegion";
+import { ECONOMY_REGION_DATA } from "@/simulation/economyRegionData";
 import { getMarketSettings } from "@/simulation/marketSettings";
+import { goodInRole } from "@/simulation/regionGoodRoles";
 import { getBurgMarketLedger } from "./burgMarketLedgers";
+import { isHarvestYearGood } from "./clothUse";
 import { getGoodDemandCalibration } from "./craftDemandCalibration";
 import { getMintPriceFloor } from "./currencySufficiency";
 import { GOODS_DATA, Goods } from "./goods-generator";
@@ -120,7 +124,16 @@ const HOUSEHOLD_DEMAND_PRICED_GOODS: ReadonlySet<string> = new Set([
   "Mead",
   "Wine",
   "Cheese",
-  "Raisins"
+  "Raisins",
+  // Priced from the casks its drinks wear out (getMonthlyHouseholdContainerDemand): at 1% of the value a cask, the
+  // thousands a market's coopers sell in a month held them at the floor whatever the demand.
+  "Barrels",
+  // Priced from what the towns and the farms wear out (ironwareTradeDemand.ts): the smiths' sales pushed it down and the
+  // households' purchases never up, to the floor in Japan, where the smiths then made a seventh less
+  // (docs/analytics/tools-supply-20270102.md).
+  "Tools",
+  // The same: a month the smiths made more or fewer moved it by half (docs/analytics/price-jumps-20270102.md §2).
+  "Nails"
 ]);
 
 export function isPricedByHouseholdDemand(good: Pick<Good, "name">): boolean {
@@ -129,8 +142,32 @@ export function isPricedByHouseholdDemand(good: Pick<Good, "name">): boolean {
     HOUSEHOLD_DEMAND_PRICED_GOODS.has(good.name) ||
     isTownSoapDemandGood(good) ||
     isPricedByTownTargets(good) ||
+    isPricedByStock(good) ||
+    isGardenFibre(good) ||
+    // At 1% of the value a bag, the 78 bags of Indigo a market's painters drew in a month held it at 2.7 times its value
+    // on a year's stock (docs/analytics/indigo-price-20270101.md).
+    isHarvestYearGood(good) ||
     isTownMasonryDemandGood(good)
   );
+}
+
+/**
+ * A good the region prices by its stock alone (`pricedByStock`). Elsewhere each unit sold lifts it by 1% of its value
+ * and the monthly pricing takes back two fifths, so the price follows the size of the market
+ * (docs/plan/iron-supply.md §26.12, option W2; docs/plan/iron-production-japan.md §4, tools-iron-japan.md §4).
+ */
+export function isPricedByStock(good: Pick<Good, "name">): boolean {
+  return ECONOMY_REGION_DATA[getEconomyRegionProfile()].pricedByStock?.includes(good.name) ?? false;
+}
+
+/**
+ * The flax (in Japan the ramie) the farm families sell from their gardens as far as the towns' weavers want it
+ * (gardenFlax.ts): priced each month from that want against the months of it the market keeps. At 1% of the value a
+ * bundle, the thousands the weavers buy in a month held it at the ceiling over a full stock
+ * (docs/analytics/town-linen-20261230.md).
+ */
+export function isGardenFibre(good: Pick<Good, "name">): boolean {
+  return good.name === goodInRole("Flax");
 }
 
 const TOWN_MASONRY_GOODS: ReadonlySet<string> = new Set(["Brick", "Clay", "Stone"]);

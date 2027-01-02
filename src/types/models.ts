@@ -458,7 +458,7 @@ export interface Burg {
   waterSecurity?: number;
   /**
    * Urban staple-food security from 0 (famine) to 1 (fully fed). Economy writes this at
-   * food-ledger quarter-end from the town's own shortfall that month and its severe-deficit streak
+   * food-ledger quarter-end from the town's own shortfall over the quarter and its severe-deficit streak
    * (`FoodLedger.urbanSevereDeficitQuartersByBurg`, docs/plan/grain-price-integration.md §10.11).
    * Missing on old saves and Economy-off maps — treat as 1 (no famine pressure).
    * Host demography reads this without importing Economy (same shape as `waterSecurity`).
@@ -466,8 +466,26 @@ export interface Burg {
    */
   foodSecurity?: number;
   /**
-   * Unheated share of the town's heating need this month (0..1), weighted by how cold the month
-   * is. Economy writes it when households cannot buy or find their fuel; host demography turns it
+   * How well fed the town's people have been, from 1 (strong) to 0 (the reserve is spent) and on to -2.5 (hungerDeaths.ts, where people die of hunger). Economy lowers it in a month short of
+   * food and lets it recover in a full one; host demography multiplies the deaths of cold, bad water and childhood
+   * by up to `weaknessDeathMultiple`. Missing on old saves, new towns and Economy-off maps: treat as 1.
+   * docs/plan/living-shortfall-penalties.md §3.4.
+   */
+  bodyReserve?: number;
+  /**
+   * The same for the part of the town's people who live by the day (`townPoorShare`), who go short first; `bodyReserve`
+   * is then that of the rest. Missing where the share is 0. docs/plan/famine-mortality-japan.md §4.
+   */
+  poorBodyReserve?: number;
+  /**
+   * Famine refugees in the town over its own people (0..1 and more), while there are any. Economy writes it monthly
+   * (famineRefugees.ts); host demography turns it into the sickness the townspeople catch (`refugeeSicknessRate`).
+   * docs/plan/famine-mortality-japan.md §8.
+   */
+  refugeeCrowding?: number;
+  /**
+   * How cold the town's people were this month (0..1): the unheated share of the heating need, joined with thin
+   * bedding and clothes (`householdTextiles`), weighted by how cold the month is. Economy writes it; host demography turns it
    * into deaths among the old and the young, and the urban health pressure into illness. Missing
    * on old saves and Economy-off maps — treat as 0. docs/plan/farm-labour-calibration.md §23.
    */
@@ -479,6 +497,13 @@ export interface Burg {
    * docs/plan/megacity-food-import-economy.md §4.8.
    */
   birthDeficitRate?: number;
+  /**
+   * The bedding and clothes the town's households hold, each a share (0..1) of the full set they need, and the
+   * population points the shares were last counted for. Economy wears and refills them each month; a thin set adds to
+   * `coldExposure`. Missing on old saves, new towns and Economy-off maps: treat the shares as 1.
+   * docs/plan/living-shortfall-penalties.md §3.2.
+   */
+  householdTextiles?: { blankets: number; clothes: number; population: number };
   /**
    * Civic discontent from 0 (quiet) to 100 (open unrest). Economy writes this each tax cycle
    * from food stress, effective tax, and war intensity, and drains it from treasury slack and

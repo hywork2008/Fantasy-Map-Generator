@@ -184,6 +184,14 @@ export const MARKET_SETTING_DEFINITIONS = {
    * account (docs/plan/labor-per-good.md §10.33); 0 takes nothing on account, and they take the rest without paying.
    */
   townGoodsCreditMonths: number(2, 0, 12, 0.5),
+  /**
+   * Share of the households of a town outside the wine country that buy wine (docs/plan/wine-buyers.md §3.1): a drink of
+   * lords, clergy and rich burgesses there. The lower 55% of the English households of 1299 bought none (Horrell 2023);
+   * 0.15 is provisional.
+   */
+  wineBuyerShare: number(0.15, 0, 1, 0.05),
+  /** Wine an adult of those households wants in a year, litres; they take only what they pay for. */
+  wineBuyerLiters: number(PER_PERSON_NEEDS.importedWine.amount, 0, 365, 5),
   /** How their spending follows the purse above that reserve: 1 spends the purse over `ruralPurseMonths`. */
   ruralSpendElasticityAbove: number(1, 0, 2, 0.05),
   /** ...and below it: under 1, they cut back less than the purse falls and it never pins at zero. */
@@ -305,6 +313,8 @@ export const MARKET_SETTING_DEFINITIONS = {
   footwearPairsPerPerson: number(PER_PERSON_NEEDS.footwear.amount, 0, 4, 0.25),
   /** Leather in the leather goods other than shoes, as a share of the shoes' leather; 0 makes none. */
   leatherGoodsShare: number(0.5, 0, 2, 0.05),
+  /** Share of the leather goods cut from sheep- and goatskin, a cowhide for the rest (docs/analytics/farm-leather-20270102.md). */
+  sheepGoatLeatherShare: number(0.25, 0, 1, 0.05),
   /** Share of a market's hides that spoil each month of June to August, when tanners work the fields. */
   summerHideLoss: number(0.1, 0, 0.5, 0.01),
   /** The market pays the farm families for the hides, tallow and rennet of their slaughtered stock, or takes them free (docs/plan/byproduct-farmgate.md). */
@@ -368,8 +378,11 @@ export const MARKET_SETTING_DEFINITIONS = {
    * no fewer smiths' goods (H43, H44; price-followups-20261221.md §13). Before H40 it only moved the ingots (§7).
    */
   landedCostFloorMargin: number(0.1, 0, 1, 0.01),
-  /** Tailor-days a wool wardrobe takes: London 1350, a coat 14-18d at 6d a day (labor-per-good.md §3.1, §8). */
-  tailorLaborDaysPerWardrobe: number(2.3, 0.5, 10, 0.1),
+  /**
+   * Tailor-days a wool wardrobe of tunic, hood and hose takes: the middle of 2-7.5 days read from 14th-century making
+   * prices (docs/analytics/craft-gap-20270101.md §5). It was 2.3, a coat's alone.
+   */
+  tailorLaborDaysPerWardrobe: number(4.75, 0.5, 10, 0.05),
   /** Shoemaker-days a pair of shoes takes: Bristol 1364 piece rates (labor-per-good.md §4, §8). */
   bootsLaborDaysPerPair: number(0.25, 0.1, 2, 0.05),
   /**
@@ -391,15 +404,22 @@ export const MARKET_SETTING_DEFINITIONS = {
   barrelSellingLaborDaysPerBarrel: number(0.25, 0, 2, 0.05),
   /**
    * Person-days of the old-clothes dealers' and menders' work on each wool wardrobe the town's people wear out
-   * (labor-per-good.md §8 item 2). Provisional: the tailoring's 2.3 days times Paris 1292's old-clothes dealers to
+   * (labor-per-good.md §8 item 2). Provisional: the tailoring's 4.75 days times Paris 1292's old-clothes dealers to
    * tailors and seamstresses (121 to 227).
    */
-  clothesMendingLaborDaysPerWardrobe: number(1.2, 0, 5, 0.1),
+  clothesMendingLaborDaysPerWardrobe: number(2.5, 0, 5, 0.1),
   /**
    * Person-days of the cobblers' mending on each pair the town's people wear out (labor-per-good.md §8 item 2).
-   * Provisional: the shoemaking's 0.25 days times Paris 1292's cobblers to shoemakers (140 to 226).
+   * Provisional: a shoemaker's day a pair, the making and the shop, times Paris 1292's cobblers to shoemakers (140 to
+   * 226).
    */
-  shoeMendingLaborDaysPerPair: number(0.15, 0, 1, 0.01),
+  shoeMendingLaborDaysPerPair: number(0.62, 0, 2, 0.01),
+  /**
+   * Person-days a pair takes a shoemaker's shop besides the making: buying the leather, minding the shop and selling
+   * (docs/analytics/shoe-shop-20270101.md). Provisional: with the making's 0.25, a day a pair; England's shoemakers of
+   * 1379-81 come to 1.8 days a pair, the mending included.
+   */
+  shoeShopLaborDaysPerPair: number(0.75, 0, 2, 0.05),
   /**
    * Share of the linen of the town's ordinary (not poor) households washed by paid laundresses (labor-per-good.md §6.3,
    * §10 L5). Provisional: fitted to Paris 1292's laundresses against its shoemakers.
@@ -437,8 +457,12 @@ export const MARKET_SETTING_DEFINITIONS = {
   waxKeepMonths: number(12, 0, 60, 1),
   /** Share of the wax beyond `waxKeepMonths` paid to the church each month. */
   waxTitheRate: number(0.1, 0, 0.5, 0.01),
-  /** Village shoemakers for each 1,000 farm people, counted in their market's towns; used with `everyone`. */
-  ruralShoemakersPerThousand: number(2, 0, 10, 0.5),
+  /**
+   * Village shoemakers for each 1,000 farm people, counted in their market's towns; used with `everyone`. The farm
+   * families' pair a year takes about 3.4 of them, the shop's days included, and 2 left a quarter of the shoes unmade;
+   * England's countryside of 1379-81 had about 6 (docs/analytics/shoe-shop-20270101.md).
+   */
+  ruralShoemakersPerThousand: number(4, 0, 10, 0.5),
   /**
    * Weight of a rural person against a town person in the wages a market pays from its surplus:
    * carters, threshers and hay hands in its countryside as well as dealers and porters in its towns.
@@ -465,14 +489,102 @@ export const MARKET_SETTING_DEFINITIONS = {
   /**
    * Months of the towns' use of hides, tallow and rennet at which their stock prices them at their value. 4 puts
    * Leather at 1.1-1.8 times its value once the town multiplier was gone, inside Rogers's hide prices of 1291-1310
-   * (docs/plan/arms-stockpile.md §9.13 H20, docs/analytics/price-followups-20261221.md).
+   * (docs/plan/arms-stockpile.md §9.13 H20, docs/analytics/price-followups-20261221.md). With more people to a cow the
+   * markets hold about two months, and 4 put the hides near three times their value (farm-leather-20270102.md).
    */
-  byproductPriceStockMonths: number(4, 1, 24, 1),
+  byproductPriceStockMonths: number(2, 1, 24, 1),
+  /**
+   * Share of the way to its target the Tallow price goes in a month; other goods go two fifths. The chandlers' vats empty
+   * before the autumn killing, and rendered tallow keeps, so whoever holds it evens the year
+   * (docs/analytics/price-jumps-20270102.md §4).
+   */
+  tallowPriceAdjustmentRate: number(0.1, 0.05, 1, 0.05),
   /**
    * Months of a town's essentials (its food at the local retail price and an average month's fuel)
    * its households keep before spending on trades and services (docs/plan/town-household-reserve.md).
    */
   urbanHouseholdReserveMonths: number(6, 0, 12, 0.5),
+  /**
+   * Yearly death rate of a town's elders at `Burg.coldExposure` 1, a month at 0 °C without heating; children die at
+   * half of it, working adults at a tenth. 0.1: four unheated winter months 1 °C colder add 2.6-3.7% to a town's yearly
+   * deaths, against 2-3% per 1 °C of winter in northern Sweden, 1749-1859 (Rocklöv et al. 2014) and about 2% in
+   * England (Lee 1981, by citation). docs/plan/living-shortfall-penalties.md §4, §7.1.
+   */
+  coldElderDeathRate: number(0.1, 0, 1, 0.01),
+  /** Months a town's households take to buy back missing bedding, on top of its wear. Model value (docs/plan/living-shortfall-penalties.md §3.2). */
+  blanketRestoreMonths: number(24, 1, 120, 1),
+  /** Months a set of clothes lasts, for what a town's households hold; the yearly need is set apart. Model value (§3.2). */
+  clothesLifetimeMonths: number(24, 1, 120, 1),
+  /** Months a town's households take to buy back missing clothes, on top of their wear. Model value (§3.2). */
+  clothesRestoreMonths: number(12, 1, 120, 1),
+  /** Share of the full set below which thin bedding or clothes make a town cold; 0 turns the harm off (§3.3). Poor households made do with straw and old clothes. */
+  heldTextileHarmShare: number(0.75, 0, 1, 0.05),
+  /** Share of a town's warmth lost with no bedding at all. Model value: no source measures bedding alone (§3.3, §4). */
+  blanketColdWeight: number(0.5, 0, 1, 0.05),
+  /** Share of a town's warmth lost with no clothes bought at all. Model value (§3.3, §4). */
+  clothesColdWeight: number(0.4, 0, 1, 0.05),
+  /** Strength (0 to 1) a town's people lose in a month without any staple; a part shortage takes its part. Model value (docs/plan/living-shortfall-penalties.md §3.4). */
+  bodyReserveLoss: number(0.5, 0, 1, 0.05),
+  /** Strength a town's people regain in a month eaten in full. Model value (§3.4). */
+  bodyReserveRecovery: number(0.15, 0.01, 1, 0.01),
+  /**
+   * How many times the usual a starved town (strength 0) dies of cold, bad water and childhood illness; 1 turns it off.
+   * 2 is set by the deaths of a bad year: about 7% more for a tenth and a half less purchasing power, as in England
+   * before 1650 (Kelly & Ó Gráda, §4); 3 gave 12-15%. Below the 2.5 to 8.4 times of underweight children (Pelletier et
+   * al. 1994), being laid on the whole town.
+   */
+  weaknessDeathMultiple: number(2, 1, 8, 0.25),
+  /**
+   * Share of the people a year who die at the deepest hunger, five months without food after their reserve was spent; less
+   * in proportion to a shorter hunger past `hungerDeathStartMonths` (hungerDeaths.ts). It covers the illness hunger
+   * brings at home; refugees and those they infect are counted apart. Set by the great famine of 1315-17
+   * (docs/plan/great-famine-mortality.md §4.4, §11.1).
+   */
+  hungerDeathRate: number(0.6, 0, 5, 0.05),
+  /** Months without food after the reserve is spent before anyone dies of hunger. Set so that one harvest of 70% adds 3.5-14% to a year's deaths (great-famine-mortality.md §4.4). */
+  hungerDeathStartMonths: number(2.5, 0, 5, 0.25),
+  /** Share of a cell's families with too little land to feed them: about half around 1300 (Titow 1969, great-famine-mortality.md §4.2). */
+  landPoorFamilyShare: number(0.5, 0, 1, 0.05),
+  /** Share of their bread these families work or pay for. Model value: they held from nothing to just short of enough land, half of it on average or somewhat less (great-famine-mortality.md §4.2). */
+  landPoorBoughtShare: number(0.6, 0, 1, 0.05),
+  /** Staple price, over the usual one, up to which their wage buys that bread, and past which there is a dearth: long hunger counts only then. Model value (great-famine-mortality.md §4.2). */
+  landPoorBearablePrice: number(1.3, 1, 5, 0.1),
+  /**
+   * Share of a town's people who live by the day and buy less of a dear staple however full the town's purse is. 0: the
+   * whole town eats alike out of its purse, as Europe's towns do (docs/plan/famine-mortality-japan.md §4).
+   */
+  townPoorShare: number(0, 0, 1, 0.05),
+  /** Share of their staple these people buy; the rest are the meals that come with their work. Model value (famine-mortality-japan.md §4). */
+  townPoorBoughtShare: number(0.6, 0, 1, 0.05),
+  /**
+   * Share of the land-poor who leave for a town in a year at the deepest hunger, less in proportion to a shorter one, in a
+   * dearth. Model value for 20,000 or more of some 190,000 who left Hirosaki's lands in 1783-84; the country people who
+   * begged at Europe's towns in 1316 were not counted (docs/plan/famine-mortality-japan.md §7, great-famine-mortality.md §11.1).
+   */
+  hungerFlightRate: number(0.2, 0, 2, 0.05),
+  /**
+   * Share of them who die there in a year. Between Kyoto's shelter of 1837-38, where 974 of some 1,480 died in fifteen
+   * months, and Kaga's of the 1690s, where 10-25% did (famine-mortality-japan.md §7).
+   */
+  refugeeDeathRate: number(0.5, 0, 5, 0.05),
+  /** Share of a country person's staple that the town's households buy for each of them: two bowls of gruel a day. Model value. */
+  refugeeMealShare: number(0.5, 0, 1, 0.05),
+  /** Months of their own food the town's households keep back before they give to refugees. Model value. */
+  refugeeAlmsKeepMonths: number(1, 0, 12, 0.5),
+  /**
+   * Share of the townspeople who die in a year of the sickness that refugees as many as they bring, less in proportion to
+   * fewer; up to `weaknessDeathMultiple` times as many of the hungry. Model value: famines spread fevers with the people
+   * on the move, but no source counts the townspeople who caught them (famine-mortality-japan.md §8).
+   */
+  refugeeSicknessRate: number(0.05, 0, 1, 0.01),
+  /**
+   * Share of their work a starved town's craftsmen and builders lose (strength 0); 0 turns it off. 0.3: a fifth less
+   * food for three months costs 9% of the work, against 3-5% less output for a tenth less food in Sierra Leone (Strauss
+   * 1986). docs/plan/living-shortfall-penalties.md §3.5.
+   */
+  hungerWorkLoss: number(0.3, 0, 1, 0.05),
+  /** Share of the same work lost in a month at 0 °C without heating. Model value (§3.5). */
+  coldWorkLoss: number(0.1, 0, 1, 0.05),
   byproductExport: mode(BYPRODUCT_EXPORT_MODES, "staple"),
   /** `staple`: the port markets ship their Beeswax beyond their own use with the hides and tallow; `off`: they keep it. */
   beeswaxExport: mode(BYPRODUCT_EXPORT_MODES, "staple"),
@@ -600,6 +712,36 @@ export const MARKET_SETTING_DEFINITIONS = {
    */
   lordPurseMonthlySpend: number(0.25, 0, 1, 0.05),
   /**
+   * Share of a lord's household money for luxuries (3% of its spending) that orders works of art: pictures, sculptures
+   * and tapestries (docs/plan/artworks-patronage.md §3). No source gives it; half is provisional.
+   */
+  lordArtShare: number(0.5, 0, 1, 0.05),
+  /**
+   * Works of art, in pieces of about £16, the churches of a million people order a year, paid by the parish out of its
+   * tithe (docs/plan/artworks-patronage.md §4). 5.8: 1,850 parishes with the two images the Exeter statutes of 1287
+   * asked for, at some 31s each (3.5 pieces), and 230 religious houses with an altarpiece each (2.3), all replaced once
+   * in a hundred years. The years and the image's price are model values.
+   */
+  churchArtPiecesPerMillion: number(5.8, 0, 50, 0.1),
+  /**
+   * Part of the market price an owner short of money gets for the jewels and plate, the tapestries, and the pictures
+   * and sculptures of a collection; the last where pictures have no market of their own yet, before 1460 in Europe
+   * (docs/plan/art-collections.md §4). Their order is in the sources, the shares are provisional.
+   */
+  jewelryResaleShare: number(0.8, 0, 1, 0.05),
+  tapestryResaleShare: number(0.6, 0, 1, 0.05),
+  pictureResaleShare: number(0.6, 0, 1, 0.05),
+  earlyPictureResaleShare: number(0.2, 0, 1, 0.05),
+  /** A person sells from their collection when their purse is under this many months of living; 0 = never (model). */
+  collectionSaleMonths: number(3, 0, 24, 1),
+  /**
+   * What a state pays its court painter a year (docs/plan/art-collections.md §5); a picture is due each time the pay
+   * reaches its price. 20 is about £10 (model value). 0 = no court painters.
+   */
+  courtPainterPay: number(20, 0, 200, 5),
+  /** How much more a dead painter's named works sell for from 1460; the first firm record is of Paris about 1750 (model). */
+  deadPainterResaleFactor: number(1.5, 1, 5, 0.1),
+  /**
    * Share of the rural households' cash income paid each month as rent and banalities to the lords
    * of their land (docs/plan/lords-share.md §2.2). 0.16: of the lords' third of rural income (Campbell
    * 2005), what is left after the demesne's profit and the tithe. 0 is the earlier rule: no rent.
@@ -700,6 +842,13 @@ export const MARKET_SETTING_DEFINITIONS = {
   tarKilnBarrelsPerHousehold: number(10, 0, 120, 1),
   /** Months of the market's Tar draw the kilns keep in its stock. */
   tarKilnReserveMonths: number(3, 0, 12, 0.5),
+  /** Kilograms of pottery a farm person wears out a year, fired by the village kilns outside the market (villageKilns.ts). */
+  ruralPotteryKgPerPerson: number(PER_PERSON_NEEDS.ruralPottery.amount, 0, 10, 0.1),
+  /**
+   * Share of the towns' pottery the village kilns fire and sell into the market; the town potters make the rest
+   * (docs/analytics/village-pottery-20270102.md §3). 0 leaves it all to the towns.
+   */
+  villageKilnTownShare: number(0.75, 0, 1, 0.05),
   /**
    * `mineOwner`: each mine's royalty goes to its owner, set per mine, by default the ruler, or the
    * lord of the land where the capital is smaller than the mine's town (docs/plan/lords-domain.md §4.3).
@@ -752,12 +901,22 @@ export const MARKET_SETTING_DEFINITIONS = {
   stateReserveFloor: mode(STATE_RESERVE_FLOOR_MODES, "incomeOnly"),
   stateReserveYears: number(0.75, 0.25, 3, 0.25),
   stapleCarryoverMonths: number(1, 0, 6, 0.5),
+  /**
+   * Months of food farm families still hold when their new harvest comes in after a normal year; grain beyond it and the
+   * months to that harvest is sold. No source gives the amount (Campbell & Ó Gráda take it as negligible): 3 lets most
+   * families through one harvest of 70% and not through two (docs/plan/great-famine-mortality.md §4.1).
+   */
+  farmGrainCarryoverMonths: number(3, 0, 12, 0.5),
   /** Share of a town person's food taken as grain, ale not included (docs/plan/grain-ration-1300.md §3.1). */
   townGrainDietShare: number(0.75, 0.6, 0.8, 0.05),
   stapleSeasonalRisePerMonth: number(0.025, 0, 0.06, 0.005),
   ruralGoodsStockMonths: number(2, 0.5, 12, 0.5),
-  /** Garden ground a country person gives to flax for the family's linen (docs/plan/garden-flax-hemp.md §3.3). */
-  gardenFibreSquareMetresPerPerson: number(15, 0, 60, 1),
+  /**
+   * The most garden ground a country person gives to flax, for the family's linen and then the towns' weavers. The linen
+   * of both takes about 20 m2 at the yield below, more in a cold market (docs/analytics/town-linen-20261230.md §3); 15
+   * was set before the linen clothes grew to their present need. No c.1300 plot size was found.
+   */
+  gardenFibreSquareMetresPerPerson: number(25, 0, 60, 1),
   /** Flax fibre a square metre of garden gives in a year, kg (same plan §3.2; provisional). */
   gardenFibreKgPerSquareMetre: number(0.04, 0.01, 0.1, 0.005),
   /**
@@ -777,6 +936,12 @@ export const MARKET_SETTING_DEFINITIONS = {
    * statute held such people to blanket and russet. Russet was cheaply dyed, so this is an upper bound.
    */
   undyedWoolWardrobeShare: number(0.45, 0, 1, 0.05),
+  /**
+   * The part of the linen clothes (ramie in Japan) the households have dyed with woad (indigo in Japan) after making or
+   * buying them. Europe's shirts and underclothes were worn white; Japan's ramie was the outer dress
+   * (docs/plan/clothing-light-sake-japan.md §4.1.1).
+   */
+  dyedLinenWardrobeShare: number(0, 0, 1, 0.05),
   /**
    * Sheep (goats included where they browse) a farming household keeps per rural inhabitant
    * (docs/plan/sheep-target-setting.md). 3.5, within England's 3.4-4.8 a head of c.1300 (Broadberry et al. 2010
@@ -809,10 +974,19 @@ export const MARKET_SETTING_DEFINITIONS = {
   /** The lowest herd factor of a closed market (an open market keeps 0.5): the sheep kept for meat, milk and dung. */
   closedWoolHerdFactorMin: number(0.3, 0.05, 0.5, 0.05),
   /**
-   * Hectares of woad per thousand people where woad grows (docs/plan/dyes-lead-pewter-1300.md §9). 0.1
-   * gives about the dyers' use at 4 sheep a rural person on the Britain maps; England imported most of its woad.
+   * Hectares of woad (Indigo in Japan) per thousand people where it grows (docs/plan/dyes-lead-pewter-1300.md §9).
+   * Markets do not trade it, so the area is the least that covers nearly all the dyers use in each market of four
+   * European maps, not their mean (docs/analytics/woad-fields-20261231.md).
    */
-  woadHectaresPerThousandPeople: number(0.1, 0, 1, 0.01),
+  woadHectaresPerThousandPeople: number(0.03, 0, 1, 0.01),
+  /** Hectares of madder per thousand people where it grows rather than woad: for the red share of the dyers' use there. */
+  madderHectaresPerThousandPeople: number(0.02, 0, 1, 0.01),
+  /**
+   * The part of the dyers' bags that is madder, the red of ordinary cloth, where a market has it; the rest is woad
+   * (Indigo in Japan). One merchant sent 52 balets of woad, some 26 bales, and 5 bales of madder from Southampton to
+   * Salisbury in 1439-40 (model value, docs/plan/dyes-lead-pewter-1300.md §10). 0 = the cheaper dye alone.
+   */
+  madderDyeShare: number(0.15, 0, 1, 0.05),
   /** Hybrid era-floor + technology progression scaling for livestock body size, yields and pasture, or fixed baseline settings. */
   livestockEraScaling: mode(LIVESTOCK_ERA_SCALING_MODES, "hybrid"),
   /** Starting era floor for hybrid livestock scaling: map HistoricalPeriod or an explicit raised tier floor. */
@@ -836,6 +1010,11 @@ export const MARKET_SETTING_DEFINITIONS = {
   stapleSurplusElasticity: number(-0.5, -2, -0.1, 0.05),
   /** Multiplier on the year-to-year harvest standard deviation; 0 makes every year normal (docs/plan/harvest-weather-variability.md §4.6). */
   harvestVariability: number(1, 0, 2, 0.1),
+  /**
+   * Year-to-year standard deviation of the salt the sun makes in the pans of lands whose bad years are wet, a share of
+   * the normal year; times `harvestVariability` (docs/analytics/price-drivers-20270103.md §4).
+   */
+  solarSaltVariability: number(0.5, 0, 1, 0.05),
   dairyTraditionSource: mode(DAIRY_TRADITION_SOURCE_MODES, "herdsAndPurchases"),
   /** Share of a guild's treasury above its working reserve spent in its town a month, with `guildSurplusUse` spend. */
   guildSpendRate: number(0.08, 0, 0.5, 0.01),
@@ -854,8 +1033,17 @@ export const MARKET_SETTING_DEFINITIONS = {
   wageSubsistenceMultiple: number(5, 1.5, 16, 0.5),
   /** Adult work days to make cheese of one 1,000 L milk lot in its cell (docs/plan/dairy-supply-use.md §7). */
   cheeseMakingDaysPerMilkLot: number(10, 1, 60, 1),
-  /** Most of its own milk, as cheese, a farm family eats with `ruralDairyUse` eat; the rest it sells. */
-  ruralCheeseEatShare: number(0.5, 0, 1, 0.05),
+  /**
+   * Most of its own milk, as cheese, a farm family eats with `ruralDairyUse` eat; the rest it sells. It was 0.5, to leave
+   * the towns some of a need of 25 kg a head that the herds could not meet; the need follows the milk now, and the cap
+   * only had the farms buy back their own cheese on account (docs/analytics/farm-cheese-20270102.md).
+   */
+  ruralCheeseEatShare: number(1, 0, 1, 0.05),
+  /**
+   * Most of their land's honey the farm families eat; they sell the rest (docs/plan/wine-buyers.md §8). With no limit
+   * their kilogram a head took 84% of it, and the towns and mead-makers went short at 1.8 times the value.
+   */
+  ruralHoneyEatShare: number(0.5, 0, 1, 0.05),
   /** Half-life of the dairy tradition, years. */
   dairyTraditionHalfLifeYears: number(10, 1, 50, 1),
   /** Most animal protein (meat, cheese, milk) a person eats a day, g; dairy demand above it is dropped. */

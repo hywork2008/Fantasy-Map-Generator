@@ -16,7 +16,8 @@ import { creditRuralHouseholdWealth, debitRuralHouseholdWealth, getRuralHousehol
 
 /** Who pays for a draw: a town's households, a market's rural households, or a State's treasury. */
 export type StockDrawPayer =
-  | { kind: "burg"; burgId: number }
+  /** `keep`: money of the households this draw may not touch, their food, fuel and cloth (townEssentials.ts). */
+  | { kind: "burg"; burgId: number; keep?: number }
   | { kind: "rural"; market: Market }
   | { kind: "state"; state: Pick<State, "treasury"> };
 
@@ -25,7 +26,7 @@ const FARM_SOLD_GOODS = new Set(["Wood", "Peat"]);
 const CONSIGNED_HAY = "Fodder";
 
 function payerFunds(payer: StockDrawPayer): number {
-  if (payer.kind === "burg") return Math.max(0, getHouseholdWealth(payer.burgId));
+  if (payer.kind === "burg") return Math.max(0, getHouseholdWealth(payer.burgId) - (payer.keep ?? 0));
   if (payer.kind === "rural") return getRuralHouseholdWealth(payer.market);
   return Math.max(0, payer.state.treasury ?? 0);
 }

@@ -162,16 +162,18 @@ export const PER_PERSON_NEEDS = {
     per: "adult",
     whose: "market",
     certainty: "model",
-    reference: "wine-country markets; grape-season-and-wine-country.md"
+    reference: "wine country: every townsman, and the vineyard cells' people from their own vines; wine-buyers.md §3.1"
   },
   importedWine: {
     goods: ["Wine"],
-    amount: 1,
+    amount: 30,
     unit: "L",
     per: "adult",
-    whose: "market",
-    certainty: "model",
-    reference: "markets the wine is carried to"
+    whose: "town",
+    certainty: "provisional",
+    setting: "wineBuyerLiters",
+    reference:
+      "The wine-buying households (wineBuyerShare) of towns outside the wine country: England's 2.4-4.2 L a head of c.1300 drunk by them alone; wine-buyers.md §3.1"
   },
   cider: {
     goods: ["Cider"],
@@ -180,7 +182,8 @@ export const PER_PERSON_NEEDS = {
     per: "adult",
     whose: "market",
     certainty: "model",
-    reference: "vintage-and-orchard-yield.md"
+    reference:
+      "the towns, and the orchard cells' people from their own fruit; vintage-and-orchard-yield.md, wine-buyers.md §8"
   },
   perry: {
     goods: ["Perry"],
@@ -189,7 +192,8 @@ export const PER_PERSON_NEEDS = {
     per: "adult",
     whose: "market",
     certainty: "model",
-    reference: "vintage-and-orchard-yield.md"
+    reference:
+      "the towns, and the orchard cells' people from their own fruit; vintage-and-orchard-yield.md, wine-buyers.md §8"
   },
   // Clothing, footwear and bedding
   // An adult of an ordinary household; children and poor households by WARDROBE_CHILD_FACTOR and
@@ -287,22 +291,24 @@ export const PER_PERSON_NEEDS = {
   // Tools, vessels and ironware
   townTools: {
     goods: ["Tools"],
-    amount: 0.8,
+    // What about 0.2 kg of iron a head leaves the craftsmen after the farms' tools, nails, pots and the horses' iron.
+    amount: 0.3,
     unit: "kg",
     per: "person",
     whose: "town",
     certainty: "model",
     setting: "townToolsKgPerPerson",
-    reference: "tools-iron-1300.md"
+    reference: "tools-iron-1300.md; docs/analytics/farm-ironware-20270101.md §4"
   },
+  // Iron pans, trivets and gridirons only: the pots were mostly copper alloy, recast, whose new metal is bronzeCastings.
   cauldrons: {
     goods: ["Cauldrons"],
-    amount: 0.03,
+    amount: 0.01,
     unit: "kg",
     per: "person",
     whose: "market",
     certainty: "provisional",
-    reference: "iron-uses-1300.md §7.1"
+    reference: "the iron of the escheators' inventories over 25 years; docs/analytics/farm-ironware-20270101.md §4"
   },
   nails: {
     goods: ["Nails"],
@@ -379,6 +385,18 @@ export const PER_PERSON_NEEDS = {
     whose: "town",
     certainty: "provisional",
     reference: "about 10 kg a household a year"
+  },
+  // At least 362 pots kept 19 in use at two house sites of Wharram Percy from 1300 to 1400: 2-4 a house a year, at about
+  // 1.5 kg a pot and 5 people a house 0.5-1.1 kg a head, before the sherds not found.
+  ruralPottery: {
+    goods: ["Ceramics"],
+    amount: 1,
+    unit: "kg",
+    per: "person",
+    whose: "rural",
+    certainty: "provisional",
+    setting: "ruralPotteryKgPerPerson",
+    reference: "docs/analytics/village-pottery-20270102.md §3"
   },
   militiaArms: {
     goods: ["Arms"],

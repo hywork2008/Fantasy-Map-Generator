@@ -138,9 +138,9 @@ describe("DamsModule", () => {
     expect(market?.goods[4]?.stock).toBe(100 - 0.8); // Machine Parts consumed
   });
 
-  it("drops utilization and floodProtectionRating to 0 when Stone/Timber are scarce", () => {
+  it("drops utilization and floodProtectionRating to 0 when Timber is scarce", () => {
     setMarkets([
-      { i: 1, centerBurgId: 1, color: "#111", goods: { 1: { stock: 0.5, price: 4 }, 2: { stock: 100, price: 3 } } }
+      { i: 1, centerBurgId: 1, color: "#111", goods: { 1: { stock: 100, price: 4 }, 2: { stock: 0.5, price: 3 } } }
     ]);
     Markets.sync();
 

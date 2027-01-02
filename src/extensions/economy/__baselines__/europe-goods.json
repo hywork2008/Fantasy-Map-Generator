@@ -2645,7 +2645,7 @@
         "humus"
       ],
       "maximumLandShare": 0.05,
-      "areaHectaresPerPerson": 0.0001,
+      "areaHectaresPerPerson": 0.00003,
       "laborDaysPerHectare": 80,
       "yieldLotsPerHectarePerMonth": 0.8333333333333334,
       "calendar": {
@@ -2718,7 +2718,7 @@
         "alluvial"
       ],
       "maximumLandShare": 0.04,
-      "areaHectaresPerPerson": 0.0001,
+      "areaHectaresPerPerson": 0.00002,
       "laborDaysPerHectare": 60,
       "yieldLotsPerHectarePerMonth": 0.625,
       "calendar": {
@@ -6497,7 +6497,7 @@
     ],
     "icon": "good-linen",
     "color": "#f5f0e6",
-    "value": 8,
+    "value": 18,
     "chance": 0,
     "recipes": [
       {
@@ -9462,7 +9462,7 @@
     ],
     "icon": "good-garments",
     "color": "#e5d9bd",
-    "value": 123,
+    "value": 264,
     "chance": 0,
     "recipes": [
       {
@@ -10270,7 +10270,7 @@
     "chance": 0,
     "recipes": [
       {
-        "148": 0.0075,
+        "88": 0.000375,
         "149": 0.003
       }
     ],

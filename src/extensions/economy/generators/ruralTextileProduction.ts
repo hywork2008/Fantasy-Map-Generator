@@ -9,9 +9,9 @@ import {
   getSimulationYear,
   getWorldContext
 } from "@/extensions/economy/economyContext";
-import { getMarketSettings } from "@/simulation/marketSettings";
 import { goodInRole } from "@/simulation/regionGoodRoles";
-import { GOOD_MEASURES } from "./goodMeasureCatalog";
+import { putDyeTurnFirst } from "./dyeColours";
+import { getMonthlyGardenFlaxLots } from "./gardenFlax";
 import { isGoodEnabled } from "./goods-generator";
 import { recordAnnualGranaryFlow } from "./goodsAnnualBalance";
 import { recordGoodFlow } from "./goodsBalanceLedger";
@@ -57,28 +57,6 @@ function getLaborCapacity(market: Market): number {
     capacity += Math.min(reserved, Math.max(0, adults - otherWork));
   }
   return capacity;
-}
-
-/**
- * Flax a month the market's farm families grow in their own gardens, in market bundles. The peasants
- * grew flax and hemp in their crofts for their own linen (docs/plan/garden-flax-hemp.md §2); the
- * map's flax cells are the trade crop. The families hold up to a year's crop (`gardenFlaxStock`).
- */
-function getMonthlyGardenFlaxLots(market: Market): number {
-  const { gardenFibreSquareMetresPerPerson: area, gardenFibreKgPerSquareMetre: yieldKg } = getMarketSettings();
-  const bundleKg = GOOD_MEASURES.Flax?.kg ?? 0;
-  if (!(area > 0) || !(yieldKg > 0) || !(bundleKg > 0)) return 0;
-  const world = getWorldContext();
-  const cells = world.pack.cells;
-  if (!cells?.i?.length) return 0;
-  const markets = getMarketCellColumn();
-  const rate = Math.max(1, world.populationRate || 1);
-  let people = 0;
-  for (const cell of cells.i) {
-    if (cells.h[cell] < 20 || markets[cell] !== market.i) continue;
-    people += Math.max(0, cells.pop[cell] ?? 0) * rate;
-  }
-  return (people * area * yieldKg) / 12 / bundleKg;
 }
 
 interface RuralBeddingReservation {
@@ -201,6 +179,7 @@ function runRuralTextileProduction(
       inputCost(a) - inputCost(b) ||
       a.laborPerProduct - b.laborPerProduct
   );
+  putDyeTurnFirst(market, chains);
   if (shareLabor && chains.some(chain => chain.product.name === "Wool Blankets")) {
     // Plan clothes first without committing purchases. Only feasible bedding can reserve work.
     const clothing = runRuralTextileProduction(
@@ -426,7 +405,8 @@ function runRuralTextileProduction(
       goodId: cloth.i,
       units: produced * clothPerProduct,
       marketId: market.i,
-      relatedGoodId: good.i
+      relatedGoodId: good.i,
+      ...(chain.weavesCloth ? { offMarket: true } : {})
     });
     recordGoodFlow({
       direction: "source",
@@ -526,7 +506,8 @@ function runRuralTextileProduction(
         category: "recipeInput",
         goodId: chain.cloth.i,
         units: linen,
-        relatedGoodId: chain.product.i
+        relatedGoodId: chain.product.i,
+        offMarket: true
       },
       { direction: "source", category: "ruralCraft", goodId: chain.product.i, units },
       { direction: "sink", category: "householdTextiles", goodId: chain.product.i, units }
@@ -614,6 +595,7 @@ function runRuralTextileProduction(
   const blanketsShort = byHands(Math.max(0, blanketsToMake - result.blankets), spinning(["Wool Blankets"]));
   result.woolShortLots = woolLots(garmentsShort, blanketsShort);
   result.woolNeedLots = woolLots(woolPart, blanketNeed);
+  if (gardenChain) result.gardenFlaxNeedLots = linenPart * gardenChain.clothPerProduct * gardenChain.inputPerCloth;
   result.linenGarments = linenMade;
   result.undyedGarments = undyedMade;
   if (estimate) result.homeWoolLeft = ownWool;

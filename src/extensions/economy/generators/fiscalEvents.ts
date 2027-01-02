@@ -7,6 +7,7 @@ import type { State } from "@/extensions/hostTypes";
 import { rn } from "@/extensions/hostUtils";
 import { postStateCash, setStateCash } from "./accounts";
 import { refreshCreditRatingAndBondPrices, runBondSecondaryMarket } from "./bondMarket";
+import { sellStateCollection } from "./collectionSales";
 import { scaleFailureChanceBySupport, updateCouncilSupportSnapshot } from "./councilAssembly";
 import { refreshCouncilBudgetApprovals } from "./councilBudget";
 import { formatFactionVoteSummary, recordCouncilSession } from "./councilSession";
@@ -262,6 +263,14 @@ export function applyFiscalEvents(state: State, domesticIncome: number): FiscalE
   if (enteredDefault) {
     applyDomesticDefaultForeignDiplomacyHit(state);
   }
+
+  // A state out of money at war sells its art and jewels before it borrows (docs/plan/art-collections.md §4).
+  if (
+    isWarFootingActive(state) &&
+    stateHasActiveConflict(state) &&
+    (state.treasury || 0) <= nominal(WAR_DEBT_CASH_THRESHOLD)
+  )
+    sellStateCollection(state, nominal(WAR_DEBT_ISSUE_AMOUNT));
 
   // ── Thin war debt issue from credit pool (PR-9/PR-11) ───────────────────
   // Cash-strapped at war: borrow only what moneylenders can fund and council allows.
