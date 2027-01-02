@@ -2222,7 +2222,7 @@
     "manpowerLedger": "Manpower ledger",
     "manpowerLedgerTip": "Civilian adult males ↔ troops under arms: draft, refill, demobilize, and non-double-counted battle deaths",
     "settlementGrowth": "Settlement growth",
-    "settlementGrowthTip": "Independent: each settlement grows toward its own capacity via births only, no deliberate labor movement. Megacity: rural cells also release labor-safety-margined surplus adults once a year toward nearby cities (requires Economy enabled).",
+    "settlementGrowthTip": "Independent: each settlement grows toward its own capacity via births only, no deliberate labor movement. Megacity: surplus rural adults also look for work in the towns of their state once a year, and towns above 10,000 people bear fewer children than they bury, so they live on these migrants (requires Economy enabled).",
     "growthIndependent": "Independent (no migration)",
     "growthMegacity": "Megacity (rural→urban migration)",
     "militaryRecovery": "Military recovery",

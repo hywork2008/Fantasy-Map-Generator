@@ -473,6 +473,13 @@ export interface Burg {
    */
   coldExposure?: number;
   /**
+   * Yearly shortfall of births as a share of the town's people (0..0.005). Economy writes it each
+   * year in great towns while rural people migrate to towns (`ruralUrbanMigration` "megacity");
+   * host demography takes it off the births. Missing = 0.
+   * docs/plan/megacity-food-import-economy.md §4.8.
+   */
+  birthDeficitRate?: number;
+  /**
    * Civic discontent from 0 (quiet) to 100 (open unrest). Economy writes this each tax cycle
    * from food stress, effective tax, and war intensity, and drains it from treasury slack and
    * Ecclesiastica funding. Missing on old saves and Economy-off maps — treat as 0.

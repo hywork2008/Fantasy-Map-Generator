@@ -15,6 +15,8 @@ export interface MobileAdultCohort {
   maleAdults: number;
   femaleAdults: number;
   yearsSearching: number;
+  /** Left a village that can keep them: who finds no place the first year mostly goes home. */
+  returnsHome?: boolean;
   /** Discontent leavers skip this burg so they do not immediately walk back in. */
   excludeBurgId?: number;
   /**

@@ -307,7 +307,7 @@ export function simulateDemographics(deltaYears: number): DemographicsSimulation
                 deltaYears
               })
             : 0;
-        children +=
+        const births =
           replacementAwareBirths({
             femaleAdults,
             baseGrowthRate,
@@ -316,6 +316,8 @@ export function simulateDemographics(deltaYears: number): DemographicsSimulation
             naturalDeaths: elderDeaths + childDeaths,
             extraFloor: birthsFromPregnancy
           }) * fertilityMultiplier;
+        // Great towns bear fewer children than they bury; migrants make up the rest.
+        children += Math.max(0, births - (burg.birthDeficitRate ?? 0) * currentTotal * deltaYears);
       }
     } else {
       const starvationRate = Math.min(0.99, Math.abs(roomForGrowth) * deltaYears * 0.02);

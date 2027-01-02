@@ -198,16 +198,21 @@ describe("employment-demand-driven intake (Phase 4, §5.1 decision 4)", () => {
     };
   }
 
-  it("calculateAnnualUrbanLaborIntakeFromEmploymentDemand offers only the unfilled-jobs gap, bounded by capacity", () => {
+  it("fills open jobs no faster than the ordinary yearly rate, and refills the places of the dead", () => {
     const burg = {
       population: 100,
       demographics: { capacity: 200, effectiveCapacity: 200, children: 0, maleAdults: 50, femaleAdults: 50, elders: 0 }
     };
+    const offered = (town: object, demand: number) =>
+      calculateAnnualUrbanLaborIntakeFromEmploymentDemand({ ...burg, ...town }, demand, 1, 1);
 
-    // employmentDemand 120 vs 100 current adults -> gap 20, at neutral cycle/variation.
-    expect(calculateAnnualUrbanLaborIntakeFromEmploymentDemand(burg, 120, 1, 1)).toBeCloseTo(20);
-    // employmentDemand already covered by current adults -> no intake, never negative.
-    expect(calculateAnnualUrbanLaborIntakeFromEmploymentDemand(burg, 80, 1, 1)).toBe(0);
+    expect(offered({}, 101)).toBeCloseTo(1);
+    expect(offered({}, 170)).toBeCloseTo(2);
+    expect(offered({}, 80)).toBe(0);
+    // No job is open, but births fall 0.5 short of deaths a year.
+    expect(offered({ birthDeficitRate: 0.005 }, 80)).toBeCloseTo(0.5);
+    // A town over what its food supports takes nobody.
+    expect(offered({ birthDeficitRate: 0.005, population: 201 }, 300)).toBe(0);
   });
 
   it("ignores basicEmploymentSummary in 'independent' mode — the classic population-rate formula runs unchanged (§6 invariant)", () => {
@@ -239,8 +244,8 @@ describe("employment-demand-driven intake (Phase 4, §5.1 decision 4)", () => {
 
     new UrbanLaborIntakeModule().generateAnnualIntakes(world as never, neutralRandom);
 
-    // employmentDemand(120) - currentAdults(100) = 20 unfilled jobs.
-    expect(getUrbanLaborIntakes()[0].offeredAdults).toBeCloseTo(20);
+    // 20 unfilled jobs, filled at 2% of the population a year.
+    expect(getUrbanLaborIntakes()[0].offeredAdults).toBeCloseTo(2);
   });
 
   it("offers nothing in 'megacity' mode to a Burg with no recorded employment demand", () => {
@@ -256,6 +261,98 @@ describe("employment-demand-driven intake (Phase 4, §5.1 decision 4)", () => {
     new UrbanLaborIntakeModule().generateAnnualIntakes(world as never, neutralRandom);
 
     expect(getUrbanLaborIntakes()[0].offeredAdults).toBe(0);
+  });
+});
+
+describe("where the villages' job seekers go (docs/plan/megacity-food-import-economy.md §4.8)", () => {
+  const town = (i: number, x: number, population: number) => ({
+    i,
+    cell: i,
+    state: 1,
+    x,
+    y: 0,
+    population,
+    demographics: { capacity: 1e6, children: 0, maleAdults: population / 2, femaleAdults: population / 2, elders: 0 }
+  });
+  function setup() {
+    const column = () => new Float32Array(3);
+    const world = {
+      graphWidth: 1000,
+      graphHeight: 1000,
+      populationRate: 1000,
+      urbanization: 1,
+      pack: {
+        cells: {
+          p: [
+            [0, 0],
+            [20, 0],
+            [60, 0]
+          ],
+          pop: column(),
+          children: column(),
+          maleAdults: column(),
+          femaleAdults: column(),
+          elders: column()
+        },
+        // Three hamlets beside the villages and a great town farther away.
+        burgs: [{ cell: 0 }, town(1, 5, 1), town(2, 15, 1), town(3, 25, 1), town(4, 100, 1000)]
+      }
+    };
+    initEconomyContext({
+      worldContext: world,
+      simulationContext: { currentYear: 100, extensions: {} }
+    } as unknown as ExtensionAPI);
+    return world;
+  }
+  const seekers = (originCell: number, adults: number) => ({
+    originCell,
+    originState: 1,
+    maleAdults: adults / 2,
+    femaleAdults: adults / 2,
+    yearsSearching: 0,
+    returnsHome: true
+  });
+
+  it("reaches a great town past nearer hamlets, conserves people and sends most of the rest home", () => {
+    setTestSettings({ ruralUrbanMigration: "independent" });
+    const world = setup();
+    const module = new UrbanLaborIntakeModule();
+    module.generateAnnualIntakes(world as never, { rand: () => 0.5 });
+    for (const cell of [0, 1, 2]) module.enqueueRuralDisplacement(seekers(cell, 10));
+    const before = world.pack.burgs.reduce((sum, b) => sum + ("population" in b ? b.population : 0), 0);
+
+    const result = module.resolveMobileAdults(world as never, { rand: () => 0.5 });
+
+    const after = world.pack.burgs.reduce((sum, b) => sum + ("population" in b ? b.population : 0), 0);
+    expect(world.pack.burgs[4]).toMatchObject({ population: expect.closeTo(1020, 5) });
+    expect(after - before).toBeCloseTo(result.settledAdults, 5);
+    const home = world.pack.cells.maleAdults.reduce((a, b) => a + b, 0) * 2;
+    const searching = getMobileAdultCohorts().reduce((sum, c) => sum + c.maleAdults + c.femaleAdults, 0);
+    expect(result.settledAdults + home + searching).toBeCloseTo(30, 4);
+    expect(home).toBeCloseTo(9 * searching, 4);
+  });
+
+  it("does not depend on the order of the villages", () => {
+    const run = (order: number[]) => {
+      const world = setup();
+      const module = new UrbanLaborIntakeModule();
+      module.generateAnnualIntakes(world as never, { rand: () => 0.5 });
+      for (const cell of order) module.enqueueRuralDisplacement(seekers(cell, 10));
+      module.resolveMobileAdults(world as never, { rand: () => 0.5 });
+      return Array.from(world.pack.cells.maleAdults);
+    };
+    expect(run([2, 0, 1])).toEqual(run([0, 1, 2]));
+  });
+
+  it("writes the birth deficit of great towns only while the map moves people", () => {
+    const world = setup();
+    const deficits = (mode: "independent" | "megacity") => {
+      setTestSettings({ ruralUrbanMigration: mode });
+      new UrbanLaborIntakeModule().generateAnnualIntakes(world as never, { rand: () => 0.5 });
+      return world.pack.burgs.map(b => (b as { birthDeficitRate?: number }).birthDeficitRate ?? 0);
+    };
+    expect(deficits("megacity").slice(1)).toEqual([0, 0, 0, 0.005]);
+    expect(deficits("independent").slice(1)).toEqual([0, 0, 0, 0]);
   });
 });
 

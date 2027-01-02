@@ -223,6 +223,6 @@ if (waterSecurity < EPIDEMIC_WATER_SAFE_THRESHOLD) {
 
 ### 7.5 残っていること
 
-1. 農村から大都市への移住の修正（[megacity-food-import-economy.md](megacity-food-import-economy.md)）。**次に進める作業**。この時に、水以外の自然減（低出生・過密死・新参者の死亡）を水とは別の項で入れる。
+1. 農村から大都市への移住の修正（[megacity-food-import-economy.md](megacity-food-import-economy.md)）。**同日に実装した**（同 §4.8）。水以外の自然減も、水とは別の `birthDeficitRate` として入れた。
 2. ロンドンは地図の上で川のセルに載らず、テムズ川の分だけ良い値が出る。町の配置の問題で、水の式では直さない。
 3. 流行年と平年の差（離散的な流行）は、災害の共通基盤を待つ。

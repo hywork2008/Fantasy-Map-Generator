@@ -74,7 +74,8 @@ export function releaseRuralLaborSurplus(world: Readonly<WorldContext>): void {
       originState: cells.state?.[cellId] ?? 0,
       maleAdults: releasedMale,
       femaleAdults: releasedFemale,
-      yearsSearching: 0
+      yearsSearching: 0,
+      returnsHome: true
     });
   }
 }

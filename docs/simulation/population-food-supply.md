@@ -150,7 +150,7 @@ initialCultivatedHa = min(
 - `initialCultivatedHa / maxCroplandHa` は農地利用率であり、森林開墾率そのものではない。森林開墾率は `1 - forestStock / forestCover` として導出する。森林以外の自然開放地があるため、両者は一般には一致しない。
 - 生成時に取り除かれた木材は地図開始前の歴史的な開墾として扱い、市場の Wood 在庫には追加しない。開始後の伐採は通常どおり Wood 供給と同じ `forestStock` を減らす。
 - 通常モードでは `localFoodPeople = currentRuralPeople + currentUrbanPeople` とする。Burg の都市人口も同じセルの Grain 畑で支えるため、都市を持つ通常セルには Grain 生産が存在する。
-- `ruralUrbanMigration = "megacity"` のときだけ `localFoodPeople = currentRuralPeople` とし、都市人口をセル内の作付面積から外す。このモードだけが、周辺 Market や市場間輸入で支えられる、Grain 色のない大都市を許す。
+- （**2027-01-02 に廃止**。今はどちらの設定でも都市人口を数える。[megacity-food-import-economy.md](../plan/megacity-food-import-economy.md) §4.8）`ruralUrbanMigration = "megacity"` のときだけ `localFoodPeople = currentRuralPeople` とし、都市人口をセル内の作付面積から外す。このモードだけが、周辺 Market や市場間輸入で支えられる、Grain 色のない大都市を許す。
 - 低い比率は、将来の人口増加や輸出に対する開墾余地を意味する。
 - 高い比率は、余剰人口の都市移住、土地劣化、食料不足への脆弱性を意味する。
 - `requiredFieldHa > maxCroplandHa` は、開墾率では解決できない赤信号であり、収量改善・輸入・人口減少のいずれかが必要である。

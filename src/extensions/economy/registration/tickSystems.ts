@@ -395,7 +395,7 @@ export function registerEconomyTickSystems(api: SimulationExtensionAPI, owe: Set
     // while this year's coal smoke remains visible in the civic health score.
     settleAnnualColdClimateKnowledge();
 
-    if (settledAdultsFromMobility > 0) writer.markChanged("simulation.burgs", "map.settlements");
+    if (settledAdultsFromMobility > 0) writer.markChanged("simulation.burgs", "simulation.cells", "map.settlements");
   });
 
   registerEconomyTickSystem("economy.annualPlants", (_context, _writer) => {

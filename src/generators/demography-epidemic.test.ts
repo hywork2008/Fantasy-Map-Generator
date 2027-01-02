@@ -134,4 +134,18 @@ describe("simulateDemographics epidemic mortality", () => {
     };
     expect(populationAfterYear(0) / populationAfterYear(80)).toBeCloseTo(0.97, 5);
   });
+
+  it("takes the yearly birth deficit of a great town off its births, never below none", () => {
+    setTestSettings({ demographicBirthRate: 0.25, demographicChildMortalityRate: 0 });
+    const childrenAfterYear = (birthDeficitRate?: number) => {
+      worldContext.pack = makeWorld(80);
+      worldContext.pack.burgs[1]!.birthDeficitRate = birthDeficitRate;
+      simulateDemographics(1);
+      return worldContext.pack.burgs[1]!.demographics!.children;
+    };
+    // The year's elder deaths come first, so the share is of slightly fewer than 1000 people.
+    expect(childrenAfterYear() - childrenAfterYear(0.005)).toBeGreaterThan(4.5);
+    expect(childrenAfterYear() - childrenAfterYear(0.005)).toBeLessThanOrEqual(5);
+    expect(childrenAfterYear(1)).toBeGreaterThan(0);
+  });
 });

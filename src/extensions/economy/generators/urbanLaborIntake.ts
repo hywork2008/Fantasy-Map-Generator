@@ -14,7 +14,13 @@ import {
   setMobileAdultCohorts,
   setUrbanLaborIntakes
 } from "@/extensions/economy/economyContext";
-import { mapSetting, recordDeaths, type WorldContext } from "@/extensions/hostCore";
+import {
+  getCellDemographics,
+  mapSetting,
+  recordDeaths,
+  setCellDemographics,
+  type WorldContext
+} from "@/extensions/hostCore";
 import type { Burg } from "@/extensions/hostTypes";
 import { getDiscontentOutflowRate } from "./burgDiscontent";
 import { recordCrossing, releaseFamineFlight, splitCrossingCohort } from "./famineFlight";
@@ -27,6 +33,7 @@ import type {
   MobileAdultCohort,
   UrbanLaborIntake as UrbanLaborIntakeRecord
 } from "./urbanLaborIntakeTypes";
+import { vacancyRatePerYear, writeBirthDeficit } from "./urbanNaturalDecrease";
 
 /** Fraction of a burg's current population it can absorb as new workers in a neutral year. */
 export const DEFAULT_ANNUAL_URBAN_INTAKE_RATE = 0.02;
@@ -35,6 +42,10 @@ const BUSINESS_CYCLE_RANGE = 1;
 const LOCAL_VARIATION_MIN = 0.85;
 const LOCAL_VARIATION_RANGE = 0.3;
 const MAX_CITY_SEARCHES = 3;
+/** calibration TBD — share of the first-year job seekers from the villages who stay on the road instead of going home. */
+const WANDERER_SHARE = 0.1;
+/** Share of the map's width within which distance to a town no longer matters to a job seeker. */
+const NEAR_TOWN_DISTANCE_FRACTION = 0.01;
 const MAX_WALK_DISTANCE_FRACTION = 0.22;
 /** Shortfall rate (raided / raidCapacity shortfall) that marks a raiding cohort as weakened. */
 const RAID_WEAKENED_SHORTFALL = 0.05;
@@ -102,6 +113,7 @@ export class UrbanLaborIntakeModule {
 
     for (const burg of world.pack.burgs) {
       if (!burg?.i || burg.removed || !burg.population || !burg.demographics) continue;
+      writeBirthDeficit(world, burg);
       const stateId = burg.state ?? 0;
       let businessCycle = businessCycleByState.get(stateId);
       if (businessCycle === undefined) {
@@ -185,7 +197,8 @@ export class UrbanLaborIntakeModule {
   }
 
   /**
-   * First tries up to three nearby burgs. A failed first-year search remains mobile;
+   * First tries up to three burgs (placeAdults). Who left a village that can keep them then mostly
+   * goes home; any other failed first-year search remains mobile;
    * a repeated failure becomes a frontier applicant, a bandit cohort, or mortality.
    *
    * Frontier-bound cohorts are aggregated straight into the host's frontier applicant pool
@@ -210,16 +223,19 @@ export class UrbanLaborIntakeModule {
     let banditAdults = 0;
     let deaths = 0;
 
-    for (const cohort of getMobileAdultCohorts()) {
-      let permanentlyUnresolved = this.placeInNearbyBurgs(world, cohort);
-      // Who found no room across the border searches at home the same year (§4.7).
-      if (permanentlyUnresolved.destinationStateIds?.length) {
-        permanentlyUnresolved = this.placeInNearbyBurgs(world, {
-          ...permanentlyUnresolved,
-          destinationStateIds: undefined
-        });
+    const seekers = getMobileAdultCohorts().map(cohort => ({ ...cohort }));
+    const seekingAdults = seekers.reduce((sum, cohort) => sum + getAdultTotal(cohort), 0);
+    this.placeAdults(world, seekers);
+    // Who found no room across the border searches at home the same year (§4.7).
+    const turnedBack = seekers.filter(cohort => cohort.destinationStateIds?.length && getAdultTotal(cohort) > 0);
+    for (const cohort of turnedBack) cohort.destinationStateIds = undefined;
+    if (turnedBack.length) this.placeAdults(world, turnedBack);
+    settledAdults = seekingAdults - seekers.reduce((sum, cohort) => sum + getAdultTotal(cohort), 0);
+
+    for (const permanentlyUnresolved of seekers) {
+      if (permanentlyUnresolved.returnsHome && permanentlyUnresolved.yearsSearching < 1) {
+        sendHome(world, permanentlyUnresolved, 1 - WANDERER_SHARE);
       }
-      settledAdults += getAdultTotal(cohort) - getAdultTotal(permanentlyUnresolved);
       const unresolved = InnStays.admitTemporaryLodgers(
         permanentlyUnresolved,
         this.getNearbyBurgs(world, permanentlyUnresolved)
@@ -332,31 +348,75 @@ export class UrbanLaborIntakeModule {
     setBanditCohorts([]);
   }
 
-  private placeInNearbyBurgs(world: Readonly<WorldContext>, cohort: MobileAdultCohort): MobileAdultCohort {
-    const nearbyBurgIds = new Set(this.getNearbyBurgs(world, cohort).map(burg => burg.i));
-    const candidates = getUrbanLaborIntakes()
-      .filter(intake => intake.remainingAdults > 0)
-      .map(intake => ({ intake, burg: world.pack.burgs[intake.burgId] }))
-      .filter((candidate): candidate is { intake: UrbanLaborIntakeRecord; burg: Burg } => {
-        if (!candidate.burg || !nearbyBurgIds.has(candidate.burg.i)) return false;
-        return cohort.excludeBurgId === undefined || candidate.burg.i !== cohort.excludeBurgId;
-      })
-      .slice(0, MAX_CITY_SEARCHES);
+  /**
+   * Job seekers apply to up to three towns, one a round: each time the town with the best mix of open
+   * places and nearness (a gravity rule: places over squared distance). A town takes the nearest
+   * applicants first, so the result does not depend on the order of the cells
+   * (docs/plan/megacity-food-import-economy.md §4.1, §4.8). Takes the placed adults off `seekers`.
+   */
+  private placeAdults(world: Readonly<WorldContext>, seekers: readonly MobileAdultCohort[]): void {
+    const reach = Math.hypot(world.graphWidth, world.graphHeight) * MAX_WALK_DISTANCE_FRACTION;
+    const near = world.graphWidth * NEAR_TOWN_DISTANCE_FRACTION;
+    const openByState = new Map<number, { intake: UrbanLaborIntakeRecord; burg: Burg }[]>();
+    for (const intake of getUrbanLaborIntakes()) {
+      const burg = world.pack.burgs[intake.burgId];
+      if (!burg?.i || burg.removed || !(intake.remainingAdults > 0)) continue;
+      const stateId = burg.state ?? 0;
+      const open = openByState.get(stateId);
+      if (open) open.push({ intake, burg });
+      else openByState.set(stateId, [{ intake, burg }]);
+    }
 
-    const unresolved = { ...cohort };
-    for (const { intake, burg } of candidates) {
-      const accepted = Math.min(getAdultTotal(unresolved), intake.remainingAdults);
-      if (accepted <= 0) continue;
-      const [acceptedMale, acceptedFemale] = splitAdults(unresolved, accepted);
-      addAdultsToBurg(burg, acceptedMale, acceptedFemale);
-      recordCrossing(world, cohort.originState, burg.state ?? 0, acceptedMale + acceptedFemale);
-      unresolved.maleAdults -= acceptedMale;
-      unresolved.femaleAdults -= acceptedFemale;
-      intake.remainingAdults -= accepted;
-      if (getAdultTotal(unresolved) <= 0) break;
+    const tried = seekers.map(() => new Set<number>());
+    for (let round = 0; round < MAX_CITY_SEARCHES; round++) {
+      const applicants = new Map<UrbanLaborIntakeRecord, { seeker: number; distance: number }[]>();
+      for (let seeker = 0; seeker < seekers.length; seeker++) {
+        const cohort = seekers[seeker];
+        const origin = world.pack.cells.p[cohort.originCell];
+        if (!origin || getAdultTotal(cohort) <= 0) continue;
+        const states = cohort.destinationStateIds?.length ? cohort.destinationStateIds : [cohort.originState];
+        let best: { intake: UrbanLaborIntakeRecord; distance: number; pull: number } | undefined;
+        for (const stateId of states) {
+          for (const { intake, burg } of openByState.get(stateId) ?? []) {
+            if (!(intake.remainingAdults > 0) || burg.i === cohort.excludeBurgId || tried[seeker].has(burg.i!))
+              continue;
+            const distance = distanceTo(origin, burg);
+            if (distance > reach) continue;
+            const felt = Math.max(near, distance);
+            const pull = intake.remainingAdults / (felt * felt);
+            if (!best || pull > best.pull) best = { intake, distance, pull };
+          }
+        }
+        if (!best) continue;
+        tried[seeker].add(best.intake.burgId);
+        const queue = applicants.get(best.intake);
+        if (queue) queue.push({ seeker, distance: best.distance });
+        else applicants.set(best.intake, [{ seeker, distance: best.distance }]);
+      }
+      if (!applicants.size) break;
+
+      for (const [intake, queue] of applicants) {
+        const burg = world.pack.burgs[intake.burgId];
+        queue.sort(
+          (a, b) =>
+            a.distance - b.distance ||
+            seekers[a.seeker].originCell - seekers[b.seeker].originCell ||
+            a.seeker - b.seeker
+        );
+        for (const { seeker } of queue) {
+          const cohort = seekers[seeker];
+          const accepted = Math.min(getAdultTotal(cohort), intake.remainingAdults);
+          if (accepted <= 0) break;
+          const [male, female] = splitAdults(cohort, accepted);
+          addAdultsToBurg(burg, male, female);
+          recordCrossing(world, cohort.originState, burg.state ?? 0, male + female);
+          cohort.maleAdults -= male;
+          cohort.femaleAdults -= female;
+          intake.remainingAdults -= accepted;
+        }
+      }
     }
     setUrbanLaborIntakes(getUrbanLaborIntakes());
-    return unresolved;
   }
 
   private getNearbyBurgs(world: Readonly<WorldContext>, cohort: MobileAdultCohort): Burg[] {
@@ -390,29 +450,49 @@ export function calculateAnnualUrbanLaborIntake(
 }
 
 /**
- * Total-driven replacement for `calculateAnnualUrbanLaborIntake()` (§5.1 decision 4,
- * docs/plan/urban-employment-demand.md §3.6): a Burg only draws new adults while its
- * `employmentDemand` (basic + service, `basicEmploymentSummary`) exceeds the adults it
- * already has — an unfilled-jobs gap, not a self-referencing share of current population.
- * `businessCycle`/`localVariation` remain as job-filling-speed friction; neither
- * `employmentDemand` nor its inputs (Phases 1-3) carry their own randomness, so this does not
- * double-count variability.
+ * "megacity" mode: a Burg takes new adults for the jobs its `employmentDemand` leaves unfilled
+ * (docs/plan/urban-employment-demand.md §3.6), no faster than the ordinary yearly rate, and for the
+ * places of the dead its own births do not replace (`vacancyRatePerYear`): a town whose trades are
+ * full still had to refill its workshops every year, which is what most migrants came for.
+ * The first needs free capacity; the second only that the town is not already over it.
  */
 export function calculateAnnualUrbanLaborIntakeFromEmploymentDemand(
-  burg: Pick<Burg, "population" | "demographics">,
+  burg: Pick<Burg, "population" | "demographics" | "birthDeficitRate" | "waterSecurity">,
   employmentDemand: number,
   businessCycle: number,
   localVariation: number
 ): number {
   const population = Math.max(0, burg.population ?? 0);
   const capacity = Math.max(0, burg.demographics?.effectiveCapacity ?? burg.demographics?.capacity ?? 0);
-  const remainingCapacity = Math.max(0, capacity - population);
+  if (population > capacity) return 0;
   const currentAdultPopulation = Math.max(
     0,
     (burg.demographics?.maleAdults ?? 0) + (burg.demographics?.femaleAdults ?? 0)
   );
   const unfilledDemand = Math.max(0, employmentDemand - currentAdultPopulation);
-  return Math.min(remainingCapacity, unfilledDemand * Math.max(0, businessCycle) * Math.max(0, localVariation));
+  const pace = Math.max(0, businessCycle) * Math.max(0, localVariation);
+  const newPlaces = Math.min(
+    capacity - population,
+    unfilledDemand * pace,
+    population * DEFAULT_ANNUAL_URBAN_INTAKE_RATE * pace
+  );
+  return newPlaces + population * vacancyRatePerYear(burg);
+}
+
+/** Puts `share` of the cohort back into its village. */
+function sendHome(world: Readonly<WorldContext>, cohort: MobileAdultCohort, share: number): void {
+  const { cells } = world.pack;
+  const maleAdults = Math.max(0, cohort.maleAdults) * share;
+  const femaleAdults = Math.max(0, cohort.femaleAdults) * share;
+  if (!(maleAdults + femaleAdults > 0)) return;
+  const home = getCellDemographics(cells, cohort.originCell);
+  setCellDemographics(cells, cohort.originCell, {
+    ...home,
+    maleAdults: home.maleAdults + maleAdults,
+    femaleAdults: home.femaleAdults + femaleAdults
+  });
+  cohort.maleAdults -= maleAdults;
+  cohort.femaleAdults -= femaleAdults;
 }
 
 function getAdultTotal(cohort: Pick<MobileAdultCohort, "maleAdults" | "femaleAdults">): number {
