@@ -511,6 +511,14 @@ export const ToolsTab: React.FC = () => {
         >
           {t("tools.transform")}
         </button>
+        <button
+          data-tip={t("tools.geoJsonImportTip")}
+          type="button"
+          className={openDialogs.has("geoJsonImport") ? "pressed" : undefined}
+          onClick={() => triggerEvent("openGeoJsonImport")}
+        >
+          {t("tools.geoJsonImport")}
+        </button>
       </div>
     </div>
   );

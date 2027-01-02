@@ -33,6 +33,7 @@ import { FontDialog } from "./FontDialog";
 import { FrontierOperationsDialog } from "./FrontierOperationsDialog";
 import { GenerationErrorDialog } from "./GenerationErrorDialog";
 import { GenerationProgressDialog } from "./GenerationProgressDialog";
+import { GeoJsonImportDialog } from "./GeoJsonImportDialog";
 import { HeightmapEditModeDialog } from "./HeightmapEditModeDialog";
 import { HeightmapSchemeDialog } from "./HeightmapSchemeDialog";
 import { HierarchyTreeDialog } from "./HierarchyTreeDialog";
@@ -144,6 +145,7 @@ export const DialogsContainer: React.FC = () => {
           <FrontierOperationsDialog />
           <GenerationErrorDialog />
           <GenerationProgressDialog />
+          <GeoJsonImportDialog />
           <HeightmapEditModeDialog />
           <HeightmapSchemeDialog />
           <HierarchyTreeDialog />

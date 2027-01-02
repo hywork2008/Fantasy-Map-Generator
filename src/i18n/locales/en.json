@@ -3375,6 +3375,8 @@
     "submapTip": "Click to generate a submap from the current viewport",
     "transform": "Transform",
     "transformTip": "Click to transform the map",
+    "geoJsonImport": "Import GeoJSON",
+    "geoJsonImportTip": "Lay states, provinces, towns and relations from GeoJSON files over this map",
     "encyclopedia": "Encyclopedia",
     "encyclopediaTip": "Click to open the Encyclopedia: map features, world rules, and history"
   },

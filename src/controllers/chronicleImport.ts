@@ -19,9 +19,13 @@ function currentMap(): ChronicleMap {
   return { pack, georef: options.earthRegion, width: graphWidth, height: graphHeight };
 }
 
-/** Reads the file and opens the dialog that matches its states with the map's. */
 export async function openChronicleFile(file: File): Promise<void> {
-  const result = parseChronicleScenario(await file.text());
+  openChronicleText(await file.text());
+}
+
+/** Reads a file's text and opens the dialog that matches its states with the map's. */
+export function openChronicleText(text: string): void {
+  const result = parseChronicleScenario(text);
   if (!result.ok) {
     tip(i18n.t(`dialogs.chronicleImport.errors.${result.error}`, { path: result.path }), false, "error", 8000);
     return;

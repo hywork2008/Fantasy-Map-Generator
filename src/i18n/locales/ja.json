@@ -3375,6 +3375,8 @@
     "submapTip": "現在の表示範囲から部分地図を生成します",
     "transform": "変形",
     "transformTip": "地図を変形します",
+    "geoJsonImport": "GeoJSON を取り込む",
+    "geoJsonImportTip": "GeoJSON ファイルの国・州・都市・外交関係を、この地図に取り込みます",
     "encyclopedia": "百科事典",
     "encyclopediaTip": "百科事典を開きます:地図の機能、世界のルール、歴史"
   },

@@ -26,6 +26,25 @@ Public Data License v1.0: https://www.digital.go.jp/resources/open_data/public_d
 
 The FMG rivers made by map generation (the rivers the simulation uses) are separate from these real rivers. By default the local war terrain draws the FMG rivers as water at their 2D map width. The real rivers are not distributed; when baked locally, a setting switches to them.
 
+## Historical borders and settlements
+
+Historical borders and towns are not distributed with the map. Tools, "Import GeoJSON", reads files you supply. These sources are meant to work, as they are or after conversion.
+
+| Data | Used for | Licence and credit |
+| :--- | :--- | :--- |
+| Cliopatria (Seshat Global History Databank) | Territory of states, year by year | CC BY 4.0. https://github.com/Seshat-Global-History-Databank/cliopatria |
+| Wikidata | Longitude and latitude of towns, capitals and battlefields | CC0 1.0. https://www.wikidata.org/ |
+
+CC BY 4.0: https://creativecommons.org/licenses/by/4.0/
+
+The import changes the data as follows. When you publish a map made with it, state the changes along with the source and licence.
+
+- Only the territories of the chosen year are kept, and records that sum up other states are left out.
+- Borders are fitted to the map's cells. Gaps left where coastlines differ go to the nearest state, and towns that fall in the sea move to land nearby.
+- Members of a realm become its vassals.
+
+For any other data, check its terms of use.
+
 ## Processing
 
 Heights are resampled from these tiles when a map is generated and when a local war window is prepared (bilinear interpolation, coastline tests, river corridors carved down, ground flattened around towns). The terrain on screen is not the source data itself.

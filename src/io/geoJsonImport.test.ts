@@ -153,6 +153,17 @@ describe("parseGeoJsonImport", () => {
     expect(document.towns).toMatchObject([{ name: "Lille", population: undefined, facilities: {} }]);
   });
 
+  it("lets no markup through in names and notes, which the map writes as HTML", () => {
+    const { states, markers } = read(
+      file([
+        polygon({ name: '<img src="x" onerror="alert(1)">Bosnia & Hum' }),
+        point({ fmgLayer: "marker", name: "Crécy", legend: "<script>alert(1)</script> won & lost" })
+      ])
+    );
+    expect(states[0].name).toBe("img src='x' onerror='alert(1)'Bosnia & Hum");
+    expect(markers[0].legend).toBe("&lt;script&gt;alert(1)&lt;/script&gt; won &amp; lost");
+  });
+
   it("refuses a file that is no GeoJSON in degrees", () => {
     const parse = (text: string) => parseGeoJsonImport([{ name: "x", text }]);
     expect(parse("{")).toEqual({ ok: false, error: "invalid-json", file: "x" });

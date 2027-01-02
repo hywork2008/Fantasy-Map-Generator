@@ -492,9 +492,19 @@ $$\text{実人口（人）} = \text{Burg.population} \times \text{worldContext.p
   - 進行の速さ：国が 15 から 89 に増えると、31 日の進行が 23 秒から 200 秒になった。Nobility の諜報（`espionage-generator.ts`）が、国の組ごとに人物 1 人を見るたびに君主を探し直していたためで、国ごとに 1 回にまとめて 49 秒にした（結果は同じ。計測はプロファイラー込み）。残りの約半分は、経済の交易路の鍵の計算（`tradeRouteCache.ts` の `getTradeRouteCacheKey()`）で、この計画では直さない。
   - `world.importGeoJson` コマンド、`BurgModule.specifyImported()`、`States` / `Provinces` / `Burgs` / `Diplomacy` / 参照整合（`languageWorld`, `notes`, `harbours`）統合を実装。
   - Node headless 統合テスト：`EUROPE_REGION` で地図を生成し、テスト用小規模ヨーロッパ GeoJSON（英仏＋ガスコーニュ＋ブルゴーニュ＋海峡跨ぎ都市）を取り込み、不変条件（0 番要素、首都整合、`cells.state === province.state`、`.fmg` 保存検証 `assertValidWorldDocument()`・再読込ラウンドトリップ、30 日時間進行の無エラー完走）を確認。
-- **Phase G3：UI ダイアログ・i18n・Encyclopedia**
-  - `src/controllers/geoJsonImport.ts`、`src/ui/dialogs/GeoJsonImportDialog.tsx`、日英翻訳（`src/i18n/locales/`）、メニュー導線、および `src/encyclopedia/content/features/data-sources.{ja,en}.md` を実装。
-  - `npm run typecheck` と `npm run lint`（Biome + `lint:money-writes` + `lint:architecture` + `lint:world-writers` + `lint:sim-boundary` + `lint:i18n`）完全通過。
+- **Phase G3：UI ダイアログ・i18n・Encyclopedia**（済、2027-01-02）
+  - 入口は Tools タブの「作成」にある「GeoJSON を取り込む」。画面は `src/ui/dialogs/GeoJsonImportDialog.tsx`（見込みの表示は `GeoJsonImportReportView.tsx`）、適用と再描画は `src/controllers/geoJsonImport.ts` の `applyGeoJsonImport()`。翻訳は `dialogs.{ja,en}.json` の `geoJsonImport`、出典は `data-sources.{ja,en}.md` の「歴史国境・都市データ」。
+  - 実装で決めた点：
+    - 設定を変えるたびに読み直し、見込みを出し直す。文字と数の欄は、入力し終えて欄を離れた時に反映する。
+    - 地図に置ける国が 1 つも無い時は適用できない。適用は国を全て置き換えるので、都市だけのファイルでは国が無くなるため。
+    - 見込みの後に地図が編集されていることがあるので、適用の直前に計画を作り直す。
+    - 適用の前に、ほかのダイアログを閉じる。無くなる国や都市を持ったままになるため。時間の進行中と、地図の準備中は適用しない。
+    - 進行済みの地図への適用（§9.4 の案 A）は、警告を出して許す。時代や年の違い、別の領域用のファイル、緯度を動かした地図も警告する。
+    - 選んだファイルに年表（`chronicle`）もあれば、適用の後に年表の取り込み画面を開く。年表だけのファイルには、関係史から取り込むよう案内する。
+    - 国名は地図のラベルに HTML として書き込まれる。ファイルの文字列で処理が動かないよう、読み込みの時に名前から `<`・`>` を除き、`"` を `'` に替える。注記（`legend`）は文字として表示されるように変換する。
+  - 画面に無いもの：`merge` モード（未実装）、街道を作り直さない選択（常に作り直す）、`fit-bounds` を陸地だけに収める選択（地図全体に収める）。
+  - 確認：固定の地図（`sim-golden.fmg`）と、英仏 2 国・2 都市・年表を持つ試験用のファイルで、SVG と WebGL 併用の両方の描画を確かめた。不正な JSON と都市だけのファイルは適用できない。途中で失敗させると元の国・都市・年に戻る。適用後は古い国のラベルが残らず、年表の画面で英仏が自動で選ばれ、2 日進めてもエラーは無い。`europe` の地図と実データは、画面からはまだ試していない（G4）。
+  - `npm run typecheck` と `npm run lint` は全て通過。
 - **Phase G4：百年戦争（1337 年）実データ検証と調整**
   - Cliopatria（CC BY 4.0）＋ Wikidata（CC0）から 1337 年ヨーロッパ抽出スクリプト（開発用ツール）を試し、`EUROPE_REGION` 上で沿岸補間距離・諸侯領表現・文化／宗教マッピング・主要都市配置・初期戦争／外交の挙動を検証。1453 年の国境でも年表を含めて取り込み、Phase H と同じ項目を確かめる。
 

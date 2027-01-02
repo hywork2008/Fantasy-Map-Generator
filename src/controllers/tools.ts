@@ -86,6 +86,7 @@ import { editDiplomacy, openRelationsHistory } from "./diplomacy-editor";
 import { editCoastlineSettings, editCultures, editReligions, refreshAllEditors } from "./editors";
 import { editEmblem } from "./emblems-editor";
 import { openEncyclopedia } from "./encyclopedia";
+import { GEO_JSON_IMPORT_DIALOG_ID, openGeoJsonImport } from "./geoJsonImport";
 import { editHeightmap } from "./heightmapEditor";
 import { interactionManager } from "./interactionManager";
 import {
@@ -277,6 +278,7 @@ document.addEventListener("react-tool-action", e => {
   else if (button === "addMarker") toggleAddMarker();
   else if (button === "openSubmapTool") openSubmapTool?.();
   else if (button === "openTransformTool") openTransformTool?.();
+  else if (button === "openGeoJsonImport") toggleEditor(GEO_JSON_IMPORT_DIALOG_ID, null, openGeoJsonImport);
   else if (button === "openWorldConfigurator") editWorld();
   else if (button === "advanceTimeButton") {
     const years = detail.years !== undefined ? Number(detail.years) : 0;

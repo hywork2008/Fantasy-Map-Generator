@@ -40,11 +40,20 @@ const FIELD_NAMES: Readonly<Record<GeoJsonField, readonly string[]>> = {
 const isRecord = (value: unknown): value is JsonRecord =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
+/** Names are written into the map's labels and tables as HTML: what could open a tag or end an attribute goes. */
+const toPlainName = (text: string) => text.replace(/[<>]/g, "").replaceAll('"', "'").trim();
+
 /** A text, or a number written as one; blank is absent. */
 function readText(value: unknown): string | undefined {
   if (typeof value === "number" && Number.isFinite(value)) return String(value);
-  return typeof value === "string" && value.trim() ? value.trim() : undefined;
+  return typeof value === "string" ? toPlainName(value) || undefined : undefined;
 }
+
+/** A note is kept as HTML, so the file's text is escaped rather than trusted. */
+const readNote = (value: unknown): string | undefined =>
+  typeof value === "string" && value.trim()
+    ? value.trim().replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;")
+    : undefined;
 
 function readNumber(value: unknown): number | undefined {
   const number = typeof value === "string" && value.trim() ? Number(value) : value;
@@ -377,7 +386,7 @@ class DocumentReader {
       priority: this.read(raw, "priority", readNumber),
       type: this.read(raw, "type", readText),
       icon: this.read(raw, "icon", readText),
-      legend: this.read(raw, "legend", readText) ?? this.read(raw, "notes", readText)
+      legend: this.read(raw, "legend", readNote) ?? this.read(raw, "notes", readNote)
     });
   }
 
