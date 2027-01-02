@@ -2597,6 +2597,8 @@
     "saltImports_withoutWorks": "Without works",
     "saltReserveMonths": "Salt reserve (months)",
     "saltReserveMonthsTip": "Months of their need the markets keep in salt. The salt pans work in summer, so the summer's salt has to last from October until the pans run again in June.",
+    "solarSaltVariability": "Salt pans: weather variability",
+    "solarSaltVariabilityTip": "How much the salt made by the sun differs from year to year, as a standard deviation over the normal year. It follows the same weather as the harvest: a wet year that spoils the corn also leaves the pans short. Only where at least 600 mm of rain falls a year; boiled and mined salt are not affected. It is multiplied by the harvest variability. The default 0.5 (0.25 in Japan, where the brine was boiled after) is provisional: the pans of Guérande made from 1,500 to 23,000 t a year.",
     "saltCreditMonths": "Salt credit (months)",
     "saltworksRentShare": "Saltworks rent share",
     "saltworksRentShareTip": "Share of the saltworks' wholesale price the owner keeps as the rent of the pans, above the wages and fuel. Medieval lords let their salt springs and pans for about a tenth of the salt's worth.",

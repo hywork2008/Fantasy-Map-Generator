@@ -30,7 +30,6 @@ import type { State } from "@/extensions/hostTypes";
 import { rn } from "@/extensions/hostUtils";
 import { getMarketSettings } from "@/simulation/marketSettings";
 import { getColdEpisodeDepth, getColdExposure, normalizeClimateVariability } from "@/utils/climateVariability";
-import { getClimateZones } from "@/utils/climateZones";
 import { getAnnualPrecipitationProxy } from "@/utils/precipitationUnits";
 import { clamp01 } from "./chemMedCommon";
 import { type FamineReliefOutcome, getReliefGrantedThisYear, settleFamineRelief } from "./famineRelief";
@@ -41,6 +40,7 @@ import {
   getHarvestWeatherFactor
 } from "./harvestWeather";
 import { settleStateReliefGrievance } from "./reliefGrievance";
+import { getWorldClimateZones } from "./solarSaltWeather";
 
 export type DisasterStage = "calm" | "watch" | "active" | "severe" | "recovering";
 export type DisasterKind = "drought" | "coldHarvest" | "wetHarvest";
@@ -226,15 +226,8 @@ class ClimateDisastersModule {
     const gridCells = world.grid?.cells;
     if (!cellCount || !gridCells) return true;
 
-    const coordinates = world.mapCoordinates as { latN?: number; latT?: number } | undefined;
-    const zones = getClimateZones({
-      cells,
-      gridCells,
-      latN: coordinates?.latN ?? 90,
-      latT: coordinates?.latT ?? 180,
-      graphHeight: world.graphHeight,
-      distanceScale: world.distanceScale
-    });
+    const zones = getWorldClimateZones();
+    if (!zones) return true;
     const weather = advanceZoneWeather(getHarvestWeatherByZone(), drawShocks(world.seed ?? "", year, zones.neighbours));
     setHarvestWeatherByZone(weather);
 

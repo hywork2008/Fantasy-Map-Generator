@@ -284,6 +284,7 @@
     "staplePriceFloor": 0.5,
     "stapleSurplusElasticity": -0.5,
     "harvestVariability": 1,
+    "solarSaltVariability": 0.5,
     "dairyTraditionSource": "herdsAndPurchases",
     "guildSpendRate": 0.08,
     "guildReserveMonths": 1,

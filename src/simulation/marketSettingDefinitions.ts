@@ -1010,6 +1010,11 @@ export const MARKET_SETTING_DEFINITIONS = {
   stapleSurplusElasticity: number(-0.5, -2, -0.1, 0.05),
   /** Multiplier on the year-to-year harvest standard deviation; 0 makes every year normal (docs/plan/harvest-weather-variability.md §4.6). */
   harvestVariability: number(1, 0, 2, 0.1),
+  /**
+   * Year-to-year standard deviation of the salt the sun makes in the pans of lands whose bad years are wet, a share of
+   * the normal year; times `harvestVariability` (docs/analytics/price-drivers-20270103.md §4).
+   */
+  solarSaltVariability: number(0.5, 0, 1, 0.05),
   dairyTraditionSource: mode(DAIRY_TRADITION_SOURCE_MODES, "herdsAndPurchases"),
   /** Share of a guild's treasury above its working reserve spent in its town a month, with `guildSurplusUse` spend. */
   guildSpendRate: number(0.08, 0, 0.5, 0.01),

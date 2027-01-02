@@ -160,6 +160,7 @@ flowchart LR
 | H1 | `Cattle` の頭数 | `Leather`・`Tallow`・`Milk`・`Cheese`・肉 | 1頭から同時に出る。革だけ、獣脂だけを増やすことはできない | 1年 | コード、[cattle-after-rain](../analytics/cattle-after-rain-20261227.md) |
 | H2 | `Leather` の使用（`Boots`・`Leather Goods`・`Harnesses`） | お互いの量 | 革が足りない時は、1つを増やすとほかが減る | 同じ月 | [cattle-after-rain](../analytics/cattle-after-rain-20261227.md) |
 | H3 | `Salt` の届く量 | 家畜の頭数、乳、肉、獣脂 | 塩の届かない市場で、家畜が30〜52%減った | 1〜3年 | [livestock-salt](../analytics/livestock-salt-s1-s4-20261219.md) |
+| H14 | 年の天気（`harvestVariability` × `solarSaltVariability`、既定1 × 0.5、日本0.25） | 塩田の作る量、`Salt` の値段 | 雨の多い土地で、不作の年に塩も減って値段↑。大きすぎると春に塩が尽き、先に馬が減る | 1年 | [price-drivers](../analytics/price-drivers-20270103.md) |
 | H4 | `Fodder` の買い取り | 農家のお金、町の主食 | 買い取りを減らすと、農家 → 町の順にお金が細り、町の主食が3ポイント不足した。**餌は足りたまま** | 1〜2年 | [fodder-purchase](../analytics/fodder-purchase-demand-cap-20261030.md) |
 | H6 | 蝋燭の必要量（`candleKgPerPerson`、既定1） | `Tallow`・`Tallow Candles`・`Soap`・`Boots` に使う獣脂 | ↑で、町の分は↓。農家が自家用の獣脂を先に取る（`ruralTallowCandles`、既定 `homeDip`） | 同じ月 | §6.2 |
 | H5 | `Wool` の値段 | 羊の頭数、次の年の `Wool` | 値段↑で頭数↑（年5%まで。`woolHerdAdjustPerYear`） | 1年 | コード |

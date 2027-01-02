@@ -24,6 +24,7 @@ export const SaltAndFeedRows = () => (
   <>
     <MarketSelectRow setting="saltImports" modes={SALT_IMPORT_MODES} />
     <MarketSliderRow setting="saltReserveMonths" />
+    <MarketSliderRow setting="solarSaltVariability" />
     <MarketSliderRow setting="saltCreditMonths" />
     <MarketSliderRow setting="saltworksRentShare" />
     <MarketSliderRow setting="inlandHerbageSodium" />

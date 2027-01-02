@@ -208,6 +208,9 @@ export const ECONOMY_REGION_DATA: Readonly<Record<EconomyRegionProfile, EconomyR
       landTaxHarvestShare: 0.33,
       // The unskilled were 65 in 100 of Kyoto's builders, and Edo counted some 380,000 people living by the day in the
       // 1850s: half of a town, for 1550 (model value, docs/plan/famine-mortality-japan.md §4).
+      // The shores sprinkled brine on sand under the sun and boiled it after: half the swing of pans that let the sun do
+      // all of it. No Japanese series of yields was found (docs/analytics/price-drivers-20270103.md §4).
+      solarSaltVariability: 0.25,
       townPoorShare: 0.5
     },
     needs: {
