@@ -28,14 +28,18 @@
 
 ## 歴史国境・都市データ
 
-歴史の国境と都市は、この配布物に含まれていません。Tools の「GeoJSON を取り込む」で、利用者が用意したファイルを読み込みます。次のデータは、手を加えずに読めるか、変換して使えることを想定しています。
+歴史の国境と都市は、Tools の「GeoJSON を取り込む」で読み込みます。百年戦争の 1337 年と 1454 年のファイルは、ソースコードの docs/data/hundred-years-war/ にあります。利用者が用意したファイルも読めます。
 
 | データ | 使いどころ | ライセンス・出典表記 |
 | :--- | :--- | :--- |
 | Cliopatria(Seshat Global History Databank) | 年ごとの国の領土 | CC BY 4.0。https://github.com/Seshat-Global-History-Databank/cliopatria |
 | Wikidata | 都市・首都・古戦場の経緯度 | CC0 1.0。https://www.wikidata.org/ |
+| European urban population, 700 - 2000(Eltjo Buringh) | 1300〜1500 年の都市の人口 | CC0 1.0。https://doi.org/10.17026/dans-xzy-u62q |
+| From Baghdad to London(Bosker、Buringh、van Zanden) | パリ、アナトリア、北アフリカの都市の人口 | CC0 1.0。https://doi.org/10.7910/DVN/24747 |
 
 CC BY 4.0: https://creativecommons.org/licenses/by/4.0/
+
+百年戦争のファイルは、Cliopatria から 1 年分を抜き出し、国名と宗主を補正し、座標を丸めたもので、CC BY 4.0 で配布します。
 
 取り込む時に、元のデータへ次の加工をします。取り込んだ地図を公開する時は、出典とライセンスに加えて、加工したことも書いてください。
 

@@ -18,6 +18,7 @@ const WINDOW = { west: -11.5, east: 47.5, south: 34, north: 71.5 };
 /** Towns are moved this far at most by the importer (`maxBurgSnapKm`). */
 const SEAT_LIMIT_KM = 50;
 const KM_PER_DEGREE = 111.2;
+const LAST_YEAR_BEFORE_PLAGUE = 1347;
 
 const args = process.argv.slice(2);
 const option = (name, fallback) => {
@@ -25,7 +26,7 @@ const option = (name, fallback) => {
   return at < 0 ? fallback : args.splice(at, 2)[1];
 };
 const year = Number(option("year", "1337"));
-const out = path.resolve(option("out", path.join(ROOT, `docs/analytics/raw/hundred-years-war/borders-${year}.geojson`)));
+const out = path.resolve(option("out", path.join(DATA, `borders-${year}.geojson`)));
 const [source] = args;
 if (!source || !Number.isInteger(year)) {
   console.error("Usage: node scripts/buildHundredYearsWarBorders.mjs <cliopatria.geojson> [--year 1337] [--out <file>]");
@@ -73,6 +74,22 @@ function distanceKm(polygons, lon, lat) {
   return best;
 }
 
+const counts = Map.groupBy(readCsv("populations.csv"), row => row.burg_key);
+
+/**
+ * People of a town in the year, or undefined when the sources do not reach it. The Black Death parts the counts of
+ * 1300 and 1400: up to 1347 the first holds, then the second. Later years lie between two counts, at a steady rate.
+ */
+function populationOf(key) {
+  const rows = (counts.get(key) ?? []).map(row => ({ year: Number(row.year), people: Number(row.inhabitants) }));
+  const at = year <= LAST_YEAR_BEFORE_PLAGUE ? 1300 : Math.max(year, 1400);
+  const before = rows.filter(row => row.year <= at).sort((a, b) => b.year - a.year)[0];
+  const after = rows.filter(row => row.year >= at).sort((a, b) => a.year - b.year)[0];
+  if (!before || !after) return undefined;
+  const share = after.year === before.year ? 0 : (at - before.year) / (after.year - before.year);
+  return Math.round((before.people * (after.people / before.people) ** share) / 100) * 100;
+}
+
 const towns = new Map([...readCsv("towns.csv"), ...readCsv("seats.csv")].map(town => [town.burg_key, town]));
 const corrections = readCsv("polities.csv").filter(row => isOfYear(row.from_year, row.to_year));
 const correctionOf = new Map(corrections.map(row => [row.cliopatria_name, row]));
@@ -98,7 +115,7 @@ for (const { properties, geometry } of JSON.parse(fs.readFileSync(source, "utf8"
   states.set(name, state);
 }
 
-const problems = [];
+const problems = [...counts.keys()].filter(key => !towns.has(key)).map(key => `populations.csv names ${key}`);
 for (const [name, { polygons, properties }] of states) {
   if (!properties.capitalKey) continue;
   const seat = towns.get(properties.capitalKey);
@@ -125,7 +142,12 @@ const collection = {
     })),
     ...[...towns.values()].map(town => ({
       type: "Feature",
-      properties: { fmgLayer: "burg", key: town.burg_key, name: town.name_en },
+      properties: {
+        fmgLayer: "burg",
+        key: town.burg_key,
+        name: town.name_en,
+        population: populationOf(town.burg_key)
+      },
       geometry: { type: "Point", coordinates: [Number(town.lon), Number(town.lat)] }
     }))
   ],
@@ -134,14 +156,15 @@ const collection = {
     year,
     attribution:
       "Borders: Cliopatria v0.2.2, Seshat Global History Databank (CC BY 4.0), changed: one year, names corrected, " +
-      "coordinates rounded. Places: Wikidata (CC0 1.0).",
+      "coordinates rounded. Places: Wikidata (CC0 1.0). Town populations: E. Buringh (CC0 1.0); M. Bosker, E. Buringh and " +
+      "J. L. van Zanden (CC0 1.0).",
     diplomacy
   }
 };
 fs.mkdirSync(path.dirname(out), { recursive: true });
 fs.writeFileSync(out, `${JSON.stringify(collection)}\n`);
 console.log(
-  `${path.relative(process.cwd(), out)}: ${states.size} states, ${towns.size} towns, ${diplomacy.length} relations, ` +
+  `${path.relative(process.cwd(), out)}: ${states.size} states, ${towns.size} towns (${collection.features.filter(({ properties }) => properties.population).length} with people), ${diplomacy.length} relations, ` +
     `${Math.round(fs.statSync(out).size / 1024)} KB`
 );
 const unlisted = [...states.keys()].filter(name => !corrections.some(row => (row.name || row.cliopatria_name) === name));

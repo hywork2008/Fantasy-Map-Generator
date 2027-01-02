@@ -28,14 +28,18 @@ The FMG rivers made by map generation (the rivers the simulation uses) are separ
 
 ## Historical borders and settlements
 
-Historical borders and towns are not distributed with the map. Tools, "Import GeoJSON", reads files you supply. These sources are meant to work, as they are or after conversion.
+Tools, "Import GeoJSON", reads historical borders and towns. Files for the Hundred Years' War, for 1337 and 1454, are in docs/data/hundred-years-war/ of the source code. Files you supply work too.
 
 | Data | Used for | Licence and credit |
 | :--- | :--- | :--- |
 | Cliopatria (Seshat Global History Databank) | Territory of states, year by year | CC BY 4.0. https://github.com/Seshat-Global-History-Databank/cliopatria |
 | Wikidata | Longitude and latitude of towns, capitals and battlefields | CC0 1.0. https://www.wikidata.org/ |
+| European urban population, 700 - 2000 (Eltjo Buringh) | People of towns, 1300 to 1500 | CC0 1.0. https://doi.org/10.17026/dans-xzy-u62q |
+| From Baghdad to London (Bosker, Buringh, van Zanden) | People of Paris and of towns in Anatolia and North Africa | CC0 1.0. https://doi.org/10.7910/DVN/24747 |
 
 CC BY 4.0: https://creativecommons.org/licenses/by/4.0/
+
+The files for the Hundred Years' War hold one year of Cliopatria each, with names and overlords corrected and coordinates rounded. They are distributed under CC BY 4.0.
 
 The import changes the data as follows. When you publish a map made with it, state the changes along with the source and licence.
 
