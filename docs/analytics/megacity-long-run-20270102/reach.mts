@@ -1,0 +1,13 @@
+// Usage: reach.mts <dump.json>: markets by freight reach. Distances in land-km equivalents; water counts at a share of land.
+import { readFileSync } from "node:fs"; import FlatQueue from "flatqueue";
+const { flood, report, plan } = await import("./territory.mts");
+const d = JSON.parse(readFileSync(process.argv[2], "utf8")), { cells: c, burgs } = d, live = burgs.filter((b: any) => b && !b.removed);
+const size = Math.sqrt(live.length); void size; const px = d.scale;
+const ranked = [...live].sort((a: any, b: any) => b.pop * (b.capital ? 2.5 : 1) * (b.port ? 1.2 : 1) - a.pop * (a.capital ? 2.5 : 1) * (a.port ? 1.2 : 1));
+function spread(starts: [number, number][], R: { river: number; sea: number; load: number; max: number }, best?: Float64Array, own?: Int32Array) { const cost = best ?? new Float64Array(c.h.length).fill(Infinity), mk = own ?? new Int32Array(c.h.length), q = new FlatQueue<number>(); for (const [cell, m] of starts) { cost[cell] = 0; mk[cell] = m; q.push(cell, 0); }
+  while (q.length) { const v = q.peekValue()!, a = q.pop()!; if (v > cost[a]) continue; for (const b of c.c[a]) { const km = Math.hypot(c.p[a][0] - c.p[b][0], c.p[a][1] - c.p[b][1]) * px, wa = c.h[a] < 20, wb = c.h[b] < 20, river = !wa && !wb && c.r[a] && c.r[a] === c.r[b]; const t = v + km * (wa && wb ? R.sea : river ? R.river : 1) + (wa !== wb ? R.load : 0); if (t < cost[b] && t <= R.max) { cost[b] = t; mk[b] = mk[a]; q.push(b, t); } } } return { cost, mk }; }
+for (const [name, ratio] of [["land only", { river: 1, sea: 1, load: 0 }], ["river 1/4, sea 1/8, loading 20 km", { river: 0.25, sea: 0.125, load: 20 }]] as any) for (const minPop of [0, 5]) for (const max of [100, 150, 200, 300]) { const cost = new Float64Array(c.h.length).fill(Infinity), mk = new Int32Array(c.h.length), centers: number[] = [];
+  for (const b of ranked) if (b.pop >= minPop && cost[b.cell] === Infinity) { centers.push(b.i); spread([[b.cell, centers.length]], { ...ratio, max }, cost, mk); }
+  const final = spread(centers.map((i, n) => [burgs[i].cell, n + 1]), { ...ratio, max }); const un = c.h.reduce((t: number, h: number, i: number) => t + (h >= 20 && !final.mk[i] ? 1 : 0), 0), pop = c.h.reduce((t: number, h: number, i: number) => t + (h >= 20 && !final.mk[i] ? c.pop[i] : 0), 0);
+  report(`${name}, reach ${max} land-km, towns of at least ${minPop}k`, centers, Uint16Array.from(final.mk)); console.log(`   outside any market: ${un} land cells, ${Math.round(pop)}k rural people`); }
+for (const f of [0.75, 0.6, 0.5, 0.4]) { const p = plan({ grow: 0, noise: false, factor: f }); report(`today's rule, spacing x${f}, no growth, no noise, border 30`, p.centers, flood(p.centers, { state: 30 }).mk); }

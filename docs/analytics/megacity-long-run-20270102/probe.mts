@@ -1,0 +1,17 @@
+// Usage: probe.mts <checkpoint.fmg>: workshop profit ledgers, town treasuries and the routes of the quarterly grain import.
+import { readFileSync } from "node:fs";
+const R = "/home/projects/Fantasy-Map-Generator/src/", E = R + "extensions/economy/";
+const { worldContext: w } = await import(R + "context/worldContext.ts"); const { simulationContext: sim } = await import(R + "context/simulationContext.ts");
+const { createNodeSimulationHost, loadWorld } = await import(R + "simulation/adapters/node.ts"); const { getMarkets, getBurgMarketLedgers } = await import(E + "context/trade.ts");
+const { buildLandRouteGraph, buildSeaRouteGraph, findLandRouteDistance, findSeaRouteDistance } = await import(R + "extensions/hostCore.ts");
+const host = createNodeSimulationHost(); await loadWorld(host, new Uint8Array(readFileSync(process.argv[2]))); const P: any = w.pack;
+const L = new Map((getBurgMarketLedgers() as any[]).map(l => [l.burgId, l])), live = P.burgs.filter((b: any) => b.i && !b.removed), sum = (f: (b: any) => number, s = live) => s.reduce((t: number, b: any) => t + (f(b) || 0), 0), cc = (b: any) => L.get(b.i)?.craftCredit ?? {};
+console.log("##", process.argv[2].split("/").pop(), sim.currentYear, sim.currentMonth);
+for (const [n, s] of [["all", live], ["great", live.filter((b: any) => b.population >= 40)]] as any) console.log(n, { towns: s.length, treasury: Math.round(sum(b => b.treasury, s)), monthlyCraftSpend: Math.round(sum(b => cc(b).monthlySpend, s)), owed: Math.round(sum(b => cc(b).owed, s)), profitCarryPositive: Math.round(sum(b => Math.max(0, cc(b).profitCarry ?? 0), s)), profitCarryNegative: Math.round(sum(b => Math.min(0, cc(b).profitCarry ?? 0), s)), blockedByTreasury: s.filter((b: any) => (cc(b).profitCarry ?? 0) > 1 && (b.treasury ?? 0) <= 2 * (cc(b).monthlySpend ?? 0)).length, losing: s.filter((b: any) => (cc(b).profitCarry ?? 0) < 0).length, purses: Math.round(sum(b => L.get(b.i)?.householdWealth, s)) });
+for (const n of ["Florence", "Genoa", "Ghent", "Milan", "Barcelona"]) { const b = live.find((x: any) => x.name === n), c = cc(b); console.log(" ", n, "treasury", Math.round(b.treasury), "spend", Math.round(c.monthlySpend), "owed", Math.round(c.owed), "carry", Math.round(c.profitCarry ?? 0)); }
+const sea = buildSeaRouteGraph(P), ms = getMarkets() as any[];
+for (const month of [1, 7]) { const land = buildLandRouteGraph(P, { month, mapCoordinates: w.mapCoordinates, graphHeight: w.graphHeight }); let pairs = 0, l = 0, s = 0, viaPort = 0, none = 0; const lonely = new Map<string, number>();
+  const ports = new Map(ms.map(m => { const c = P.burgs[m.centerBurgId]; return [m.i, live.filter((b: any) => b.market === m.i && b.port && (b.cell === c.cell || findLandRouteDistance(land, c.cell, b.cell) !== null)).slice(0, 12)]; }));
+  for (const a of ms) for (const b of ms) if (a.i < b.i) { pairs++; const x = P.burgs[a.centerBurgId], y = P.burgs[b.centerBurgId]; if (findLandRouteDistance(land, x.cell, y.cell) !== null) l++; else if (findSeaRouteDistance(sea, x.cell, y.cell) !== null) s++; else if (ports.get(a.i)!.some((p: any) => ports.get(b.i)!.some((q: any) => findSeaRouteDistance(sea, p.cell, q.cell) !== null))) viaPort++; else { none++; for (const n of [x.name, y.name]) lonely.set(n, (lonely.get(n) ?? 0) + 1); } }
+  console.log("month", month, { markets: ms.length, pairs, land: l, sea: s, viaPort, none }, "most cut off:", [...lonely].sort((p, q) => q[1] - p[1]).slice(0, 8).map(x => x.join(" ")).join(", ")); }
+host.dispose(); process.exit(0);
