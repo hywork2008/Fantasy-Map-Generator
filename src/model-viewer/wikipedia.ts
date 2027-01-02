@@ -226,6 +226,7 @@ const modelArticles: Record<string, string> = {
   "market-cross-canopied": "Butter cross",
   "churchyard-cross": "Churchyard cross",
   "lych-gate": "Lychgate",
+  "leper-hospital": "Leper colony",
   "wayside-cross": "Wayside cross",
   "wayside-shrine": "Wayside shrine",
   "wayside-cross-canopied": "Wayside cross",

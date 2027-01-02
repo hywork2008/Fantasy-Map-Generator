@@ -1,4 +1,4 @@
-import { FACILITY_LABELS, type FacilityKind, MAX_FACILITY_COUNT } from "@/city-editor/generators/facilitySettings";
+import { FACILITY_LABELS, type FacilityKind, maxFacilityCount } from "@/city-editor/generators/facilitySettings";
 import { treeBiomeForClimate } from "@/city-editor/generators/landscapeVegetation";
 import {
   VECTOR_FACILITY_KINDS,
@@ -41,7 +41,7 @@ function addFacilityField({ scope, s, read, changed, add, row }: SettingFields):
   const selectedFacility = () => facilityKind.value as FacilityKind;
   const syncFacility = () => {
     const kind = selectedFacility();
-    facilityCount.max = String(kind === "gallows" ? 1 : MAX_FACILITY_COUNT);
+    facilityCount.max = String(maxFacilityCount(kind));
     facilityCount.value = s().facilityCounts?.[kind]?.toString() ?? "";
     facilityPlaced.textContent = read().urban
       ? editorText("cityEditor.messages.facilityPlacedCount", { value0: vectorPlacedFacilityCount(read(), kind) })
@@ -55,7 +55,7 @@ function addFacilityField({ scope, s, read, changed, add, row }: SettingFields):
     const next =
       facilityCount.value === "" || !Number.isFinite(n)
         ? rest
-        : { ...rest, [kind]: Math.max(0, Math.min(kind === "gallows" ? 1 : MAX_FACILITY_COUNT, Math.round(n))) };
+        : { ...rest, [kind]: Math.max(0, Math.min(maxFacilityCount(kind), Math.round(n))) };
     if (Object.keys(next).length) s().facilityCounts = next;
     else delete s().facilityCounts;
     changed();

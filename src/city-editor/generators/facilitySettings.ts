@@ -1,7 +1,7 @@
 import type { GuildDomain, SiteLodging, SiteStorageYard } from "@/city-editor/types/contracts/burgSiteEconomy";
 import type { CityDocument } from "@/city-editor/types/document";
 
-import { FACILITY_LABELS, type FacilityKind } from "@/city-editor/types/facilities";
+import { FACILITY_LABELS, type FacilityKind, SINGLE_FACILITIES } from "@/city-editor/types/facilities";
 import type { PlannedGuildFacility } from "./guildFacilities";
 
 export { FACILITY_LABELS, type FacilityKind } from "@/city-editor/types/facilities";
@@ -28,6 +28,7 @@ export const YARD_DOMAINS = {
   sandYard: "glassware"
 } as const;
 export const MAX_FACILITY_COUNT = 6;
+export const maxFacilityCount = (kind: string) => (SINGLE_FACILITIES.has(kind) ? 1 : MAX_FACILITY_COUNT);
 export function validFacilityCounts(value: unknown): boolean {
   return (
     value === undefined ||
@@ -36,17 +37,14 @@ export function validFacilityCounts(value: unknown): boolean {
       !Array.isArray(value) &&
       Object.entries(value).every(
         ([key, count]) =>
-          Object.hasOwn(FACILITY_LABELS, key) &&
-          Number.isInteger(count) &&
-          count >= 0 &&
-          count <= (key === "gallows" ? 1 : MAX_FACILITY_COUNT)
+          Object.hasOwn(FACILITY_LABELS, key) && Number.isInteger(count) && count >= 0 && count <= maxFacilityCount(key)
       ))
   );
 }
 export function setFacilityCount(document: CityDocument, kind: FacilityKind, count: number | undefined): CityDocument {
   const facilityCounts = { ...document.facilityCounts };
   if (count === undefined) delete facilityCounts[kind];
-  else facilityCounts[kind] = Math.max(0, Math.min(kind === "gallows" ? 1 : MAX_FACILITY_COUNT, Math.round(count)));
+  else facilityCounts[kind] = Math.max(0, Math.min(maxFacilityCount(kind), Math.round(count)));
   return { ...document, facilityCounts };
 }
 export function facilityStorage(document: CityDocument, original: SiteStorageYard[]): SiteStorageYard[] {

@@ -1,3 +1,4 @@
+import { leperHospitalYard } from "@/city-editor/generators/vector/landmark";
 import type { Point } from "@/city-editor/types/primitives";
 import type { VectorOpenLandmarks } from "@/city-editor/types/vector/landmark";
 import type { VectorRenderSurface } from "./renderDataTypes";
@@ -16,7 +17,20 @@ function blade(center: Point, angle: number, length: number, width: number): Poi
   return [at(0.6, -1), at(length, -1), at(length, 1), at(0.6, 1)];
 }
 
-/** Windmills (mound or tower, four sails across the facing) and the gallows (mound and pillars), seen from above. */
+/** The buildings of the leper hospital's model seen from above: x0, z0, x1, z1 in its frame, the road towards +z
+ * (assets-src/models/leperhospital.py). */
+const LEPER_HOSPITAL_PARTS: readonly {
+  role: string;
+  box: [number, number, number, number];
+  height: number;
+  color: string;
+}[] = [
+  { role: "house", box: [-8.3, -10.9, 6.3, -2.45], height: 9, color: "#a5745a" },
+  { role: "farm", box: [-13.9, -1.1, -8.9, 7.7], height: 5, color: "#8c7a63" },
+  { role: "chapel", box: [7.35, -0.75, 13.05, 8.55], height: 6, color: "#a5745a" }
+];
+
+/** Windmills (mound or tower, four sails across the facing) and the gallows (mound and pillars) and the leper hospital (yard and buildings), seen from above. */
 export function vectorOpenLandmarkSurfaces(marks: VectorOpenLandmarks): VectorRenderSurface[] {
   const surface = (
     id: string,
@@ -68,6 +82,28 @@ export function vectorOpenLandmarkSurfaces(marks: VectorOpenLandmarks): VectorRe
       surface(`${g.id}:mound`, "gallows", "gallows-mound", disc(g.center, g.moundRadius), "#a59a72", 0),
       ...g.pillars.map((p, i) =>
         surface(`${g.id}:pillar:${i}`, "gallows", "gallows-pillar", disc(p, 0.5, 6), "#5b4a3a", 4)
+      )
+    ]),
+    ...(marks.leperHospitals ?? []).flatMap(hospital => [
+      surface(hospital.id, "leper-hospital", "leper-hospital-yard", leperHospitalYard(hospital), "#c4b393", 0),
+      ...LEPER_HOSPITAL_PARTS.map(({ role, box: [x0, z0, x1, z1], height, color }) =>
+        surface(
+          `${hospital.id}:${role}`,
+          "leper-hospital",
+          `leper-hospital-${role}`,
+          [
+            [x0, z0],
+            [x1, z0],
+            [x1, z1],
+            [x0, z1]
+          ].map(([x, z]): Point => {
+            const { center, angle } = hospital,
+              [c, s] = [Math.cos(angle), Math.sin(angle)];
+            return [center[0] + x * c + z * s, center[1] + x * s - z * c];
+          }),
+          color,
+          height
+        )
       )
     ])
   ];

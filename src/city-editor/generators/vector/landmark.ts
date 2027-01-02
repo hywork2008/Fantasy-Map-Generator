@@ -16,18 +16,40 @@ export const windmillSweep = (mill: { center: Point; sailLength: number }) => di
 /** The gallows mound, as the mesh editor claims it. */
 export const gallowsMound = (gallows: { center: Point }) => disc(gallows.center, 8);
 
-/** Ground the windmills and the gallows keep. */
+/** The yard of the leper hospital's model, along the road and back from it (assets-src/models/leperhospital.py). */
+export const LEPER_HOSPITAL_METERS = { width: 30, depth: 24 } as const;
+/** The corners of its yard. */
+export function leperHospitalYard({ center, angle }: { center: Point; angle: number }): Point[] {
+  const along: Point = [Math.cos(angle), Math.sin(angle)],
+    front: Point = [Math.sin(angle), -Math.cos(angle)],
+    { width, depth } = LEPER_HOSPITAL_METERS;
+  return [
+    [-1, 1],
+    [1, 1],
+    [1, -1],
+    [-1, -1]
+  ].map(([u, v]) => [
+    center[0] + (along[0] * u * width + front[0] * v * depth) / 2,
+    center[1] + (along[1] * u * width + front[1] * v * depth) / 2
+  ]);
+}
+
+/** Ground the windmills, the gallows and the leper hospital keep. */
 export const openLandmarkReservations = (doc: VectorCityDocument): VectorPolygon[] => {
   const marks = doc.environment?.landmarks;
   return marks
-    ? [...marks.windmills.map(m => ring(windmillSweep(m))), ...marks.gallows.map(g => ring(gallowsMound(g)))]
+    ? [
+        ...marks.windmills.map(m => ring(windmillSweep(m))),
+        ...marks.gallows.map(g => ring(gallowsMound(g))),
+        ...(marks.leperHospitals ?? []).map(h => ring(leperHospitalYard(h)))
+      ]
     : [];
 };
 
 const finite = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
 const point = (v: unknown): v is Point => Array.isArray(v) && v.length === 2 && v.every(finite);
 
-/** Stored windmills and gallows stand on dry land in the frame. */
+/** Stored windmills, gallows and leper hospitals stand on dry land in the frame. */
 export function validateVectorOpenLandmarks(doc: VectorCityDocument): string[] {
   const marks = doc.environment?.landmarks;
   if (marks === undefined) return [];
@@ -38,13 +60,17 @@ export function validateVectorOpenLandmarks(doc: VectorCityDocument): string[] {
     const sited = (polygon: Point[]) =>
       polygon.every(q => Math.abs(q[0]) <= half && Math.abs(q[1]) <= half) &&
       !regionsOverlap([ring(polygon)], water, 1e-3);
+    const hospitals = marks.leperHospitals ?? [];
     const ok =
       Array.isArray(marks.windmills) &&
       Array.isArray(marks.gallows) &&
       marks.windmills.length <= 16 &&
       marks.gallows.length <= 2 &&
-      new Set([...marks.windmills, ...marks.gallows].map(m => m.id)).size ===
-        marks.windmills.length + marks.gallows.length &&
+      Array.isArray(hospitals) &&
+      hospitals.length <= 1 &&
+      hospitals.every(h => point(h.center) && finite(h.angle) && sited(leperHospitalYard(h))) &&
+      new Set([...marks.windmills, ...marks.gallows, ...hospitals].map(m => m.id)).size ===
+        marks.windmills.length + marks.gallows.length + hospitals.length &&
       marks.windmills.every(
         m =>
           ["post", "tower"].includes(m.kind) &&

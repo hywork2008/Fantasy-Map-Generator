@@ -23,8 +23,18 @@ export interface Gallows {
   path: Point[];
 }
 
+/** A leper hospital by a road out of the town: its walled yard, the gate to the road. */
+export interface LeperHospital {
+  id: Id;
+  name: string;
+  center: Point;
+  /** The turn that faces its gate to the road, radians counter-clockwise; 0 looks south. */
+  angle: number;
+}
+
 /** Free-standing landmarks beyond the town, by the mesh editor's aerial-landmark rules (P6f). */
 export interface VectorOpenLandmarks {
   windmills: Windmill[];
   gallows: Gallows[];
+  leperHospitals?: LeperHospital[];
 }

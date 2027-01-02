@@ -15,6 +15,7 @@ import { gateOpening, junctionSurface } from "@/city-editor/generators/vector/ge
 import { regionBoolean } from "@/city-editor/generators/vector/geometry/regions";
 import { pathSurface } from "@/city-editor/generators/vector/geometry/surfaces";
 import { vectorWaterSurfaces } from "@/city-editor/generators/vector/geometry/water";
+import { leperHospitalYard } from "@/city-editor/generators/vector/landmark";
 import { vectorTerrain } from "@/city-editor/generators/vector/terrain";
 import { assertVectorDocument } from "@/city-editor/generators/vector/validation/document";
 import { shownWaterPoints } from "@/city-editor/generators/vector/waterPoints";
@@ -487,6 +488,14 @@ export function vectorRenderData(
         quayWarehouses: doc.environment?.commerce?.warehouses ?? []
       },
       watermills: doc.environment?.watermills ?? [],
+      ...(doc.environment?.landmarks?.leperHospitals
+        ? {
+            leperHospitals: doc.environment.landmarks.leperHospitals.map(hospital => ({
+              ...hospital,
+              yard: leperHospitalYard(hospital)
+            }))
+          }
+        : {}),
       arid:
         vectorAppearanceContext(doc.context.historicalPeriod, doc.site?.descriptor, doc.context.requestedSettings)
           .arid === true

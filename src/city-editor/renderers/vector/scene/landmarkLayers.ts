@@ -27,7 +27,9 @@ export function addFacilities(ctx: SceneContext): void {
   const { data, datum, quality, onRelief, drawsOn, prototypes, layer } = ctx;
   if (
     data.facilities &&
-    (Object.values(data.facilities.aerial ?? {}).some(list => list?.length) || data.facilities.watermills?.length) &&
+    (Object.values(data.facilities.aerial ?? {}).some(list => list?.length) ||
+      data.facilities.watermills?.length ||
+      data.facilities.leperHospitals?.length) &&
     drawsOn
   )
     layer("facilities", [data.facilities, onRelief ? data.revision : 0], () => {

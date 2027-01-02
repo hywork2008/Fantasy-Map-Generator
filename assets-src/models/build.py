@@ -44,6 +44,7 @@ MODELS = {
     "wayside-cross": "waysides",
     "wayside-shrine": "waysides",
     "wayside-cross-canopied": "waysides",
+    "leper-hospital": "leperhospital",
     "market-cross-canopied": "marketcross",
     "market-goods-booth": "marketcloth",
     "stone-cottage": "stonecottage",

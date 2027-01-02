@@ -22,6 +22,8 @@ export function buildFacilityPanel(ctx: {
   const select = document.createElement("select");
   select.setAttribute("aria-label", summary.textContent);
   for (const [kind, label] of Object.entries(FACILITY_LABELS)) {
+    // The mesh editor places no leper hospital.
+    if (kind === "leperHospital") continue;
     const option = document.createElement("option");
     option.value = kind;
     option.textContent = editorText(`cityEditor.messages.${label}` as EditorMessageKey, { value0: "" }).replace(

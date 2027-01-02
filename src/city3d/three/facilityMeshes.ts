@@ -72,6 +72,8 @@ function enclosedHall(role: string, tier: "high" | "low"): BvDefinition {
   const id = `trade-hall.guild-enclosed.${role}`;
   return adoptedDefinition(MEDIEVAL_VARIANTS, `medieval.${id}`, `${id}:${tier}`, { level: tier });
 }
+const leperHospital = (tier: "low" | "high") =>
+  adoptedDefinition(MEDIEVAL_VARIANTS, "medieval.leper-hospital", `leper-hospital:${tier}`, { level: tier });
 const yardModels: Record<string, BvDefinition> = {
   timberYard: lumber,
   stoneYard: medieval(stoneYards[0]),
@@ -147,6 +149,8 @@ export interface FacilityPlans {
     >
   >;
   watermills?: NonNullable<DistrictFabric["watermills"]>["mills"];
+  /** The leper hospitals beyond a town, each at its own turn (`angle` 0 looks south). */
+  leperHospitals?: { id: string; name: string; center: Point; angle: number; yard: Point[] }[];
   /** Earthen courtyard lodgings for an arid town. */
   arid: boolean;
 }
@@ -312,6 +316,13 @@ export function createFacilityLayer(
     }
   };
   const aerial = plans.aerial;
+  for (const { id, name, center, angle, yard } of plans.leperHospitals ?? [])
+    sites.push({
+      id,
+      name,
+      definition: leperHospital(tier),
+      matrix: placement(center, elevationAt(yard), angle)
+    });
   for (const mill of plans.watermills ?? []) {
     const frame = frameOf(mill.millhousePolygon);
     let angle = mill.wheel.angleRad;

@@ -290,6 +290,18 @@ export function vectorObjectInfo(
         position: gallows.center
       };
     }
+    for (const hospital of env.landmarks.leperHospitals ?? []) {
+      if (id !== hospital.id && !id.startsWith(`${hospital.id}:`)) continue;
+      return {
+        id,
+        category: "landmark",
+        label: hospital.name,
+        kind: "leper-hospital",
+        ...(hint?.pieceRole ? { role: hint.pieceRole } : {}),
+        ...(id !== hospital.id ? { parentId: hospital.id } : {}),
+        position: hospital.center
+      };
+    }
   }
 
   if (env?.ferries) {

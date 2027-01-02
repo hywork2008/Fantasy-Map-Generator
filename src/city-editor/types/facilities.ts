@@ -5,6 +5,7 @@ export const FACILITY_LABELS = {
   orthodoxMonastery: "orthodoxMonastery",
   tannery: "tannery",
   gallows: "permanentGallows",
+  leperHospital: "leperHospital",
   textiles: "clothHall",
   leather: "leatherworkersHall",
   woodworking: "carpentersHall",
@@ -31,3 +32,5 @@ export const FACILITY_LABELS = {
   caravanserai: "caravanserai"
 } as const;
 export type FacilityKind = keyof typeof FACILITY_LABELS;
+/** Kinds a town has one of at the most. */
+export const SINGLE_FACILITIES: ReadonlySet<string> = new Set<FacilityKind>(["gallows", "leperHospital"]);

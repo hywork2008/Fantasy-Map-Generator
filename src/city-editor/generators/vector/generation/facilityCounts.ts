@@ -4,7 +4,7 @@ import type { VectorCityDocument } from "@/city-editor/types/vector/document";
 
 /**
  * The facilities whose count the meshless city settings set (P9i-2), as the mesh editor's facility panel does: the
- * religious houses, the guild halls and yards, the wayside lodgings and the gallows. The tannery and the storage yards
+ * religious houses, the guild halls and yards, the wayside lodgings, the gallows and the leper hospital. The tannery and the storage yards
  * of the mesh editor's aerial plan are not generated meshless (its tanneries are the tanners' row of the facility
  * programme), so their counts are not offered.
  */
@@ -13,6 +13,7 @@ export const VECTOR_FACILITY_KINDS: readonly FacilityKind[] = [
   "friary",
   "orthodoxMonastery",
   "gallows",
+  "leperHospital",
   ...(HALL_DOMAINS as FacilityKind[]),
   ...(Object.keys(YARD_DOMAINS) as (keyof typeof YARD_DOMAINS)[]),
   "inn",
@@ -24,6 +25,7 @@ export function vectorPlacedFacilityCount(doc: VectorCityDocument, kind: Facilit
   const env = doc.environment;
   if (!env) return 0;
   if (kind === "gallows") return env.landmarks?.gallows.length ?? 0;
+  if (kind === "leperHospital") return env.landmarks?.leperHospitals?.length ?? 0;
   return (
     Object.values(env.monasteries ?? {}).filter(m => m.kind === kind).length +
     (env.guilds?.halls ?? []).filter(h => h.domain === kind).length +

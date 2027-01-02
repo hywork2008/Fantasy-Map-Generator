@@ -9,7 +9,7 @@ import { polygonCentroid } from "@/city-editor/generators/geom";
 import { makeRng } from "@/city-editor/generators/prng";
 import { evaluateAnchor } from "@/city-editor/generators/vector/geometry/curves";
 import { samplePath } from "@/city-editor/generators/vector/geometry/sampling";
-import { validateVectorOpenLandmarks } from "@/city-editor/generators/vector/landmark";
+import { leperHospitalYard, validateVectorOpenLandmarks } from "@/city-editor/generators/vector/landmark";
 import { plotRegionOf } from "@/city-editor/types/contracts/burgage";
 import type { Point } from "@/city-editor/types/primitives";
 import type { VectorCityDocument } from "@/city-editor/types/vector/document";
@@ -18,6 +18,7 @@ import type { VectorOpenLandmarks } from "@/city-editor/types/vector/landmark";
 import { HISTORICAL_PERIODS } from "@/types/historicalPeriod";
 import { getUrbanDwellings } from "@/utils/urbanDwellings";
 import { vectorWorksSite } from "./guilds";
+import { leperHospitalsWanted, placeLeperHospital } from "./leperHospital";
 import { onReachableLand, vectorReachableLand } from "./reachability";
 import { isNaturalRiverPath } from "./townMoat";
 import { vectorWindmillSiting } from "./windmillSiting";
@@ -37,7 +38,7 @@ export interface VectorOpenLandmarksResult {
    * (the user's decision 2026-12-05, docs/analytics/ce-meshless-fmg-20261205.md). Not a shortcoming of the town.
    */
   beyondFrame: number;
-  /** Why the others were not placed: `windmill:<reason>` and `gallows:<reason>`, joined by `/` (a diagnostic's reason
+  /** Why the others were not placed: `windmill:<reason>`, `gallows:<reason>` and `leper-hospital:<reason>`, joined by `/` (a diagnostic's reason
    * is an identifier, which takes no comma). */
   reason?: string;
 }
@@ -81,15 +82,28 @@ export function raiseVectorOpenLandmarks(
     gallowsWanted = resite
       ? 0
       : (gallowsSet ?? (!isIsolatedFort && !japan && buildings >= GALLOWS_MIN_BUILDINGS ? 1 : 0)),
-    keptGallows = resite ? (doc.environment?.landmarks?.gallows ?? []) : [];
+    hospitalsWanted = resite ? 0 : leperHospitalsWanted(doc),
+    // What stands already when the mills alone are sited again.
+    kept = {
+      gallows: doc.environment?.landmarks?.gallows ?? [],
+      ...(doc.environment?.landmarks?.leperHospitals
+        ? { leperHospitals: doc.environment.landmarks.leperHospitals }
+        : {})
+    };
   if (resite && doc.environment?.landmarks)
-    doc = { ...doc, environment: { ...doc.environment, landmarks: { windmills: [], gallows: keptGallows } } };
-  if (!count && !gallowsWanted) return { document: doc, wanted: 0, placed: 0, beyondFrame: 0 };
+    doc = { ...doc, environment: { ...doc.environment, landmarks: { windmills: [], ...kept } } };
+  if (!count && !gallowsWanted && !hospitalsWanted) return { document: doc, wanted: 0, placed: 0, beyondFrame: 0 };
   const { view, town, roads } = vectorWorksSite(doc, blocks),
     // Upwind of nothing that takes the wind, never downwind of a tannery, on high ground (ce-windmill-siting.md).
     siting = vectorWindmillSiting(doc, resite?.stench);
   if (town.length < 3)
-    return { document: doc, wanted: count + gallowsWanted, placed: 0, beyondFrame: 0, reason: "no-town" };
+    return {
+      document: doc,
+      wanted: count + gallowsWanted + hospitalsWanted,
+      placed: 0,
+      beyondFrame: 0,
+      reason: "no-town"
+    };
   // Only ground a carter reaches from the town centre through the gates and over the bridges (U5).
   const reach = vectorReachableLand(doc, polygonCentroid(town));
   const open: AerialOpenSite = {
@@ -101,22 +115,28 @@ export function raiseVectorOpenLandmarks(
     buildingsIn: () => [],
     farmsIn: () => []
   };
-  const seed = doc.recipe.seed;
+  const seed = doc.recipe.seed,
+    gates = Object.values(doc.connections.gates).flatMap((g): Point[] => {
+      const wall = doc.paths[g.wallPathId];
+      return wall && g.kind === "passage" ? [evaluateAnchor(wall, g.anchor)] : [];
+    });
   // As in the mesh editor, the gallows claim their mound before the mills look for ground.
   let gallowsReason: string | undefined;
   const gallows = gallowsWanted
     ? placeGallowsOnApproach(open, makeRng(`${seed}:gallows`), reason => (gallowsReason = reason))
     : [];
+  // The leper hospital next: it needs the road's side, a mill does not.
+  let hospitalReason: string | undefined;
+  const hospitals = hospitalsWanted
+    ? placeLeperHospital(open, open.walled ? gates : [], seed, reason => (hospitalReason = reason))
+    : [];
+  for (const hospital of hospitals) open.claim(leperHospitalYard(hospital));
   const millTally: Record<string, number> = {};
   let windmills: VectorOpenLandmarks["windmills"] = [];
   if (count) {
     const rng = makeRng(`${seed}:windmill`);
     // The seeded facing is drawn first, as in the mesh editor (`vectorWindFacing` draws the same one).
     rng.range(0, Math.PI * 2);
-    const gates = Object.values(doc.connections.gates).flatMap((g): Point[] => {
-      const wall = doc.paths[g.wallPathId];
-      return wall && g.kind === "passage" ? [evaluateAnchor(wall, g.anchor)] : [];
-    });
     windmills = placeWindmillsAroundTown(
       open,
       {
@@ -136,16 +156,18 @@ export function raiseVectorOpenLandmarks(
       }
     );
   }
-  const wanted = count + gallowsWanted,
-    placed = windmills.length + gallows.length,
+  const wanted = count + gallowsWanted + hospitalsWanted,
+    placed = windmills.length + gallows.length + hospitals.length,
     millReason = windmills.length < count ? mainReason(millTally) : undefined,
     beyondFrame =
       (millReason === "frame" ? count - windmills.length : 0) +
-      (gallowsReason === "frame" ? gallowsWanted - gallows.length : 0),
+      (gallowsReason === "frame" ? gallowsWanted - gallows.length : 0) +
+      (hospitalReason === "frame" ? hospitalsWanted - hospitals.length : 0),
     reason =
       [
         millReason && millReason !== "frame" ? `windmill:${millReason}` : "",
-        gallowsReason && gallowsReason !== "frame" ? `gallows:${gallowsReason}` : ""
+        gallowsReason && gallowsReason !== "frame" ? `gallows:${gallowsReason}` : "",
+        hospitalReason && hospitalReason !== "frame" ? `leper-hospital:${hospitalReason}` : ""
       ]
         .filter(Boolean)
         .join("/") || undefined,
@@ -154,7 +176,7 @@ export function raiseVectorOpenLandmarks(
     return {
       document: {
         ...doc,
-        environment: { features: {}, hidden: [], ...doc.environment, landmarks: { windmills, gallows: keptGallows } }
+        environment: { features: {}, hidden: [], ...doc.environment, landmarks: { windmills, ...kept } }
       },
       wanted,
       placed,
@@ -164,7 +186,12 @@ export function raiseVectorOpenLandmarks(
   // Open ground: the site's urban land is not grown to take them, so no housing is laid round them.
   const next: VectorCityDocument = {
     ...doc,
-    environment: { features: {}, hidden: [], ...doc.environment, landmarks: { windmills, gallows } }
+    environment: {
+      features: {},
+      hidden: [],
+      ...doc.environment,
+      landmarks: { windmills, gallows, ...(hospitals.length ? { leperHospitals: hospitals } : {}) }
+    }
   };
   return validateVectorOpenLandmarks(next).length
     ? { document: doc, wanted, placed: 0, beyondFrame: 0, reason: "invalid" }

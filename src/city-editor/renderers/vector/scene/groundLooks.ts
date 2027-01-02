@@ -215,6 +215,8 @@ export function groundLookOf(
       return role === "livestockPen" ? soil(0.3, 0.9) : undefined;
     case "well":
       return role === "access" ? path() : undefined;
+    case "leper-hospital":
+      return role === "leper-hospital-yard" ? court() : undefined;
     case "gallows":
     case "windmill":
       return role.endsWith("-mound") ? soil(0.8 * growth, 0.8) : undefined;

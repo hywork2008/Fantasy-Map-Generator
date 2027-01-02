@@ -9,6 +9,7 @@ import { regionBoolean } from "@/city-editor/generators/vector/geometry/regions"
 import { offsetRing } from "@/city-editor/generators/vector/geometry/routing";
 import { samplePath } from "@/city-editor/generators/vector/geometry/sampling";
 import { pathSurface, simpleContour } from "@/city-editor/generators/vector/geometry/surfaces";
+import { leperHospitalYard } from "@/city-editor/generators/vector/landmark";
 import type { Point } from "@/city-editor/types/primitives";
 import type { VectorCityDocument, VectorPath } from "@/city-editor/types/vector/document";
 import type { VectorPolygon } from "@/city-editor/types/vector/generation";
@@ -205,6 +206,8 @@ export function addFacilityPlinths(
         [item.center[0] - r, item.center[1] + r]
       ]);
     }
+    for (const hospital of doc.environment?.landmarks?.leperHospitals ?? [])
+      addFacilityFootprint(hospital.id, leperHospitalYard(hospital));
     for (const mill of doc.environment?.landmarks?.windmills ?? []) {
       const r = 3.5,
         ring = Array.from(
