@@ -131,7 +131,9 @@ const HOUSEHOLD_DEMAND_PRICED_GOODS: ReadonlySet<string> = new Set([
   // Priced from what the towns and the farms wear out (ironwareTradeDemand.ts): the smiths' sales pushed it down and the
   // households' purchases never up, to the floor in Japan, where the smiths then made a seventh less
   // (docs/analytics/tools-supply-20270102.md).
-  "Tools"
+  "Tools",
+  // The same: a month the smiths made more or fewer moved it by half (docs/analytics/price-jumps-20270102.md §2).
+  "Nails"
 ]);
 
 export function isPricedByHouseholdDemand(good: Pick<Good, "name">): boolean {

@@ -494,6 +494,12 @@ export const MARKET_SETTING_DEFINITIONS = {
    */
   byproductPriceStockMonths: number(2, 1, 24, 1),
   /**
+   * Share of the way to its target the Tallow price goes in a month; other goods go two fifths. The chandlers' vats empty
+   * before the autumn killing, and rendered tallow keeps, so whoever holds it evens the year
+   * (docs/analytics/price-jumps-20270102.md §4).
+   */
+  tallowPriceAdjustmentRate: number(0.1, 0.05, 1, 0.05),
+  /**
    * Months of a town's essentials (its food at the local retail price and an average month's fuel)
    * its households keep before spending on trades and services (docs/plan/town-household-reserve.md).
    */

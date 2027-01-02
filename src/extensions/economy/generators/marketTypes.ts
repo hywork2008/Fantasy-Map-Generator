@@ -31,6 +31,8 @@ export interface Market {
    * id; the pass counts them in the good's demand and starts it again (docs/plan/iron-supply.md §16.5 option J).
    */
   mineralExports?: Record<number, number>;
+  /** A month's mean of those exports over up to a year, and the months in it, by good id (mineralExportMean.ts). */
+  mineralExportMeans?: Record<number, [mean: number, months: number]>;
   /**
    * Last raw-good pricing's demand by Good, a month's stock; caps what the market buys from the farms
    * (docs/plan/rural-goods-farmgate-payment.md §3.3).

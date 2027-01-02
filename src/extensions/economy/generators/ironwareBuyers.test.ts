@@ -93,10 +93,14 @@ function setup(stateTreasury: number): void {
   initEconomyContext({ worldContext, simulationContext: { extensions: {} } } as unknown as ExtensionAPI);
   worldContext.options = { year: 500 };
   worldContext.populationRate = 1000;
+  Object.assign(worldContext, { grid: { cells: { temp: [10, 10] } } });
   worldContext.pack = {
     burgs: [{}, { i: 1, cell: 0, x: 0, y: 0, market: 1, state: 1, population: 0 }],
     states: [{ i: 0 }, { i: 1, treasury: stateTreasury }],
     cells: {
+      pop: [0, 0],
+      g: [0, 0],
+      burg: [1, 0],
       i: [0, 1],
       p: [
         [0, 0],
@@ -417,6 +421,8 @@ describe("ironwareBuyers town nails", () => {
       (worldContext.pack.burgs[1] as { population: number }).population = population;
       const row = getMarkets()[0].goods[NAILS_ID];
       Object.assign(row, { stock: 0, price: 3 });
+      // The first pass opens the count of what is bought and takes the month as served; none is bought before the second.
+      Markets.initializeMarketPrices();
       Markets.initializeMarketPrices();
       return row.price;
     };

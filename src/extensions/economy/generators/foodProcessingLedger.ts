@@ -601,7 +601,7 @@ export function getMarketDairyDemandPerHead(market: Market, people = getMarketPe
 }
 
 /** Goods used in the month they are made, priced against last month's use as well as their stock (getPricedSupply). */
-const SOLD_AS_MADE_GOODS: ReadonlySet<string> = new Set(["Ceramics", "Linen", "Ramie Cloth", "Tools"]);
+const SOLD_AS_MADE_GOODS: ReadonlySet<string> = new Set(["Ceramics", "Linen", "Nails", "Ramie Cloth", "Tools"]);
 
 /**
  * What a month's demand for a good is weighed against when it is priced: its stock, and for a brewed drink what the

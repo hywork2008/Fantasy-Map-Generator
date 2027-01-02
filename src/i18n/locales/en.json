@@ -2771,6 +2771,8 @@
     "coldWorkLossTip": "Share of their work that craftsmen and builders lose in a month at 0 °C without heating. A model value. 0 turns it off.",
     "byproductPriceStockMonths": "By-product price stock (months)",
     "byproductPriceStockMonthsTip": "Months of the towns' use of hides, tallow and rennet at which a market's stock prices them at their value; more stock is cheaper, less dearer. Their surplus keeps up to 12 months before it spoils, and the ports keep 6 before selling off the map. 2 puts hides near the prices of about 1300 (an ox hide for some 80-120 kg of wheat); 4 held them at nearly three times their value. 1 compares the stock with a single month of use, which held them at the floor whenever a market kept a few months.",
+    "tallowPriceAdjustmentRate": "Tallow price adjustment (share a month)",
+    "tallowPriceAdjustmentRateTip": "Share of the way to its target price Tallow moves each month. The herds are killed in autumn and early winter, so its stock runs out before then; a small share evens the price over the year, as holders of stored tallow would. Other goods move 0.4. The default 0.1 is provisional.",
     "byproductExport": "Hide and tallow export",
     "byproductExportTip": "Staple: each month the port markets sell part of their hides and tallow beyond their own use off the map, and take foreign luxuries of the same value back, as the staple ports shipped them to the Low Countries for cloth and wine. No money comes in. Off: none, as before.",
     "byproductExport_staple": "Staple",

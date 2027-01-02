@@ -142,6 +142,7 @@
     "fullingSoapBarrelsPerLot": 0.02,
     "bellowsLeatherPerLot": 0.05,
     "byproductPriceStockMonths": 2,
+    "tallowPriceAdjustmentRate": 0.1,
     "urbanHouseholdReserveMonths": 6,
     "coldElderDeathRate": 0.1,
     "blanketRestoreMonths": 24,

@@ -53,6 +53,7 @@ import {
 import { getMarketGood } from "../marketPurchases";
 import type { Market } from "../marketTypes";
 import { getTradeCargo, isMarketTradePermitted } from "../merchantOrganizations";
+import { closeMineralExports } from "../mineralExportMean";
 import { getOreAndIngotWorksByMarket } from "../mineralResources";
 import { getPayableShare } from "../payableDemand";
 import { expectedPortStorageUnitCost } from "../portWarehouses";
@@ -205,8 +206,7 @@ export function initializeMarketPrices(network: MarketNetwork): void {
     // Ore and ingots the trade took from here since the last pass: a mining or smelting market is
     // priced right after the month's output is put in, and without its exports it looked glutted
     // and fell to 0.3 of the value while its stock went out (docs/plan/iron-supply.md §16.5 option J).
-    const mineralExports = market.mineralExports ?? {};
-    market.mineralExports = {};
+    const mineralExports = closeMineralExports(market);
     market.rawGoodDemand = {};
     market.ruralPriceTerms = {};
     closeStockLimitedUse(market, goods);
@@ -237,7 +237,8 @@ export function initializeMarketPrices(network: MarketNetwork): void {
           prevPrice,
           targetPrice,
           getPriceFloor(good, baseValue),
-          baseValue * PRICE_CEILING_FACTOR
+          baseValue * PRICE_CEILING_FACTOR,
+          good.name === "Tallow" ? getMarketSettings().tallowPriceAdjustmentRate : undefined
         );
         continue;
       }
