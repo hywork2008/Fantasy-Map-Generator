@@ -17,6 +17,7 @@ import { flushFuneralDemand, processFuneralDeaths } from "./funeralRites";
 import { applyWoundedReturn, isManpowerSimEnabled, scaleLandMilitary } from "./manpower";
 import { recordDeaths } from "./populationLossTracker";
 import { getCellSubsistenceCapacity } from "./subsistenceCapacity";
+import { waterborneDeathRatePerYear } from "./waterborneMortality";
 
 /**
  * Assumed span (years) of the "children" cohort bin before aging into adulthood. Shared with
@@ -32,18 +33,6 @@ const RURAL_TO_SETTLEMENT_SHARE = 0.3;
 const MAX_STATE_URBAN_SHARE = 0.18;
 const SETTLEMENT_SPACING_HOPS = 2;
 /**
- * Burg.waterSecurity at/above this carries no epidemic mortality — matches the foundInitialBurgs.ts
- * seed value, so an Economy-off (or pre-UrbanWater) burg always sits at exactly zero pressure.
- * Design: docs/plan/epidemic-cholera-and-water-security.md §3.3.
- */
-const EPIDEMIC_WATER_SAFE_THRESHOLD = 50;
-/**
- * calibration TBD — squared pressure (below) so mediocre water security stays low-risk and only
- * collapsed infrastructure drives a real outbreak; scale picked so a fully collapsed water supply
- * (waterSecurity 0) costs ~12%/year, the same order of magnitude as a severe multi-year famine.
- */
-const EPIDEMIC_RATE_SCALE = 0.12;
-/**
  * Burg.foodSecurity at/above this carries no fertility penalty. Economy-off and pre-L3
  * saves omit the field, which is treated as 1.
  * docs/plan/economy-coupling-audit.md L3.
@@ -57,7 +46,7 @@ const FOOD_SECURE_THRESHOLD = 1;
  */
 const FOOD_FAMINE_DEATH_THRESHOLD = 0.85;
 /**
- * Slower ramp than epidemic (0.12 at waterSecurity 0). Full collapse (foodSecurity 0)
+ * Full collapse (foodSecurity 0)
  * costs ~8%/year, so a megacity cut off from imports shrinks over several years rather
  * than vanishing after one bad harvest.
  */
@@ -374,14 +363,13 @@ export function simulateDemographics(deltaYears: number): DemographicsSimulation
       processFuneralDeaths(burg.cell, coldDeaths * urbanPopulationRate);
     }
 
-    // Epidemic mortality: independent of food supply/roomForGrowth above — a well-fed, growing
-    // city can still lose residents to cholera if its water supply is contaminated. Rural cells
+    // Water-borne disease: independent of food supply/roomForGrowth above — a well-fed, growing
+    // city can still lose residents if its water supply is contaminated. Rural cells
     // have no UrbanWaterSystem and are intentionally excluded (docs/plan/epidemic-cholera-and-
     // water-security.md §4 decision 3).
-    const waterSecurity = typeof burg.waterSecurity === "number" ? burg.waterSecurity : EPIDEMIC_WATER_SAFE_THRESHOLD;
-    if (waterSecurity < EPIDEMIC_WATER_SAFE_THRESHOLD) {
-      const pressure = (EPIDEMIC_WATER_SAFE_THRESHOLD - waterSecurity) / EPIDEMIC_WATER_SAFE_THRESHOLD;
-      const epidemicRate = Math.min(0.99, pressure * pressure * deltaYears * EPIDEMIC_RATE_SCALE);
+    const waterborneDeathRate = waterborneDeathRatePerYear(burg.waterSecurity);
+    if (waterborneDeathRate > 0) {
+      const epidemicRate = Math.min(0.99, waterborneDeathRate * deltaYears);
       const beforeEpidemic = children + maleAdults + femaleAdults + elders;
       children *= 1 - epidemicRate;
       maleAdults *= 1 - epidemicRate;

@@ -5,7 +5,9 @@ import {
   evolveInstitutions,
   healthPressureFromSanitation,
   institutionalTargets,
+  intakeMixingShare,
   localMixedIntakeOutfall,
+  metropolitanLoad,
   pollutionExport,
   propagateRiverPollution,
   resolveOrganicPathways,
@@ -130,20 +132,36 @@ describe("intake/outfall and tier drinking bonus", () => {
   });
 
   it("withholds tier health bonus when intake mixes with outfall", () => {
-    const mixed = tierDrinkingHealthBonus({
-      tier: 3,
-      localMixed: true,
-      dischargeRegulation: 0.1,
-      hasUpstreamIntake: true
-    });
-    const protectedBonus = tierDrinkingHealthBonus({
-      tier: 3,
-      localMixed: false,
-      dischargeRegulation: 0.6,
-      hasUpstreamIntake: true
-    });
-    expect(mixed).toBe(0);
-    expect(protectedBonus).toBeGreaterThan(0);
+    expect(tierDrinkingHealthBonus({ tier: 3, mixingShare: 1 })).toBe(0);
+    expect(tierDrinkingHealthBonus({ tier: 3, mixingShare: 0 })).toBeCloseTo(0.12);
+  });
+
+  it("separates intake from outfall gradually as regulation grows, without a step", () => {
+    const river = (dischargeRegulation: number) =>
+      intakeMixingShare({ hasRiver: true, hasSeparateWastewaterRoute: false, dischargeRegulation, people: 50_000 });
+    expect(river(0)).toBe(1);
+    expect(river(0.55)).toBe(0);
+    for (let regulation = 0; regulation < 0.6; regulation += 0.01) {
+      const step = river(regulation) - river(regulation + 0.01);
+      expect(step).toBeGreaterThanOrEqual(0);
+      expect(step).toBeLessThan(0.05);
+    }
+  });
+
+  it("mixes wells and cesspits in great towns without a river, less than on a river", () => {
+    const well = (people: number) =>
+      intakeMixingShare({ hasRiver: false, hasSeparateWastewaterRoute: false, dischargeRegulation: 0, people });
+    expect(well(8_000)).toBe(0);
+    expect(well(70_000)).toBeGreaterThan(0);
+    expect(well(250_000)).toBeGreaterThan(well(70_000));
+    expect(well(1_000_000)).toBeLessThan(1);
+  });
+
+  it("loads towns beyond 12,000 people by size, up to the largest", () => {
+    expect(metropolitanLoad(12_000)).toBe(0);
+    expect(metropolitanLoad(70_000)).toBeGreaterThan(metropolitanLoad(20_000));
+    expect(metropolitanLoad(250_000)).toBe(1);
+    expect(metropolitanLoad(900_000)).toBe(1);
   });
 });
 

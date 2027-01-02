@@ -4,6 +4,7 @@ import { setTestSettings } from "@/test-support/settings";
 import type { PackedGraph } from "@/types/PackedGraph";
 import { simulateDemographics } from "./demography-simulator";
 import { getDeathsByState, resetPopulationLossTracker } from "./populationLossTracker";
+import { waterborneDeathRatePerYear } from "./waterborneMortality";
 
 /**
  * Epidemic mortality driven by burg.waterSecurity — independent of food supply/roomForGrowth.
@@ -77,19 +78,28 @@ describe("simulateDemographics epidemic mortality", () => {
     expect(worldContext.pack.burgs[1]!.population).toBe(before);
   });
 
-  it("does not reduce population when waterSecurity is at/above the safe threshold", () => {
-    worldContext.pack = makeWorld(50);
+  it("does not reduce population when the water is safe", () => {
+    worldContext.pack = makeWorld(80);
     const before = worldContext.pack.burgs[1]!.population!;
     simulateDemographics(1);
-    expect(worldContext.pack.burgs[1]!.population).toBeCloseTo(before, 5);
-
-    worldContext.pack = makeWorld(80);
-    const beforeHigh = worldContext.pack.burgs[1]!.population!;
-    simulateDemographics(1);
-    expect(worldContext.pack.burgs[1]!.population).toBeCloseTo(beforeHigh, 5);
+    expect(worldContext.pack.burgs[1]!.population).toBe(before);
   });
 
-  it("reduces population as waterSecurity drops below the safe threshold, worse water costing more", () => {
+  it("keeps water-borne deaths in the historical range and without a sudden end", () => {
+    // docs/data/urban-water-mortality-historical/README.md §4: 0.1-0.5% a year in a polluted great
+    // town, a few per cent at most when the supply collapses.
+    expect(waterborneDeathRatePerYear(33)).toBeGreaterThan(0.001);
+    expect(waterborneDeathRatePerYear(33)).toBeLessThan(0.005);
+    expect(waterborneDeathRatePerYear(0)).toBeCloseTo(0.03);
+    expect(waterborneDeathRatePerYear(55)).toBeGreaterThan(0);
+    for (let score = 0; score < 100; score++) {
+      const step = waterborneDeathRatePerYear(score) - waterborneDeathRatePerYear(score + 1);
+      expect(step).toBeGreaterThanOrEqual(0);
+      expect(step).toBeLessThan(0.002);
+    }
+  });
+
+  it("reduces population as waterSecurity falls, worse water costing more", () => {
     worldContext.pack = makeWorld(40);
     const beforeModerate = worldContext.pack.burgs[1]!.population!;
     simulateDemographics(1);
@@ -117,10 +127,11 @@ describe("simulateDemographics epidemic mortality", () => {
 
   it("applies regardless of food supply — a well-fed, growing town still loses residents", () => {
     setTestSettings({ demographicBirthRate: 0.25, demographicChildMortalityRate: 0 });
-    worldContext.pack = makeWorld(0); // plenty of capacity headroom (roomForGrowth > 0)
-    const before = worldContext.pack.burgs[1]!.population!;
-    simulateDemographics(1);
-    // Births would otherwise grow the town — confirm epidemic mortality still bites through that.
-    expect(worldContext.pack.burgs[1]!.population).toBeLessThan(before);
+    const populationAfterYear = (waterSecurity: number) => {
+      worldContext.pack = makeWorld(waterSecurity); // plenty of capacity headroom (roomForGrowth > 0)
+      simulateDemographics(1);
+      return worldContext.pack.burgs[1]!.population!;
+    };
+    expect(populationAfterYear(0) / populationAfterYear(80)).toBeCloseTo(0.97, 5);
   });
 });

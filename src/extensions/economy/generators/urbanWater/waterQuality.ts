@@ -65,7 +65,7 @@ export function computeContamination(args: UrbanWaterInputs, carried: CarriedWat
     upstreamPollutionImport,
     sanitaryEngineering
   } = carried;
-  const { wasteDeficit, organic, hasUpstreamIntake, mixedLocal, mixedUsePenalty } = flows;
+  const { wasteDeficit, organic, hasUpstreamIntake, mixingShare, mixedUsePenalty, crowdingContamination } = flows;
   // §22 (docs/plan/modern-urban-water-treatment-and-governance.md): general era-driven public-
   // health knowledge (keeping a well away from a latrine, informal/occasional water treatment) that
   // helps a Burg with no real drinking-treatment plant yet (drinkingTreatmentTier < 1) — whether it
@@ -78,11 +78,12 @@ export function computeContamination(args: UrbanWaterInputs, carried: CarriedWat
     wasteDeficit * 0.4 +
       organic.openDisposalShare * 0.18 +
       mixedUsePenalty +
+      crowdingContamination +
       organic.scavengingRisk * 0.12 +
       (geography.isWetland ? 0.1 : 0) +
       clogging * 0.08 +
       upstreamPollutionImport * 0.35 * (1 - sanitaryEngineering * 0.2) -
-      (hasUpstreamIntake && !mixedLocal ? 0.14 : hasUpstreamIntake ? 0.05 : 0) -
+      (hasUpstreamIntake ? 0.14 - 0.09 * mixingShare : 0) -
       connectionPermitCoverage * 0.06 -
       dischargeRegulation * 0.08 -
       sanitaryEngineering * 0.1 -
@@ -185,17 +186,11 @@ export function computeDrinkingWaterSecurity(
     limeStockCoverage,
     chlorineStockCoverage,
     tier,
-    dischargeRegulation,
     upstreamPollutionImport
   } = carried;
-  const { maint, drinkingBase, hasUpstreamIntake, mixedLocal } = flows;
+  const { maint, drinkingBase, mixingShare } = flows;
   const { wellHygiene, waterContamination } = contamination;
-  const tierDrinkBonus = tierDrinkingHealthBonus({
-    tier,
-    localMixed: mixedLocal,
-    dischargeRegulation,
-    hasUpstreamIntake
-  });
+  const tierDrinkBonus = tierDrinkingHealthBonus({ tier, mixingShare });
   // Modern Phase 2: same source-protection/filtration split as computeContamination() above — a
   // protected intake helps a little on its own, a funded Tier 1 filtration plant helps a lot more.
   // Modern Phase 4 (§8, §15): Tier 2/3 add further, gated bonuses — see the matching

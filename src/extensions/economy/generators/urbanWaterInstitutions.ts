@@ -269,21 +269,54 @@ export function localMixedIntakeOutfall(args: {
   return true;
 }
 
+/** Towns up to this size carry no extra load: even market towns of 2-3 thousand were unhealthy. */
+const METROPOLITAN_LOAD_START_PEOPLE = 12_000;
+/** Paris about 1330, the largest town of medieval Europe. */
+const METROPOLITAN_LOAD_FULL_PEOPLE = 250_000;
+
+/**
+ * 0..1, how far a town's crowding goes beyond what the 12,000-person waste demand already counts.
+ * Logarithmic: cholera in 1849 rose with a town's absolute size, not with its growth rate
+ * (Davenport et al. 2019), so growth itself adds nothing here.
+ */
+export function metropolitanLoad(people: number): number {
+  if (people <= METROPOLITAN_LOAD_START_PEOPLE) return 0;
+  return clamp01(
+    Math.log(people / METROPOLITAN_LOAD_START_PEOPLE) /
+      Math.log(METROPOLITAN_LOAD_FULL_PEOPLE / METROPOLITAN_LOAD_START_PEOPLE)
+  );
+}
+
+/** Regulation from which intakes begin to be kept apart from outfalls, and where they are. */
+const INTAKE_SEPARATION_START = 0.25;
+const INTAKE_SEPARATION_FULL = 0.55;
+/** calibration TBD — wells beside cesspits in the greatest town without a river, against 1 on a river. */
+const WELL_MIXING_MAX = 0.6;
+
+/**
+ * 0..1, how much of the drinking water is drawn where the town's own waste goes. A river town
+ * mixes fully until regulation separates the two; a town without a river mixes through its wells
+ * and cesspits, the more the larger it is.
+ */
+export function intakeMixingShare(args: {
+  hasRiver: boolean;
+  hasSeparateWastewaterRoute: boolean;
+  dischargeRegulation: number;
+  people: number;
+}): number {
+  if (args.hasSeparateWastewaterRoute) return 0;
+  const separated = clamp01(
+    (args.dischargeRegulation - INTAKE_SEPARATION_START) / (INTAKE_SEPARATION_FULL - INTAKE_SEPARATION_START)
+  );
+  return (1 - separated) * (args.hasRiver ? 1 : WELL_MIXING_MAX * metropolitanLoad(args.people));
+}
+
 /**
  * Drinking-water health bonus from infrastructure tier.
  * Verification: tier 3 alone does not grant a bonus while intake shares the outfall stream.
  */
-export function tierDrinkingHealthBonus(args: {
-  tier: WaterSanitationTier;
-  localMixed: boolean;
-  dischargeRegulation: number;
-  hasUpstreamIntake: boolean;
-}): number {
-  const { tier, localMixed, dischargeRegulation, hasUpstreamIntake } = args;
-  if (tier <= 0) return 0;
-  if (localMixed && dischargeRegulation < 0.4) return 0;
-  if (!hasUpstreamIntake && localMixed) return tier * 0.01;
-  return tier * 0.04;
+export function tierDrinkingHealthBonus(args: { tier: WaterSanitationTier; mixingShare: number }): number {
+  return args.tier * 0.04 * (1 - clamp01(args.mixingShare));
 }
 
 /** Pollution a burg exports to the watercourse this year (0..1). */

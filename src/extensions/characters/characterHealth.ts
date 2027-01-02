@@ -14,6 +14,7 @@
 
 import { minmax, normalize, P } from "@/extensions/hostUtils";
 import { pow } from "@/simulation/deterministicMath";
+import { type HistoricalPeriod, historicalPeriodIndex } from "@/types/historicalPeriod";
 import {
   ARSPHENAMINE_RECOVERY_BOOST,
   apothecaryMercuryHealthDrag,
@@ -43,7 +44,7 @@ export const HEALTH_FULL = 100;
 export const SANITATION_DEFAULT = 50;
 /** Neutral medical-care civic score (matches the host Burg.medicalCare seed). */
 export const MEDICAL_CARE_DEFAULT = 50;
-/** Neutral water-security score (matches the host Burg.waterSecurity seed). */
+/** Neutral water-security score, used while no water system has written one. */
 export const WATER_SECURITY_DEFAULT = 50;
 /** Local sanitation at/above this carries no elevated disease risk. */
 export const SANITATION_SAFE_THRESHOLD = 60;
@@ -136,6 +137,8 @@ interface AfflictionDef {
   /** Only rollable when local water security is at/below this (0–100); undefined = no gate.
    *  Independent of requiresSanitationBelow — a disease can gate on one, the other, or both. */
   readonly requiresWaterSecurityBelow?: number;
+  /** Not caught on maps of an earlier historical period; maps without a period are not restricted. */
+  readonly firstPeriod?: HistoricalPeriod;
   /**
    * Sexually transmitted: the pressure is the town's great-pox pressure (town size × how much
    * people mix, State.contactMobility) instead of the ambient term, only adults catch it, and it
@@ -151,13 +154,15 @@ interface AfflictionDef {
 /** Disease catalog — see docs/plan/characters/character-health-and-disease.md §2.2. */
 export const AFFLICTION_CATALOG: Readonly<Record<AfflictionKind, AfflictionDef>> = {
   fever: { id: "fever", label: "Fever", sanitationWeight: 0.5, pickWeight: 3, deathRiskMultiplier: 0.6 },
+  /** Dysentery and the other bowel fevers: the water-borne disease of every era, mostly water-driven. */
   flux: {
     id: "flux",
     label: "Flux",
-    sanitationWeight: 1,
+    sanitationWeight: 0.3,
+    waterWeight: 0.7,
     pickWeight: 3,
     deathRiskMultiplier: 0.8,
-    requiresSanitationBelow: 55
+    requiresWaterSecurityBelow: 55
   },
   pox: { id: "pox", label: "Pox", sanitationWeight: 0.65, pickWeight: 2, deathRiskMultiplier: 0.3 },
   plague: {
@@ -179,6 +184,7 @@ export const AFFLICTION_CATALOG: Readonly<Record<AfflictionKind, AfflictionDef>>
    * Waterborne — deliberately gated on water security alone (no requiresSanitationBelow): a burg
    * can keep decent general upkeep yet still have a contaminated drinking-water supply, and that
    * alone should be able to trigger cholera. See docs/plan/epidemic-cholera-and-water-security.md §4 decision 1.
+   * Asiatic cholera reached Europe in 1831, so maps of an earlier period have none (§7).
    */
   cholera: {
     id: "cholera",
@@ -187,7 +193,8 @@ export const AFFLICTION_CATALOG: Readonly<Record<AfflictionKind, AfflictionDef>>
     waterWeight: 0.7,
     pickWeight: 2,
     deathRiskMultiplier: 1.6, // calibration TBD — between flux and plague, a severe acute waterborne illness
-    requiresWaterSecurityBelow: 55
+    requiresWaterSecurityBelow: 55,
+    firstPeriod: "steamEra"
   },
   /**
    * Syphilis (technology-tree-and-erroneous-knowledge.md §6.3). Present in every era but rare
@@ -413,11 +420,14 @@ function diseasePressure(
 function eligibleAfflictions(
   sanitation: number,
   waterSecurity: number,
-  venerealPressure: number | null
+  venerealPressure: number | null,
+  historicalPeriod: string | undefined
 ): AfflictionDef[] {
+  const period = historicalPeriodIndex(historicalPeriod);
   return Object.values(AFFLICTION_CATALOG).filter(
     def =>
       (!def.venereal || (venerealPressure !== null && venerealPressure > 0)) &&
+      (period < 0 || def.firstPeriod === undefined || period >= historicalPeriodIndex(def.firstPeriod)) &&
       (def.requiresSanitationBelow === undefined || sanitation <= def.requiresSanitationBelow) &&
       (def.requiresWaterSecurityBelow === undefined || waterSecurity <= def.requiresWaterSecurityBelow)
   );
@@ -471,6 +481,7 @@ export function advanceCharacterHealth(deltaYears: number): void {
   if (!hasCharactersContext()) return;
   const characters = getCharacters();
   if (!characters.length) return;
+  const historicalPeriod = getWorldContext().options?.historicalPeriod;
 
   for (const character of characters) {
     if (character.dead || character.rosterMode === "memo") continue;
@@ -540,7 +551,7 @@ export function advanceCharacterHealth(deltaYears: number): void {
     // Roll for a new infection across all sanitation/water-gate-eligible diseases at once.
     const { infectionScale } = medicalCareScales(character);
     const venerealPressure = isChild ? null : resolveCharacterVenerealPressure(character);
-    const weighted = eligibleAfflictions(sanitation, waterSecurity, venerealPressure).map(def => ({
+    const weighted = eligibleAfflictions(sanitation, waterSecurity, venerealPressure, historicalPeriod).map(def => ({
       def,
       chance:
         BASE_ANNUAL_INFECTION_RATE *

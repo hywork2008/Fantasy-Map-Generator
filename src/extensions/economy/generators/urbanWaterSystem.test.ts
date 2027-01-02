@@ -1534,7 +1534,7 @@ describe("UrbanWater module", () => {
     worldContext.options = { historicalPeriod: "steamEra" } as typeof worldContext.options;
     UrbanWater.generate();
     let year = 999;
-    for (let i = 0; i < 8; i++) {
+    for (let i = 0; i < 9; i++) {
       // Re-fund generously each year so this new, secondary initiative isn't starved by whatever
       // the legacy tier ladder spends first out of the same treasury (settleModernWaterTreatment-
       // Investment intentionally runs after settleBurgWaterInvestment — see urbanWaterSystem.ts).

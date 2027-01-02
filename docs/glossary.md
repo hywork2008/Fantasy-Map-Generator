@@ -84,6 +84,15 @@
 | `contactMobility` | 人の交わり | 人の行き来 | 国の中で見知らぬ人と交わる度合い（0〜1、`State.contactMobility`）。時代と戦争で決まる |
 | `venerealDiseasePressure` | 梅毒の圧力 | 性病の圧力 | 町の大きさ × 人の交わりで決まる、梅毒のかかりやすさ（0〜1） |
 
+## 都市の水
+
+| 識別子 | 呼び名 | ほかの呼び名 | 意味 |
+| --- | --- | --- | --- |
+| `waterSecurity`（`Burg`） | 水の安全度 | 飲み水の安全、水質 | 0〜100。低いほど水を介する病気で人が死ぬ。Economy が無効なら値は無い（[epidemic-cholera-and-water-security.md](plan/epidemic-cholera-and-water-security.md) §7） |
+| `waterborneDeathRatePerYear` | 水系感染症の死亡率 | 水の病死、疫病死 | 水の安全度から決まる、町の人の年の死亡の割合。赤痢・腸チフスなど。1830年からはコレラも含む |
+| `metropolitanLoad` | 大都市の過密の負荷 | 過密の汚染 | 12,000人を超える町の、人の多さによる水の汚れ（0〜1、対数） |
+| `intakeMixingShare` | 取水と排水の混合 | 井戸と汚水溜めの混合 | 飲み水を、町の排水が入る所から取る割合（0〜1）。川の町で高く、放流の規制で下がる |
+
 ## 町の不満と一揆
 
 | 識別子 | 呼び名 | ほかの呼び名 | 意味 |

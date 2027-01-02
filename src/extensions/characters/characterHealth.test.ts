@@ -344,6 +344,30 @@ describe("advanceCharacterHealth", () => {
     expect(cleanWaterCholera).toBe(0);
   });
 
+  it("has no cholera before the steam era: bad water gives flux instead (statistical)", () => {
+    const before = worldContext.options;
+    const kindsIn = (historicalPeriod: string) => {
+      worldContext.options = { ...before, historicalPeriod } as typeof before;
+      const kinds = new Set<string>();
+      for (let i = 0; i < 600; i++) {
+        const character = baseCharacter({ i: 0, health: HEALTH_FULL, location: 0 });
+        worldContext.pack.burgs = [{ i: 0, sanitation: 90, waterSecurity: 5 }] as never;
+        worldContext.pack.characters = [character] as never;
+        advanceCharacterHealth(1);
+        if (character.affliction) kinds.add(character.affliction.kind);
+      }
+      return kinds;
+    };
+    try {
+      const medieval = kindsIn("lateMedieval");
+      expect(medieval.has("cholera")).toBe(false);
+      expect(medieval.has("flux")).toBe(true);
+      expect(kindsIn("steamEra").has("cholera")).toBe(true);
+    } finally {
+      worldContext.options = before;
+    }
+  });
+
   it("recovers an afflicted character when Math.random always favors success", () => {
     const random = vi.spyOn(Math, "random").mockReturnValue(0);
     try {

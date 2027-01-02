@@ -32,7 +32,6 @@ function foundBurg(world: WorldContext, cell: number, point: readonly [number, n
     port: 0,
     security: 50,
     sanitation: 50,
-    waterSecurity: 50,
     medicalCare: 50,
     foundedSource: "observed",
     foundedYear: simulationContext.currentYear

@@ -449,8 +449,8 @@ export interface Burg {
    */
   medicalCare?: number;
   /**
-   * Drinking-water quality civic score from 0 (contaminated) to 100 (secure). Seeded at 50;
-   * when Economy is enabled, UrbanWater.settleAnnual/generate overwrites this from
+   * Drinking-water quality civic score from 0 (contaminated) to 100 (secure). Unset
+   * without Economy (no water-borne deaths then); when it is enabled, UrbanWater.settleAnnual/generate overwrites this from
    * UrbanWaterSystem's drinkingWaterSecurity/waterContamination — deliberately independent of
    * `sanitation`, which blends in waste disposal, flood, and odor too.
    * See docs/plan/epidemic-cholera-and-water-security.md §3.1.

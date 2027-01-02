@@ -1,5 +1,11 @@
 import { getWorldContext } from "@/extensions/economy/economyContext";
-import { irrigationPollutionPenalty, localMixedIntakeOutfall, resolveOrganicPathways } from "../urbanWaterInstitutions";
+import {
+  intakeMixingShare,
+  irrigationPollutionPenalty,
+  localMixedIntakeOutfall,
+  metropolitanLoad,
+  resolveOrganicPathways
+} from "../urbanWaterInstitutions";
 import {
   hasSeparateWastewaterRoute as computeSeparateWastewaterRoute,
   waterLiftingCapacityBonus
@@ -11,6 +17,9 @@ import { culturalHygieneProfile } from "./hygieneProfile";
 import type { UrbanWaterInputs } from "./systemInputs";
 import type { WaterConnections } from "./waterConnections";
 import { clamp01 } from "./waterMath";
+
+/** calibration TBD — contamination added in a town of 250,000 (docs/plan/epidemic-cholera-and-water-security.md §7). */
+const METROPOLITAN_CONTAMINATION = 0.05;
 
 /** Capacities against demands, organic waste pathways, and whether intake and outfall mix. */
 export function computeWaterFlows(args: UrbanWaterInputs, carried: CarriedWaterState, links: WaterConnections) {
@@ -102,9 +111,19 @@ export function computeWaterFlows(args: UrbanWaterInputs, carried: CarriedWaterS
     dischargeRegulation
   });
 
-  const mixedUsePenalty = mixedLocal
-    ? 0.18 + organic.waterDischargeShare * 0.28 * (1 - dischargeRegulation * 0.7)
-    : organic.waterDischargeShare * 0.05 * (1 - sanitaryEngineering * 0.5);
+  const mixingShare = intakeMixingShare({
+    hasRiver: geography.hasRiver,
+    hasSeparateWastewaterRoute,
+    dischargeRegulation,
+    people
+  });
+  const mixedUsePenalty =
+    mixingShare * (0.18 + organic.waterDischargeShare * 0.28 * (1 - dischargeRegulation * 0.7)) +
+    (1 - mixingShare) * organic.waterDischargeShare * 0.05 * (1 - sanitaryEngineering * 0.5);
+  // Cesspits and dumping of a great town, beyond the waste demand that is full at 12,000 people.
+  const crowdingContamination = hasSeparateWastewaterRoute
+    ? 0
+    : metropolitanLoad(people) * METROPOLITAN_CONTAMINATION * (1 - sanitaryEngineering);
 
   return {
     maint,
@@ -126,7 +145,9 @@ export function computeWaterFlows(args: UrbanWaterInputs, carried: CarriedWaterS
     hasUpstreamIntake,
     hasSeparateWastewaterRoute,
     mixedLocal,
-    mixedUsePenalty
+    mixingShare,
+    mixedUsePenalty,
+    crowdingContamination
   };
 }
 
