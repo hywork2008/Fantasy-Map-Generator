@@ -1015,8 +1015,12 @@ export const MARKET_SETTING_DEFINITIONS = {
   wageSubsistenceMultiple: number(5, 1.5, 16, 0.5),
   /** Adult work days to make cheese of one 1,000 L milk lot in its cell (docs/plan/dairy-supply-use.md §7). */
   cheeseMakingDaysPerMilkLot: number(10, 1, 60, 1),
-  /** Most of its own milk, as cheese, a farm family eats with `ruralDairyUse` eat; the rest it sells. */
-  ruralCheeseEatShare: number(0.5, 0, 1, 0.05),
+  /**
+   * Most of its own milk, as cheese, a farm family eats with `ruralDairyUse` eat; the rest it sells. It was 0.5, to leave
+   * the towns some of a need of 25 kg a head that the herds could not meet; the need follows the milk now, and the cap
+   * only had the farms buy back their own cheese on account (docs/analytics/farm-cheese-20270102.md).
+   */
+  ruralCheeseEatShare: number(1, 0, 1, 0.05),
   /**
    * Most of their land's honey the farm families eat; they sell the rest (docs/plan/wine-buyers.md §8). With no limit
    * their kilogram a head took 84% of it, and the towns and mead-makers went short at 1.8 times the value.

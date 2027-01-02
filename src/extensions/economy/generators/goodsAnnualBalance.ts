@@ -217,6 +217,7 @@ function marketStocks(): NonNullable<GoodsAnnualBalanceMonth["openingStock"]> {
   const states: Record<number, Record<number, number>> = {};
   const staple = stapleFoodGoodId();
   const wool = getGoods().find(good => good.name === "Wool")?.i;
+  const cheese = getGoods().find(good => good.name === "Cheese")?.i;
   const cropIds = new Set(
     getGoods()
       .filter(good => good.tags?.includes("stapleCrop"))
@@ -239,6 +240,7 @@ function marketStocks(): NonNullable<GoodsAnnualBalanceMonth["openingStock"]> {
     }
     if (granary) for (const [goodId, stock] of Object.entries(granary)) put(state, Number(goodId), stock);
     if (wool !== undefined) put(state, wool, Math.max(0, market.homeWoolStock ?? 0));
+    if (cheese !== undefined) put(state, cheese, Math.max(0, market.homeCheeseStock ?? 0));
   }
   for (const [marketId, stocks] of farmStocks(staple)) {
     const state = marketState(findMarket(marketId));

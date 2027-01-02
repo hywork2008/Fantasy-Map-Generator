@@ -23,6 +23,7 @@ vi.mock("@/extensions/economy/economyContext", () => ({
   getMarkets: () => [market],
   getEconomicMonth: () => simulationMonth,
   getSimulationMonth: () => simulationMonth,
+  getSimulationYear: () => 1300,
   getUrbanWaterSystems: () => urbanWaterSystems,
   getGoods: () => [
     { i: 1, name: "Milk", tags: ["food", "freshFood"] },

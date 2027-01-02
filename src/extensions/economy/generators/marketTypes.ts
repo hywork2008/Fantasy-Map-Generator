@@ -62,6 +62,8 @@ export interface Market {
    * to a year's need, never sold to the market nor bought back (docs/plan/wool-export.md §6).
    */
   homeWoolStock?: number;
+  /** Cheese the farm families laid by for the months without milk, lots: what the market did not buy (homeCheese.ts). */
+  homeCheeseStock?: number;
   /**
    * The factor on the market's sheep target, moved once a year by its wool price over value
    * (woolHerdBalance.ts, docs/plan/wool-closed-market.md §2.1). Undefined reads as 1.

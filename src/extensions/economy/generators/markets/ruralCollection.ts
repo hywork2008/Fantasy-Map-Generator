@@ -15,6 +15,7 @@ import { withMarketPeopleCache } from "../foodProcessingLedger";
 import { sellGardenFlax } from "../gardenFlax";
 import { Goods, getFreshFoodProfile, isGoodEnabled } from "../goods-generator";
 import { getMonthlyHouseholdFuelDemands, getWoodSupplyMonthKey } from "../heating";
+import { settleHomeCheese } from "../homeCheese";
 import { getHouseTimberShare, getHousingRecipe } from "../housingRecipes";
 import { withGrazingAllocationCache } from "../husbandry";
 import { HOME_EATEN_YARD_MARKET_HEADS_PER_TOWNSPERSON_YEAR } from "../livestockHerdTargetPolicy";
@@ -59,6 +60,8 @@ export class RuralCollection {
     const marketIds = new Set(getMarkets().map(market => market.i));
     this.intake.woolDealerRoom = getWoolDealerRoom(getMarkets());
     this.intake.homeHoneyLeft = new Map();
+    this.intake.farmCheeseNeed = new Map();
+    this.intake.winterCheeseLeft = new Map();
     this.intake.woolPortRoom = getWoolBarterPortRoom();
     this.intake.woolIntakeCaps = getWoolIntakeCaps(this.network);
     // What the farms keep over the purchase cap is counted per month of intake.
@@ -124,6 +127,8 @@ export class RuralCollection {
       (marketId, burgId, goodId, units) => this.intake.addRuralOutput(marketId, burgId, goodId, units)
     );
 
+    const cheese = getGoods().find(good => good.name === "Cheese" && isGoodEnabled(good));
+    if (cheese) for (const market of getMarkets()) settleHomeCheese(market, cheese.i);
     settleCellFreshFood(this.network, this.intake, index.freshFood, monthIndex);
 
     for (const [marketId, totalsByState] of index.food) {

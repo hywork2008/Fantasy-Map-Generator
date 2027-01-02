@@ -227,6 +227,7 @@ function readGoods(): Record<string, number> {
   for (const market of getMarkets()) {
     add("home:flax", market.gardenFlaxStock);
     add("home:wool", market.homeWoolStock);
+    add("home:cheese", market.homeCheeseStock);
     for (const [cropId, units] of Object.entries(market.foodLedger?.parishGrainStore ?? {}))
       add(`parishGrain:${cropId}`, units);
     add("landTaxGrain", market.foodLedger?.landTaxStore);

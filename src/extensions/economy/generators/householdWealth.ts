@@ -85,7 +85,8 @@ export function moveFarmHoldings(previous: ArrayLike<number>, next: ArrayLike<nu
   const holds = (market: Market) =>
     (market.foodLedger?.ruralHouseholdWealth ?? 0) > 0 ||
     (market.gardenFlaxStock ?? 0) > 0 ||
-    (market.homeWoolStock ?? 0) > 0;
+    (market.homeWoolStock ?? 0) > 0 ||
+    (market.homeCheeseStock ?? 0) > 0;
   if (![...markets.values()].some(holds)) return;
   const people = new Map<number, number>();
   const moved = new Map<number, Map<number, number>>();
@@ -109,7 +110,8 @@ export function moveFarmHoldings(previous: ArrayLike<number>, next: ArrayLike<nu
         {
           purse: Math.max(0, market?.foodLedger?.ruralHouseholdWealth ?? 0),
           flax: Math.max(0, market?.gardenFlaxStock ?? 0),
-          wool: Math.max(0, market?.homeWoolStock ?? 0)
+          wool: Math.max(0, market?.homeWoolStock ?? 0),
+          cheese: Math.max(0, market?.homeCheeseStock ?? 0)
         }
       ];
     })
@@ -150,6 +152,12 @@ export function moveFarmHoldings(previous: ArrayLike<number>, next: ArrayLike<nu
       if (wool > 0) {
         from.homeWoolStock = rn((from.homeWoolStock ?? 0) - wool, 4);
         to.homeWoolStock = rn((to.homeWoolStock ?? 0) + wool, 4);
+      }
+      const cheese = Math.min(rn(amounts.cheese * share, 4), left.cheese);
+      left.cheese = rn(left.cheese - Math.max(0, cheese), 4);
+      if (cheese > 0) {
+        from.homeCheeseStock = rn((from.homeCheeseStock ?? 0) - cheese, 4);
+        to.homeCheeseStock = rn((to.homeCheeseStock ?? 0) + cheese, 4);
       }
     }
   }

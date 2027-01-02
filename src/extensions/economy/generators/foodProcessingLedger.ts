@@ -501,7 +501,7 @@ function getRaisinSeasonWeight(market: Market): number {
 }
 
 /** This month's store climate factor for a market (getStorageClimateLossMultiplier). */
-function getMarketStoreClimateFactor(market: Market): number {
+export function getMarketStoreClimateFactor(market: Market): number {
   const climate = getMarketClimate(market);
   const world = getWorldContext();
   const temperature = climate

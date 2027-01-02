@@ -23,6 +23,7 @@ import { GOOD_MEASURES } from "../goodMeasureCatalog";
 import { type Good, Goods, isGoodEnabled } from "../goods-generator";
 import { recordAnnualKeptWool, recordAnnualUnsold } from "../goodsAnnualBalance";
 import { recordGoodFlow } from "../goodsBalanceLedger";
+import { getMonthlyFarmCheeseNeed, keepHomeCheese, WINTER_CHEESE_MONTHS_KEPT } from "../homeCheese";
 import { readClaim, writeClaim } from "../marketClaims";
 import { observeMarketGoodMoney } from "../marketGoodMoney";
 import { getMarketRuralPopulation } from "../marketPopulation";
@@ -162,11 +163,25 @@ export class RuralIntake {
   /** Honey the farm families of each market still eat of their own this month; filled as a market's first lot comes. */
   homeHoneyLeft = new Map<number, number>();
 
+  /** A month of the farm families' cheese by market, counted once a collection. */
+  farmCheeseNeed = new Map<number, number>();
+
+  /** What the farm families of each market still lay by for the winter this month, before they sell. */
+  winterCheeseLeft = new Map<number, number>();
+
   constructor(private readonly network: MarketNetwork) {}
 
   /** What of a month's take the farms offer the market, once their homes have kept their own. */
   private offerAfterHomes(market: Market, good: Good, amount: number): number {
     if (good.name === "Wool") return keepHomeWool(market, amount);
+    if (good.name === "Cheese") {
+      const need = this.getFarmCheeseNeed(market);
+      const left = this.winterCheeseLeft.get(market.i) ?? need * WINTER_CHEESE_MONTHS_KEPT;
+      const part = Math.min(amount, left);
+      const kept = part - keepHomeCheese(market, good.i, part, need);
+      this.winterCheeseLeft.set(market.i, left - kept);
+      return amount - kept;
+    }
     if (good.name !== "Honey") return amount;
     const month =
       (getMarketRuralPopulation(getWorldContext(), market.i) * getHouseholdHoneyKilograms()) /
@@ -175,6 +190,15 @@ export class RuralIntake {
     const { offered, left } = keepHomeHoney(market, good, amount, this.homeHoneyLeft.get(market.i) ?? month);
     this.homeHoneyLeft.set(market.i, left);
     return offered;
+  }
+
+  private getFarmCheeseNeed(market: Market): number {
+    let need = this.farmCheeseNeed.get(market.i);
+    if (need === undefined) {
+      need = getMonthlyFarmCheeseNeed(market);
+      this.farmCheeseNeed.set(market.i, need);
+    }
+    return need;
   }
 
   addRuralOutput(
@@ -316,10 +340,16 @@ export class RuralIntake {
     // Whatever its price: woad's does not follow its stock, and stood over the value on a century of it.
     bought = Math.min(bought, getStockRoom(market, good, 0));
     if (bought < offered && HOME_EATEN_TREE_CROPS.has(good.name)) recordHomeEaten(market, good, offered - bought);
-    else if (bought < offered) {
-      market.unsoldRuralGoods ??= {};
-      market.unsoldRuralGoods[good.i] = rn((market.unsoldRuralGoods[good.i] ?? 0) + offered - bought, 4);
-      recordAnnualUnsold(market, good.i, offered - bought);
+    else {
+      const unsold =
+        good.name === "Cheese" && bought < offered
+          ? keepHomeCheese(market, good.i, offered - bought, this.getFarmCheeseNeed(market))
+          : offered - bought;
+      if (unsold > 0) {
+        market.unsoldRuralGoods ??= {};
+        market.unsoldRuralGoods[good.i] = rn((market.unsoldRuralGoods[good.i] ?? 0) + unsold, 4);
+        recordAnnualUnsold(market, good.i, unsold);
+      }
     }
     if (!(bought > 0)) return 0;
     this.payForRuralGood(market, good, marketGood, bought);

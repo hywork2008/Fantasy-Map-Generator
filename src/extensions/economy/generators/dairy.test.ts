@@ -52,7 +52,7 @@ describe("dairy (Milk -> Cheese, 2026-08-07 docs/plan/fauna-biome-realism.md §3
       table["0:Goats"] = { young: 0, breeding: 400, old: 0 };
       setHusbandryRequiredWorkers(new Float32Array([10]));
       setHusbandryWorkers(new Float32Array([10])); // full coverage, workerFactor 1
-      expect(getMilkOutput(0)).toBeCloseTo(11.015625, 5);
+      expect(getMilkOutput(0)).toBeCloseTo(8.71875, 5);
     });
 
     it("ignores non-dairy grazed species (Horses/Camels) even when present at the same cell", () => {

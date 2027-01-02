@@ -291,7 +291,7 @@
     "ruralChandlersPerThousand": 0.5,
     "wageSubsistenceMultiple": 5,
     "cheeseMakingDaysPerMilkLot": 10,
-    "ruralCheeseEatShare": 0.5,
+    "ruralCheeseEatShare": 1,
     "ruralHoneyEatShare": 0.5,
     "dairyTraditionHalfLifeYears": 10,
     "animalProteinCapGramsPerDay": 30,
