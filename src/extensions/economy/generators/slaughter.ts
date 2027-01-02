@@ -3,8 +3,8 @@
  *
  * Cattle, sheep, pigs and goats reach the market as live heads. This pass runs after
  * craft and before household demand, and turns whatever heads remain into their
- * carcass byproducts: rendered tallow by weight (tallowKgPerHead) and a hide per
- * cow. One carcass gives both. Horses, camels and
+ * carcass byproducts: rendered tallow by weight (tallowKgPerHead), a hide per
+ * cow, and the sheep- and goatskins the leather goods take. One carcass gives both. Horses, camels and
  * other draft animals are not food-tagged and stay in the market. Chickens stay
  * too: their catalog product is eggs, not a hide or tallow.
  *
@@ -31,9 +31,9 @@ import { postMarketCash, setMarketCash } from "./accounts";
 import { recordCountrysideFlow } from "./approachLedger";
 import { debitHouseholdWealth, getHouseholdWealth } from "./burgMarketLedgers";
 import { getMarketPriceLevel } from "./currencySufficiency";
-import { getMarketClimate, recordFoodMarketIntake } from "./foodProcessingLedger";
+import { getMarketClimate, getMarketPeople, recordFoodMarketIntake } from "./foodProcessingLedger";
 import { FARMGATE_PRICE_SHARE } from "./foodProduction";
-import { isRuralTallowCandlesHomeDip } from "./footwearDemand";
+import { getFootwearAnnualLotsPerPerson, isRuralTallowCandlesHomeDip } from "./footwearDemand";
 import { GOOD_MEASURES, WAIN_KG } from "./goodMeasureCatalog";
 import type { Good } from "./goods-generator";
 import { isGoodEnabled } from "./goods-generator";
@@ -55,6 +55,22 @@ import { getTownNeedsKept } from "./textileDemand";
  * for one; an older catalogue's Leather recipe, if it has one, wins.
  */
 const LEATHER_HEADS_PER_ROLL: Readonly<Record<string, number>> = { Cattle: 1 };
+
+/** Animals whose skins the glovers, pursers and whittawyers use. */
+const SOFT_SKIN_SPECIES: ReadonlySet<string> = new Set(["Sheep", "Goats"]);
+/** Sheep- or goatskins with the leather of a cowhide, by area: 5-9 square feet against 45-55 today. */
+export const SOFT_SKINS_PER_HIDE = 7;
+
+/**
+ * Leather rolls a month a market's glovers and pursers cut from sheep- and goatskin: `sheepGoatLeatherShare` of its
+ * people's leather goods. Only this much is taken in: the rest of the skins had no use in the market's goods, and the
+ * shoes of about 1300 were calf and cattle (docs/analytics/farm-leather-20270102.md).
+ */
+function getSoftSkinNeed(market: Market): number {
+  const share = getMarketSettings().sheepGoatLeatherShare;
+  const lots = share > 0 ? getFootwearAnnualLotsPerPerson("Leather Goods") : undefined;
+  return lots ? (getMarketPeople(market) * lots * share) / 12 : 0;
+}
 
 /**
  * Food-herd species slaughtered into carcass meat (and rendered tallow for ruminants).
@@ -291,8 +307,10 @@ export function settleSlaughter(eligibleCalfHeadsByMarket?: ReadonlyMap<number, 
   const farmTallowNeed = tallow ? getFarmTallowNeed() : new Map<number, number>();
   const farmLeatherNeed = leather ? getFarmLeatherNeed() : new Map<number, number>();
   const burgs = getWorldContext().pack.burgs ?? [];
+  const usesSoftSkins = goods.some(good => good.name === "Leather Goods" && isGoodEnabled(good));
   for (const market of getMarkets()) {
     let meatKg = 0;
+    let softSkins = 0;
     let marketTallow = 0;
     let marketLeather = 0;
     const lean = leanFactors.get(market.i) ?? 1;
@@ -304,10 +322,12 @@ export function settleSlaughter(eligibleCalfHeadsByMarket?: ReadonlyMap<number, 
       const leatherHeads = leather
         ? (singleIngredientHeads(leather, animal.i) ?? LEATHER_HEADS_PER_ROLL[animal.name])
         : undefined;
-      if (tallowKg === undefined && leatherHeads === undefined) continue;
+      const softSkin = SOFT_SKIN_SPECIES.has(animal.name);
+      if (tallowKg === undefined && leatherHeads === undefined && !softSkin) continue;
       const row = market.goods[animal.i];
       const heads = row?.stock ?? 0;
       if (!(heads > 0.001)) continue;
+      if (softSkin) softSkins += heads;
       setStock(row!, animal.i, 0, "slaughter.heads");
       recordGoodFlow({
         direction: "sink",
@@ -333,6 +353,14 @@ export function settleSlaughter(eligibleCalfHeadsByMarket?: ReadonlyMap<number, 
       result.leather = rn(result.leather + leatherUnits, 2);
       result.rennet += rennetUnits;
       meatKg += heads * getLivestockBodyProfile(animal.name, stateId, market.i).edibleMeatKg * carcass;
+    }
+    if (leather && usesSoftSkins && softSkins > 0) {
+      const soft = rn(Math.min(softSkins / SOFT_SKINS_PER_HIDE, getSoftSkinNeed(market)), 2);
+      if (soft > 0) {
+        credit(market, leather, soft);
+        result.leather = rn(result.leather + soft, 2);
+        result.leatherByMarket.set(market.i, soft);
+      }
     }
     if (leather && marketLeather > 0) {
       const kept = rn(Math.min(marketLeather, farmLeatherNeed.get(market.i) ?? 0), 2);

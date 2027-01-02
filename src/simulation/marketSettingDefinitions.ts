@@ -313,6 +313,8 @@ export const MARKET_SETTING_DEFINITIONS = {
   footwearPairsPerPerson: number(PER_PERSON_NEEDS.footwear.amount, 0, 4, 0.25),
   /** Leather in the leather goods other than shoes, as a share of the shoes' leather; 0 makes none. */
   leatherGoodsShare: number(0.5, 0, 2, 0.05),
+  /** Share of the leather goods cut from sheep- and goatskin, a cowhide for the rest (docs/analytics/farm-leather-20270102.md). */
+  sheepGoatLeatherShare: number(0.25, 0, 1, 0.05),
   /** Share of a market's hides that spoil each month of June to August, when tanners work the fields. */
   summerHideLoss: number(0.1, 0, 0.5, 0.01),
   /** The market pays the farm families for the hides, tallow and rennet of their slaughtered stock, or takes them free (docs/plan/byproduct-farmgate.md). */
@@ -487,9 +489,10 @@ export const MARKET_SETTING_DEFINITIONS = {
   /**
    * Months of the towns' use of hides, tallow and rennet at which their stock prices them at their value. 4 puts
    * Leather at 1.1-1.8 times its value once the town multiplier was gone, inside Rogers's hide prices of 1291-1310
-   * (docs/plan/arms-stockpile.md §9.13 H20, docs/analytics/price-followups-20261221.md).
+   * (docs/plan/arms-stockpile.md §9.13 H20, docs/analytics/price-followups-20261221.md). With more people to a cow the
+   * markets hold about two months, and 4 put the hides near three times their value (farm-leather-20270102.md).
    */
-  byproductPriceStockMonths: number(4, 1, 24, 1),
+  byproductPriceStockMonths: number(2, 1, 24, 1),
   /**
    * Months of a town's essentials (its food at the local retail price and an average month's fuel)
    * its households keep before spending on trades and services (docs/plan/town-household-reserve.md).

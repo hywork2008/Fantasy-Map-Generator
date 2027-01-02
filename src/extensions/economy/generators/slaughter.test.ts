@@ -208,6 +208,23 @@ describe("settleSlaughter", () => {
       expect(stall.goods[3]).toEqual({ stock: 0, price: 2.5 });
     });
 
+    it("takes in sheepskins only for the soft leather goods, seven to a hide", () => {
+      const skins = (sheep: number) => {
+        const stall = setUp(1000);
+        setGoods([
+          { i: 1, name: "Sheep", tags: ["food", "liveAnimal"], value: 1 },
+          { i: 2, name: "Leather", tags: ["clothing"], value: 0.16 },
+          { i: 3, name: "Leather Goods", tags: ["clothing"], value: 0.2, recipes: [{ 2: 1 }] }
+        ] as Good[]);
+        stall.goods[1].stock = sheep;
+        settleSlaughter();
+        return stall.goods[2]?.stock ?? 0;
+      };
+      expect(skins(7)).toBe(1);
+      // A thousand people's leather goods take 50 hides a year, a quarter of them in soft skins.
+      expect(skins(7000)).toBeCloseTo((50 * 0.25) / 12, 2);
+    });
+
     it("lets a poor town buy only from what is left after its next food bill, and the rest is eaten at home", () => {
       const stall = setUp(50);
       const budget = (50 - (people * getTownNeedLots(getGrainRation())) / 12) * MEAT_HOUSEHOLD_CASH_SHARE;

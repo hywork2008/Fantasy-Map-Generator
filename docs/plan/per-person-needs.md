@@ -44,7 +44,7 @@
 | 亜麻の衣服 | 亜麻 0.15 kg（2.16 kg の衣服で約0.07着分） | 市場の全員 | 同上 | 同上 | `clothingLinenKgPerPersonYear` |
 | 毛布 | 5人の家に2〜4枚、8年で入れ替え | 市場の全員 | 気温（5 °C 未満で+1、0 °C 未満でさらに+1） | 織り手（Wool Blankets） | `getBlanketsPerHousehold()`（textileHouseholdPolicy.ts） |
 | 靴 | 1足 | 全員（`footwearDemand` everyone） | — | 町の靴屋。農村の分の一部は村の靴屋（`ruralShoemakersPerThousand`、1,000人に2人） | `footwearPairsPerPerson`（市場の設定） |
-| 革の小物（帯・袋・手袋） | 靴の皮の0.5倍 | 全員 | — | 町の革細工 | `leatherGoodsShare` |
+| 革の小物（帯・袋・手袋） | 靴の皮の0.5倍（うち25%は羊・山羊の皮） | 全員 | — | 町の革細工 | `leatherGoodsShare`、`sheepGoatLeatherShare` |
 
 ### 2.4 住まい・燃料・灯り・洗い
 

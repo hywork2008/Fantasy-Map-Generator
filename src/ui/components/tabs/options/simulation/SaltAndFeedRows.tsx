@@ -40,6 +40,7 @@ export const SaltAndFeedRows = () => (
     <MarketSelectRow setting="footwearDemand" modes={FOOTWEAR_DEMAND_MODES} />
     <MarketSliderRow setting="footwearPairsPerPerson" />
     <MarketSliderRow setting="leatherGoodsShare" />
+    <MarketSliderRow setting="sheepGoatLeatherShare" />
     <MarketSelectRow setting="urbanHarvestHelp" modes={URBAN_HARVEST_HELP_MODES} />
     <MarketSliderRow setting="urbanHarvestHelpShare" />
     <MarketSelectRow setting="hayCatchUp" modes={HAY_CATCH_UP_MODES} />
