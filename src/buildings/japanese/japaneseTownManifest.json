@@ -880,6 +880,76 @@
       "sha256": "5d4baf264f2b4964df4ece3f6a8810fd33a2e7b2c7a3c9f9b5aaea43ff951469"
     },
     {
+      "id": "jp.foxes",
+      "file": "jp.foxes.glb",
+      "kind": "foxes",
+      "size": [
+        3,
+        1.4,
+        0.7
+      ],
+      "lods": [
+        {
+          "name": "lod0",
+          "triangles": 584,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.foxes.lod0.ishigaki",
+              "triangles": 24
+            },
+            "shikkui": {
+              "node": "jp.foxes.lod0.shikkui",
+              "triangles": 560
+            }
+          }
+        },
+        {
+          "name": "lod1",
+          "triangles": 440,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.foxes.lod1.ishigaki",
+              "triangles": 24
+            },
+            "shikkui": {
+              "node": "jp.foxes.lod1.shikkui",
+              "triangles": 416
+            }
+          }
+        },
+        {
+          "name": "lod2",
+          "triangles": 136,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.foxes.lod2.ishigaki",
+              "triangles": 24
+            },
+            "shikkui": {
+              "node": "jp.foxes.lod2.shikkui",
+              "triangles": 112
+            }
+          }
+        }
+      ],
+      "bounds": {
+        "min": [
+          -1.49,
+          -0.3,
+          -0.331
+        ],
+        "max": [
+          1.49,
+          1.36,
+          0.32
+        ]
+      },
+      "blender": "5.3.1",
+      "seed": 1,
+      "bytes": 58160,
+      "sha256": "acc618287e46d3f027f0b36596315c6c934ba5566a46e7e487d1718bff71128b"
+    },
+    {
       "id": "jp.gate",
       "file": "jp.gate.glb",
       "kind": "gate",
@@ -1698,6 +1768,104 @@
       "sha256": "9397a8a8b5e5f6316100c51fb3db667b038e0383674e20a71f1a7f0766554eda"
     },
     {
+      "id": "jp.inari",
+      "file": "jp.inari.glb",
+      "kind": "inari",
+      "size": [
+        1.9,
+        2.45,
+        2
+      ],
+      "lods": [
+        {
+          "name": "lod0",
+          "triangles": 908,
+          "meshes": {
+            "hiwada": {
+              "node": "jp.inari.lod0.hiwada",
+              "triangles": 88
+            },
+            "ishigaki": {
+              "node": "jp.inari.lod0.ishigaki",
+              "triangles": 32
+            },
+            "itakabe": {
+              "node": "jp.inari.lod0.itakabe",
+              "triangles": 44
+            },
+            "shikkui": {
+              "node": "jp.inari.lod0.shikkui",
+              "triangles": 36
+            },
+            "timber": {
+              "node": "jp.inari.lod0.timber",
+              "triangles": 708
+            }
+          }
+        },
+        {
+          "name": "lod1",
+          "triangles": 536,
+          "meshes": {
+            "hiwada": {
+              "node": "jp.inari.lod1.hiwada",
+              "triangles": 40
+            },
+            "ishigaki": {
+              "node": "jp.inari.lod1.ishigaki",
+              "triangles": 24
+            },
+            "itakabe": {
+              "node": "jp.inari.lod1.itakabe",
+              "triangles": 28
+            },
+            "timber": {
+              "node": "jp.inari.lod1.timber",
+              "triangles": 444
+            }
+          }
+        },
+        {
+          "name": "lod2",
+          "triangles": 164,
+          "meshes": {
+            "hiwada": {
+              "node": "jp.inari.lod2.hiwada",
+              "triangles": 16
+            },
+            "ishigaki": {
+              "node": "jp.inari.lod2.ishigaki",
+              "triangles": 12
+            },
+            "itakabe": {
+              "node": "jp.inari.lod2.itakabe",
+              "triangles": 28
+            },
+            "timber": {
+              "node": "jp.inari.lod2.timber",
+              "triangles": 108
+            }
+          }
+        }
+      ],
+      "bounds": {
+        "min": [
+          -0.95,
+          -0.5,
+          -1.031
+        ],
+        "max": [
+          0.95,
+          2.45,
+          1.057
+        ]
+      },
+      "blender": "5.3.1",
+      "seed": 1,
+      "bytes": 90200,
+      "sha256": "7cf9d847edb2e45be0868b39ca597d06e0efa11ad37fe4cc82397102b67b5c50"
+    },
+    {
       "id": "jp.inn",
       "file": "jp.inn.glb",
       "kind": "inn",
@@ -1810,6 +1978,506 @@
       "seed": 1,
       "bytes": 474112,
       "sha256": "201e900e4388df5c1170961c9a9963bbdcfa480215d286ea2f0bf49b06f8d7b7"
+    },
+    {
+      "id": "jp.jizo.hall",
+      "file": "jp.jizo.hall.glb",
+      "kind": "jizo",
+      "size": [
+        1.5,
+        2.1,
+        1.2
+      ],
+      "lods": [
+        {
+          "name": "lod0",
+          "triangles": 952,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.jizo.hall.lod0.ishigaki",
+              "triangles": 12
+            },
+            "itabuki": {
+              "node": "jp.jizo.hall.lod0.itabuki",
+              "triangles": 92
+            },
+            "itakabe": {
+              "node": "jp.jizo.hall.lod0.itakabe",
+              "triangles": 52
+            },
+            "shikkui": {
+              "node": "jp.jizo.hall.lod0.shikkui",
+              "triangles": 532
+            },
+            "timber": {
+              "node": "jp.jizo.hall.lod0.timber",
+              "triangles": 264
+            }
+          }
+        },
+        {
+          "name": "lod1",
+          "triangles": 432,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.jizo.hall.lod1.ishigaki",
+              "triangles": 12
+            },
+            "itabuki": {
+              "node": "jp.jizo.hall.lod1.itabuki",
+              "triangles": 40
+            },
+            "itakabe": {
+              "node": "jp.jizo.hall.lod1.itakabe",
+              "triangles": 52
+            },
+            "shikkui": {
+              "node": "jp.jizo.hall.lod1.shikkui",
+              "triangles": 216
+            },
+            "timber": {
+              "node": "jp.jizo.hall.lod1.timber",
+              "triangles": 112
+            }
+          }
+        },
+        {
+          "name": "lod2",
+          "triangles": 180,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.jizo.hall.lod2.ishigaki",
+              "triangles": 12
+            },
+            "itabuki": {
+              "node": "jp.jizo.hall.lod2.itabuki",
+              "triangles": 4
+            },
+            "itakabe": {
+              "node": "jp.jizo.hall.lod2.itakabe",
+              "triangles": 52
+            },
+            "shikkui": {
+              "node": "jp.jizo.hall.lod2.shikkui",
+              "triangles": 28
+            },
+            "timber": {
+              "node": "jp.jizo.hall.lod2.timber",
+              "triangles": 84
+            }
+          }
+        }
+      ],
+      "bounds": {
+        "min": [
+          -0.89,
+          -0.4,
+          -0.72
+        ],
+        "max": [
+          0.89,
+          2.12,
+          0.84
+        ]
+      },
+      "blender": "5.3.1",
+      "seed": 1,
+      "bytes": 82864,
+      "sha256": "fb70e8a4af28bcf4fa5410357c446dbcc61c666d5e2c4616f43f13dd0ad197b0"
+    },
+    {
+      "id": "jp.jizo.hall-bib",
+      "file": "jp.jizo.hall-bib.glb",
+      "kind": "jizo",
+      "size": [
+        1.5,
+        2.1,
+        1.2
+      ],
+      "lods": [
+        {
+          "name": "lod0",
+          "triangles": 1020,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.jizo.hall-bib.lod0.ishigaki",
+              "triangles": 12
+            },
+            "itabuki": {
+              "node": "jp.jizo.hall-bib.lod0.itabuki",
+              "triangles": 92
+            },
+            "itakabe": {
+              "node": "jp.jizo.hall-bib.lod0.itakabe",
+              "triangles": 52
+            },
+            "shikkui": {
+              "node": "jp.jizo.hall-bib.lod0.shikkui",
+              "triangles": 600
+            },
+            "timber": {
+              "node": "jp.jizo.hall-bib.lod0.timber",
+              "triangles": 264
+            }
+          }
+        },
+        {
+          "name": "lod1",
+          "triangles": 476,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.jizo.hall-bib.lod1.ishigaki",
+              "triangles": 12
+            },
+            "itabuki": {
+              "node": "jp.jizo.hall-bib.lod1.itabuki",
+              "triangles": 40
+            },
+            "itakabe": {
+              "node": "jp.jizo.hall-bib.lod1.itakabe",
+              "triangles": 52
+            },
+            "shikkui": {
+              "node": "jp.jizo.hall-bib.lod1.shikkui",
+              "triangles": 260
+            },
+            "timber": {
+              "node": "jp.jizo.hall-bib.lod1.timber",
+              "triangles": 112
+            }
+          }
+        },
+        {
+          "name": "lod2",
+          "triangles": 180,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.jizo.hall-bib.lod2.ishigaki",
+              "triangles": 12
+            },
+            "itabuki": {
+              "node": "jp.jizo.hall-bib.lod2.itabuki",
+              "triangles": 4
+            },
+            "itakabe": {
+              "node": "jp.jizo.hall-bib.lod2.itakabe",
+              "triangles": 52
+            },
+            "shikkui": {
+              "node": "jp.jizo.hall-bib.lod2.shikkui",
+              "triangles": 28
+            },
+            "timber": {
+              "node": "jp.jizo.hall-bib.lod2.timber",
+              "triangles": 84
+            }
+          }
+        }
+      ],
+      "bounds": {
+        "min": [
+          -0.89,
+          -0.4,
+          -0.72
+        ],
+        "max": [
+          0.89,
+          2.12,
+          0.84
+        ]
+      },
+      "blender": "5.3.1",
+      "seed": 1,
+      "bytes": 87660,
+      "sha256": "794c3361db9db3571a35b16b278bbe7ac36c4bef6047ceedea42e49cb490fd77"
+    },
+    {
+      "id": "jp.jizo.single",
+      "file": "jp.jizo.single.glb",
+      "kind": "jizo",
+      "size": [
+        0.7,
+        1.3,
+        0.6
+      ],
+      "lods": [
+        {
+          "name": "lod0",
+          "triangles": 732,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.jizo.single.lod0.ishigaki",
+              "triangles": 12
+            },
+            "shikkui": {
+              "node": "jp.jizo.single.lod0.shikkui",
+              "triangles": 600
+            },
+            "timber": {
+              "node": "jp.jizo.single.lod0.timber",
+              "triangles": 120
+            }
+          }
+        },
+        {
+          "name": "lod1",
+          "triangles": 272,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.jizo.single.lod1.ishigaki",
+              "triangles": 12
+            },
+            "shikkui": {
+              "node": "jp.jizo.single.lod1.shikkui",
+              "triangles": 260
+            }
+          }
+        },
+        {
+          "name": "lod2",
+          "triangles": 40,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.jizo.single.lod2.ishigaki",
+              "triangles": 12
+            },
+            "shikkui": {
+              "node": "jp.jizo.single.lod2.shikkui",
+              "triangles": 28
+            }
+          }
+        }
+      ],
+      "bounds": {
+        "min": [
+          -0.353,
+          -0.3,
+          -0.272
+        ],
+        "max": [
+          0.354,
+          1.298,
+          0.46
+        ]
+      },
+      "blender": "5.3.1",
+      "seed": 1,
+      "bytes": 55288,
+      "sha256": "9b7edd8de3750bc78d4ab6e9519fdc3fa6b19f4d9b9840f361a8fd155f953467"
+    },
+    {
+      "id": "jp.jizo.single-bib",
+      "file": "jp.jizo.single-bib.glb",
+      "kind": "jizo",
+      "size": [
+        0.7,
+        1.3,
+        0.6
+      ],
+      "lods": [
+        {
+          "name": "lod0",
+          "triangles": 800,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.jizo.single-bib.lod0.ishigaki",
+              "triangles": 12
+            },
+            "shikkui": {
+              "node": "jp.jizo.single-bib.lod0.shikkui",
+              "triangles": 668
+            },
+            "timber": {
+              "node": "jp.jizo.single-bib.lod0.timber",
+              "triangles": 120
+            }
+          }
+        },
+        {
+          "name": "lod1",
+          "triangles": 316,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.jizo.single-bib.lod1.ishigaki",
+              "triangles": 12
+            },
+            "shikkui": {
+              "node": "jp.jizo.single-bib.lod1.shikkui",
+              "triangles": 304
+            }
+          }
+        },
+        {
+          "name": "lod2",
+          "triangles": 40,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.jizo.single-bib.lod2.ishigaki",
+              "triangles": 12
+            },
+            "shikkui": {
+              "node": "jp.jizo.single-bib.lod2.shikkui",
+              "triangles": 28
+            }
+          }
+        }
+      ],
+      "bounds": {
+        "min": [
+          -0.353,
+          -0.3,
+          -0.272
+        ],
+        "max": [
+          0.354,
+          1.298,
+          0.46
+        ]
+      },
+      "blender": "5.3.1",
+      "seed": 1,
+      "bytes": 59804,
+      "sha256": "aa5578fc9a6683826f467a942c56e69443870e5371b641e798224dd923c20989"
+    },
+    {
+      "id": "jp.jizo.six",
+      "file": "jp.jizo.six.glb",
+      "kind": "jizo",
+      "size": [
+        3.3,
+        1.17,
+        0.6
+      ],
+      "lods": [
+        {
+          "name": "lod0",
+          "triangles": 2516,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.jizo.six.lod0.ishigaki",
+              "triangles": 20
+            },
+            "shikkui": {
+              "node": "jp.jizo.six.lod0.shikkui",
+              "triangles": 2496
+            }
+          }
+        },
+        {
+          "name": "lod1",
+          "triangles": 1308,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.jizo.six.lod1.ishigaki",
+              "triangles": 12
+            },
+            "shikkui": {
+              "node": "jp.jizo.six.lod1.shikkui",
+              "triangles": 1296
+            }
+          }
+        },
+        {
+          "name": "lod2",
+          "triangles": 180,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.jizo.six.lod2.ishigaki",
+              "triangles": 12
+            },
+            "shikkui": {
+              "node": "jp.jizo.six.lod2.shikkui",
+              "triangles": 168
+            }
+          }
+        }
+      ],
+      "bounds": {
+        "min": [
+          -1.62,
+          -0.4,
+          -0.3
+        ],
+        "max": [
+          1.62,
+          1.184,
+          0.3
+        ]
+      },
+      "blender": "5.3.1",
+      "seed": 1,
+      "bytes": 182816,
+      "sha256": "7f3b62b948b98b8281048338cae77d53031c2bec819840f1f193a2b5628e8539"
+    },
+    {
+      "id": "jp.jizo.six-bib",
+      "file": "jp.jizo.six-bib.glb",
+      "kind": "jizo",
+      "size": [
+        3.3,
+        1.17,
+        0.6
+      ],
+      "lods": [
+        {
+          "name": "lod0",
+          "triangles": 2924,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.jizo.six-bib.lod0.ishigaki",
+              "triangles": 20
+            },
+            "shikkui": {
+              "node": "jp.jizo.six-bib.lod0.shikkui",
+              "triangles": 2904
+            }
+          }
+        },
+        {
+          "name": "lod1",
+          "triangles": 1572,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.jizo.six-bib.lod1.ishigaki",
+              "triangles": 12
+            },
+            "shikkui": {
+              "node": "jp.jizo.six-bib.lod1.shikkui",
+              "triangles": 1560
+            }
+          }
+        },
+        {
+          "name": "lod2",
+          "triangles": 180,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.jizo.six-bib.lod2.ishigaki",
+              "triangles": 12
+            },
+            "shikkui": {
+              "node": "jp.jizo.six-bib.lod2.shikkui",
+              "triangles": 168
+            }
+          }
+        }
+      ],
+      "bounds": {
+        "min": [
+          -1.62,
+          -0.4,
+          -0.3
+        ],
+        "max": [
+          1.62,
+          1.183,
+          0.3
+        ]
+      },
+      "blender": "5.3.1",
+      "seed": 1,
+      "bytes": 209252,
+      "sha256": "37c83895a0b5c1ff33470aed73eb4076cf858b1c99bc31d5b2a42a570a3cec98"
     },
     {
       "id": "jp.kido",

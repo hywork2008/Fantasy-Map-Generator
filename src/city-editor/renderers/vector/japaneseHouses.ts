@@ -18,6 +18,7 @@ import type { VectorCityDocument } from "@/city-editor/types/vector/document";
 import { vectorHouseProfile } from "./houseAppearance";
 import { type JapaneseModel, japaneseFacilityModels, japaneseModelFabric } from "./japaneseModels";
 import type { VectorRenderSurface } from "./renderDataTypes";
+import { isEdo } from "./waysidePeriod";
 
 /** A workshop of one storey is this tall at its eaves. */
 const WORKSHOP_STOREY_METERS = 3;
@@ -86,7 +87,8 @@ export function japaneseWorkshops(
           ? japaneseFacilityModels(
               placement,
               polygons.map(p => p.outer),
-              precinctOf.get(id)
+              precinctOf.get(id),
+              isEdo(period)
             )
           : undefined;
       return [

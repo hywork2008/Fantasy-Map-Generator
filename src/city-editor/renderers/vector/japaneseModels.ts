@@ -193,7 +193,9 @@ export function japaneseFacilityModels(
   placement: VectorPlacement,
   [footprint, towerRing]: readonly (readonly Point[])[],
   /** The ground its precinct fills, where that is more than the placement's own site. */
-  ground: readonly Point[] = placement.site.outer
+  ground: readonly Point[] = placement.site.outer,
+  /** Whether its stone Jizo have bibs, and its Inari stone foxes. */
+  edo = false
 ): { building: JapaneseModel; precinct: JapaneseModel[] } | undefined {
   const facility = japaneseFacilityKind(placement.modelId),
     shrine = isShrine(facility),
@@ -229,7 +231,7 @@ export function japaneseFacilityModels(
     building,
     precinct: [
       ...(tower ? [tower] : []),
-      ...(sacred ? precinct(placement.id, ground, facility, lot, entrance?.connector.at(-1), tower?.center) : [])
+      ...(sacred ? precinct(placement.id, ground, facility, lot, entrance?.connector.at(-1), edo, tower?.center) : [])
     ]
   };
 }
@@ -262,6 +264,10 @@ const PRECINCT_PRIVIES: Readonly<Record<string, readonly string[]>> = {
   "head-temple": ["jp.tosu.large", "jp.tosu"],
   "village-temple": ["jp.privy.boards"]
 };
+/** What the Jizo of a temple keep clear of its wall and of its gate. */
+const JIZO_CLEAR = { wall: 1, way: 0.9 };
+/** The torii of an Inari behind its first, and how far apart they stand. */
+const INARI_TORII = { more: 2, apart: 1.5 };
 const TOSU = ["jp.tosu", "jp.privy.earthen"];
 const PRIVY_CLEAR = { wall: 1.1, building: 0.9, way: 4.4 };
 
@@ -272,6 +278,7 @@ function precinct(
   facility: string,
   { center, front: [fx, fy], width, depth }: Lot,
   wayOut: Point | undefined,
+  edo: boolean,
   /** Where its pagoda stands. */
   tower?: Point
 ): JapaneseModel[] {
@@ -367,11 +374,38 @@ function precinct(
         take(s, (size[1] - depth) / 2 + 2, size[0] + 2 * EAVES_METERS, size[1] + 2 * EAVES_METERS);
       }
     }
+  // Six Jizo by the gate, or one by a village temple's way in; none at a temple town's, of the True Pure Land school.
+  if (enclosed && !shrine && facility !== "head-temple") {
+    const part = `jp.jizo.${walled ? "six" : "single"}${edo ? "-bib" : ""}`,
+      [w, , d] = japaneseTownPart(part)!.size,
+      t = near - JIZO_CLEAR.wall - d / 2,
+      s = [-1, 1]
+        .map(side => way + side * (opening / 2 + JIZO_CLEAR.way + w / 2))
+        .find(
+          at =>
+            at - w / 2 > left + 1 &&
+            at + w / 2 < right - 1 &&
+            taken.every(([s0, s1, t0, t1]) => at + w / 2 < s0 || at - w / 2 > s1 || t + 1 < t0 || t - 1 > t1)
+        );
+    if (s !== undefined) {
+      // With their backs to the wall, toward the court.
+      lay(part, s, t, [0, -1]);
+      take(s, t - 0.4, w, d + 0.8);
+    }
+  }
   if (enclosed && !shrine) {
     const privy = precinctPrivy(PRECINCT_PRIVIES[facility] ?? TOSU, { left, right, back, near, way }, taken);
     if (privy) lay(privy.part, privy.s, privy.t);
   }
   if (shrine) lay("jp.torii", way, near);
+  // A quarter's Inari has more of them one behind another, and its foxes before the cell.
+  if (facility === "shrine" && id.includes(":hall:inari:")) {
+    for (let k = 1; k <= INARI_TORII.more && near - k * INARI_TORII.apart > depth / 2 + 3; k++) {
+      const share = k / (INARI_TORII.more + 1);
+      lay("jp.torii", way * (1 - share), near - k * INARI_TORII.apart);
+    }
+    if (edo && near > depth / 2 + 3) lay("jp.foxes", 0, depth / 2 + 1.6);
+  }
   // The hall the townspeople worship in stands before their guardian shrine, where its court has room.
   const hall = depth / 2 + WORSHIP_HALL.gap,
     worship =

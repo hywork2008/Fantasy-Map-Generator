@@ -271,7 +271,15 @@ export function japaneseFacilityRequests(
         use: "hazard",
         sacredGround: "temple"
       });
-  add("hall:shrine", Math.max(0, Math.round(population / 3000) - 1), "shrine", "hazard", "outskirts");
+  // The shrines of the quarters are Inari's, whose worship spread among merchants and warriors; a town has one at least.
+  add(
+    "hall:inari",
+    Math.max(population > VILLAGE_PEOPLE ? 1 : 0, Math.round(population / 3000) - 1),
+    "shrine",
+    "hazard",
+    "outskirts",
+    "Inari shrine"
+  );
   add("hall:meeting", Math.min(6, Math.floor(population / 1500)), "meeting-hall", "commerce", "core");
   if (road) add("hall:inn", Math.max(1, Math.round((population / 1000) * POST_TOWN_INNS)), "inn", "commerce", "core");
   for (const [trade, { label, per1000, building, outskirts }] of Object.entries(TOWN_TRADES)) {

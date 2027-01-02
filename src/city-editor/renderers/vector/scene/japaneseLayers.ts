@@ -11,6 +11,7 @@ import type { RackPlace } from "@/city3d/three/paddyPlan";
 import { GATE_ROLE } from "../earthBanks";
 import { PRIVY_ROLE } from "../privies";
 import type { VectorRenderData } from "../renderDataTypes";
+import { WAYSIDE_ROLE } from "../waysides";
 import type { MassingHouse } from "./sceneBuildings";
 import { RELIEF_LIFT_METERS, type SceneContext, type VectorSceneLayer } from "./sceneContext";
 
@@ -58,7 +59,8 @@ export const STREET_WALL_ROLES: ReadonlySet<string> = new Set([
   "plot-fence",
   "plot-hedge",
   "plot-earth-wall",
-  PRIVY_ROLE
+  PRIVY_ROLE,
+  WAYSIDE_ROLE
 ]);
 export const drawsStreetWalls = (data: VectorRenderData): boolean =>
   !!data.streetWalls?.length && fortificationPartsAvailable();

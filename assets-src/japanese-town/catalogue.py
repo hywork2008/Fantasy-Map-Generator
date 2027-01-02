@@ -11,6 +11,7 @@ import hedges
 import houses as h
 import pagodas
 import privies
+import waysides
 from carpentry import HEMP, INDIGO, MADDER, RUST
 
 PARTS = {}
@@ -127,6 +128,17 @@ for stalls in (2, 3):
     add(f"shared-privy.s{stalls}", "shared-privy", (0.92 * stalls, 2.3, 1.25), partial(privies.closet, width=0.92 * stalls, depth=1.25, stalls=stalls, seed=103 + stalls, half_doors=True))
 add("tosu", "tosu", (3.2, 3.9, 5.4), partial(privies.tosu, width=3.2, depth=5.4, bays=3, seed=108))
 add("tosu.large", "tosu", (4.4, 4.2, 8.4), partial(privies.tosu, width=4.4, depth=8.4, bays=4, seed=109))
+
+# By the streets (waysides.py): Inari's small shrine, and Jizo, bibbed from the Edo period on.
+add("inari", "inari", (1.9, 2.45, 2), waysides.inari)
+add("foxes", "foxes", (3, 1.4, 0.7), waysides.foxes)
+for name, width, height, depth, build in (
+    ("single", 0.7, 1.3, 0.6, waysides.jizo),
+    ("six", 3.3, 1.17, 0.6, partial(waysides.jizo, count=6, seed=6)),
+    ("hall", 1.5, 2.1, 1.2, waysides.jizo_hall),
+):
+    add(f"jizo.{name}", "jizo", (width, height, depth), build)
+    add(f"jizo.{name}-bib", "jizo", (width, height, depth), partial(build, bib=True))
 
 # The walls of a capital's blocks (enclosures.py), in runs of 6 m, and their gates.
 for style, top, thick in (("earth", 3.15, 1.64), ("white", 3.5, 1.8), ("lined", 3.83, 2.0)):

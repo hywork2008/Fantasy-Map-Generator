@@ -244,7 +244,7 @@ export function placeFacilitiesOnPlots(
       granted = (p: Plot) =>
         !capital ||
         p.frontage < JP_CAPITAL_TOWN_PROFILE.mansionFrontageMeters ||
-        /:hall:(temple|shrine)/.test(request.id),
+        /:hall:(temple|shrine|inari)/.test(request.id),
       limit =
         (japanesePagoda(japaneseFacilityKind(asset.id))
           ? MAX_PLOTS_PAGODA

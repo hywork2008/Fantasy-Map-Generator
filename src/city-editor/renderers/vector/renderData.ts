@@ -5,6 +5,7 @@ import {
   waterGateFootprint,
   waterGateLayout
 } from "@/buildings/fortifications/waterGateLayout";
+import { nearestOnPolyline, pointInPolygon } from "@/city-editor/generators/geom";
 import type { TownWaterKind } from "@/city-editor/generators/townWater";
 import { vectorAppearanceContext, vectorTownProfile } from "@/city-editor/generators/vector/generation/housingCulture";
 import { cropVectorCityToMap } from "@/city-editor/generators/vector/generation/mapCrop";
@@ -72,6 +73,7 @@ import { vectorTerrainMesh } from "./terrainMesh";
 import { townClimate, townFlora } from "./townFlora";
 import { vectorVillageProfile } from "./villageHouses";
 import { vectorWatermillSurfaces } from "./watermill";
+import { townWaysides, waysideSurface } from "./waysides";
 
 /** The parts of a water gate the plan shows; a grate and its windlass lie within their bay. */
 const WATER_GATE_PLAN: Partial<Record<WaterGatePlacement["role"], { color: string; elevation: number }>> = {
@@ -373,6 +375,23 @@ export function vectorRenderData(
       );
   // The harbour's own water plane, at the same level, stays for picking only.
   if (water?.length) for (const surface of surfaces) if (surface.pieceRole === "harbor-water") surface.hidden3d = true;
+  // The Jizo and the small shrines by the streets, on ground the rest leaves free.
+  const japaneseFabric = japaneseModelFabric(doc);
+  if (japaneseFabric && urban && stage === "housing") {
+    const waysides = townWaysides(doc, japaneseFabric, surfaces, { center, extent });
+    if (waysides.rings.length) {
+      surfaces.push(waysideSurface(waysides.rings));
+      streetWalls.push(...waysides.models);
+      const kept = yardTrees.filter(
+        ({ point }) =>
+          !waysides.rings.some(
+            ring =>
+              pointInPolygon(point, ring) || nearestOnPolyline(point, [...ring, ring[0]]).dist < WAYSIDE_TREE_METERS
+          )
+      );
+      yardTrees.splice(0, yardTrees.length, ...kept);
+    }
+  }
   // Burgage yards, walls, venelles and yard trees lie on the ground: in the 2D plan they come before every building,
   // or a facility placed before its street block's yards would be drawn under them.
   const ground = surfaces.filter(s => s.featureKind === "burgage");
@@ -535,6 +554,9 @@ export function vectorRenderData(
       : {})
   };
 }
+
+/** How far a garden's tree keeps from a Jizo or a small shrine. */
+const WAYSIDE_TREE_METERS = 1.6;
 
 /** The drawn square: the frame, or the bounds of what a document without a site holds. */
 function drawnExtent(doc: VectorCityDocument): { extent: number; center: Point } {
