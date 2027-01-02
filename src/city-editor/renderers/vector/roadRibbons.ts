@@ -70,6 +70,16 @@ export function vectorRoadRibbons(
       .map(c => doc.paths[c.pathId])
       .find(p => p && pathIsClosed(p)),
     wallRing = wall ? samplePath(wall).map(s => s.point) : null,
+    // A street block across the map's edge keeps its lanes whole: they are drawn to the edge, as the 2D sheet cuts them.
+    half = doc.frame.extentMeters / 2,
+    [x, y] = doc.site?.center ?? [0, 0],
+    beyondMap = (p: Point) => !!doc.site && Math.max(Math.abs(p[0] - x), Math.abs(p[1] - y)) > half + 1e-3,
+    sheet: Point[] = [
+      [x - half, y - half],
+      [x + half, y - half],
+      [x + half, y + half],
+      [x - half, y + half]
+    ],
     ribbons: RoadRibbon[] = [];
   const emit = (
     line: Point[],
@@ -80,7 +90,9 @@ export function vectorRoadRibbons(
   ) => {
     if (!(widthMeters > 0) || line.length < 2) return;
     const cuts = extraCutouts.length ? [...water, ...extraCutouts] : water;
-    for (const run of dryRuns(line, cuts))
+    for (const run of (line.some(beyondMap) ? clipPolylineToInterior(line, sheet) : [line]).flatMap(part =>
+      dryRuns(part, cuts)
+    ))
       if (run.length >= 2)
         ribbons.push({
           centerline: run.map(p => [p[0], p[1]] as const),

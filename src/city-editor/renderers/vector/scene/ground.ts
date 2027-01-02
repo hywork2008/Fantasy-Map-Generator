@@ -77,13 +77,20 @@ const sheet = ({ center: [x, y], extentMeters }: VectorRenderData): VectorPolygo
   };
 };
 
-/** The town's trodden earth on level ground, with `cutouts` left open; none when its outlines cannot be joined. */
+/** The town's trodden earth on level ground, with `cutouts` left open; none when its outlines cannot be joined. Only on
+ * the sheet: towns saved before their built-up land was cut to the map still hold the land beyond it. */
 function flatTownEarth(data: VectorRenderData, cutouts: VectorPolygon[]): VectorPolygon[] {
   const base = data.baseGround;
   if (!base?.town.length) return [];
+  const land = base.town.flat(),
+    half = data.extentMeters / 2 + 1e-3,
+    past = land.some(({ outer }) =>
+      outer.some(p => Math.max(Math.abs(p[0] - data.center[0]), Math.abs(p[1] - data.center[1])) > half)
+    );
   try {
+    const joined = regionBoolean(land, [], "union", false);
     return regionBoolean(
-      regionBoolean(base.town.flat(), [], "union", false),
+      past ? regionBoolean(joined, [sheet(data)], "intersection", false) : joined,
       [...castleGreens(base.castles), ...cutouts],
       "difference",
       false

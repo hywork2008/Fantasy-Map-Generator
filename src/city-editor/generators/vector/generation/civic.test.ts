@@ -18,6 +18,7 @@ import { allVectorWater } from "@/city-editor/generators/vector/geometry/water";
 import { vectorOccupiedSites } from "@/city-editor/generators/vector/occupancy";
 import { parseVectorDocument, serializeVectorDocument } from "@/city-editor/services/io/vector/documentCodec";
 import { vectorInputFromEditor } from "./editorInput";
+import { cropVectorCityToMap } from "./mapCrop";
 import { DEFAULT_VECTOR_GENERATION, generateVectorSkeleton } from "./pipeline";
 import { DEFAULT_VECTOR_URBAN, generateVectorUrban } from "./urban";
 
@@ -92,8 +93,8 @@ describe("default standalone civic land and city envelope", () => {
       area = regionArea(wall);
     expect(Math.abs(area / plan.targetAreaM2 - 1)).toBeLessThan(0.1);
     expect(city.frame.extentMeters).toBe(Math.max(frame.extentMeters, plan.extentMeters));
-    // The skeleton may grow the site (the shanty faubourg, P6h); the urban stage keeps it.
-    expect(city.urban!.domain).toEqual(skeleton.site!.domain);
+    // The skeleton may grow the site (the shanty faubourg, P6h); the urban stage keeps it, cut to the map.
+    expect(city.urban!.domain).toEqual(cropVectorCityToMap(skeleton).site!.domain);
     expect(city.urban!.report.unplacedPopulation).toBe(0);
     expect(city.urban!.report.requiredFacilities).toBe(0);
     const reserved = featureReservations(city);

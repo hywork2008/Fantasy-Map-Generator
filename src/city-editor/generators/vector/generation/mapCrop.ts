@@ -590,7 +590,10 @@ export function cropVectorCityToMap(input: VectorCityDocument): VectorCityDocume
       };
     // A millhouse stands on the site's land, which ends at the map's edge.
     if (env.watermills)
-      env.watermills = env.watermills.filter(w => doc.paths[w.riverId] && w.millhousePolygon.every(inside));
+      env.watermills = env.watermills
+        .filter(w => doc.paths[w.riverId] && w.millhousePolygon.every(inside))
+        // Its weir runs slantwise across the river: one that reaches past the edge is left out.
+        .map(({ weir, ...mill }) => (weir?.points.every(inside) ? { ...mill, weir } : mill));
     // A mill's sweep and the gallows' yard stand whole on the map, as they are sited.
     if (env.landmarks)
       env.landmarks = {
@@ -689,11 +692,13 @@ export function cropVectorCityToMap(input: VectorCityDocument): VectorCityDocume
     // A facility counts once, by its main building (its rear works is the same facility).
     reported = (id: string) =>
       input.placements[id]?.building?.kind === "facility" && !input.placements[id].building!.annexOf;
+  // The built-up land as the site's: the 3D ground is laid on it (docs/plan/ce-meshless-map-base-ground.md).
+  urban.domain = clip(urban.domain);
   urban.ownedPaths = urban.ownedPaths.filter(id => doc.paths[id]);
   const owned = urban.ownedPlacements;
   urban.ownedPlacements = owned.filter(id => doc.placements[id]);
   if (urban.wells) {
-    const wells = urban.wells.filter(w => !beyond(w.footprint));
+    const wells = urban.wells.filter(w => w.footprint.every(inside));
     if (wells.length) urban.wells = wells;
     else delete urban.wells;
   }
