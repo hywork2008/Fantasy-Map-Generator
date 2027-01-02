@@ -272,6 +272,13 @@ const GeoJsonImportContent: React.FC = () => {
             checked={options.generateMilitary}
             onChange={generateMilitary => setOptions({ ...options, generateMilitary })}
           />
+          <CheckboxRow
+            id="geoJsonImportTownMigration"
+            label={label("enableTownMigration")}
+            tip={label("enableTownMigrationTip")}
+            checked={options.enableTownMigration}
+            onChange={enableTownMigration => setOptions({ ...options, enableTownMigration })}
+          />
         </SettingsTable>
         <details>
           <summary>{label("placing")}</summary>

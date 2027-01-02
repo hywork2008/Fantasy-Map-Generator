@@ -79,6 +79,9 @@ function applyImport(world: WorldContext, request: GeoJsonApplyRequest): GeoJson
     if (document.historicalPeriod) world.options.historicalPeriod = document.historicalPeriod;
     syncSimulationClockFromOptions();
   }
+  // Before the extensions' rebuild, which gives the towns their people and jobs by this setting.
+  if (options.enableTownMigration && document.towns.some(town => (town.population ?? town.fmgPopulation) !== undefined))
+    world.options.ruralUrbanMigration = "megacity";
 
   // The new states take the numbers after the old ones' (applyStates); one without land takes none.
   const placed = new Set(plan.states.owner);

@@ -2495,6 +2495,8 @@
       "generateProvincesTip": "Divides the land of states with two towns or more",
       "generateMilitary": "Raise armies for the new states",
       "generateMilitaryTip": "Without it the new states start with no regiments",
+      "enableTownMigration": "Keep great towns filled by migrants",
+      "enableTownMigrationTip": "If the files give towns their population, sets this map's Settlement growth to Megacity: rural people move to towns, which would otherwise slowly shrink. It can be changed later in the Simulation options. Needs Economy enabled",
       "placing": "Coasts, small states and towns",
       "unassigned": "Land outside every border",
       "unassignedTip": "The coast of the files never matches the map's exactly, which leaves gaps along the shore",

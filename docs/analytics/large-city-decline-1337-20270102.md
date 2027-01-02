@@ -51,4 +51,4 @@
 
 原因 1 の病死は、史料に合わせて下げた。パリは年 1.36% → 0.44%、ロンドンは 0 → 0.09%。上の表は修正前の値である。式と実測は [epidemic-cholera-and-water-security.md](../plan/epidemic-cholera-and-water-security.md) の §7。
 
-原因 4〜6（`megacity` の移住・求人・収容上限）も直した。14 か月で 4 万人以上の都市は −0.9% → +0.7%。原因 6 の推測（都市の食料を数えないので作付けが減る）は正しかった。内容は [megacity-food-import-economy.md](../plan/megacity-food-import-economy.md) の §4.8。原因 2（既定の `independent` に移住が無い）と 3（冬の燃料不足）、市場の広さは残っている。
+原因 4〜6（`megacity` の移住・求人・収容上限）も直した。14 か月で 4 万人以上の都市は −0.9% → +0.7%。原因 6 の推測（都市の食料を数えないので作付けが減る）は正しかった。内容は [megacity-food-import-economy.md](../plan/megacity-food-import-economy.md) の §4.8。原因 2（既定の `independent` に移住が無い）は、都市の人口を取り込む時に `megacity` へ切り替えて避ける（[geojson-importer.md](../plan/geojson-importer.md)）。3（冬の燃料不足）と市場の広さは残っている。

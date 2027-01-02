@@ -481,6 +481,7 @@ $$\text{実人口（人）} = \text{Burg.population} \times \text{worldContext.p
   - 構成：適用の本体は `src/generators/geoJsonApply.ts`（都市は `geoJsonApplyTowns.ts`、国・関係・州は `geoJsonApplyStates.ts`）。コマンドの型と登録は `src/runtime/worldCommands/geoJsonImport.ts`。拡張の作り直しと巻き戻しを含む入口は `src/simulation/geoJsonImport.ts` の `importGeoJsonIntoWorld()` で、G3 の画面はこれを呼ぶ。
   - 実装で決めた点：
     - **既存の都市は既定で残す**（`existingTowns: "keep"`）。史実のファイルは国の数より都市が少ないことが多い（1337 年は 96 国に 42 都市）ため。同じセルにある都市は、番号と場所の歴史を残して史実の都市になる。`"remove"` を選ぶと、ファイルの都市だけを残す。
+    - **都市の人口を取り込むと、集落の成長（`ruralUrbanMigration`、新しい地図での既定は `independent`）を `megacity` にする**（`enableTownMigration`、既定でオン。2027-01-02）。移住の無い地図では、史実の大都市が少しずつ減るため（[計測](../analytics/large-city-decline-1337-20270102.md)）。人口が 1 つも無いファイルでは変えない。変えるのはその地図の値だけで、次の地図の既定や固定（ロック）には触れない。Economy が無効なら効果は無い。
     - **全ての国に首都を置く**。ファイルの指定、自国で最大の都市、国の中心に新しく建てる都市、の順に選ぶ。
     - **古い国と都市の番号は再利用しない**。`removed` の記録として残し、新しい国には続きの番号を付ける。§6.1 の「残骸を残さない」から変えた。番号を詰めると、拡張が番号で持つ古い値が、同じ番号の新しい国や都市に付いてしまい、保存の検証にも失敗したため。
     - ファイルに州が無い土地は、既存の州生成で分ける。ファイルの州は一時的に `lock` して守る。

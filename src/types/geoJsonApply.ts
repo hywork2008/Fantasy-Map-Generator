@@ -10,12 +10,18 @@ export interface GeoJsonApplyOptions {
   readonly generateProvinces: boolean;
   /** Raises armies for the new states. Without it they have none. */
   readonly generateMilitary: boolean;
+  /**
+   * Turns the map's `ruralUrbanMigration` to "megacity" when the file gives towns their people: great towns of
+   * the past lived on migrants and shrink without them. Without it the map keeps its own setting.
+   */
+  readonly enableTownMigration: boolean;
 }
 
 export const DEFAULT_GEO_JSON_APPLY_OPTIONS: GeoJsonApplyOptions = {
   existingTowns: "keep",
   generateProvinces: true,
-  generateMilitary: true
+  generateMilitary: true,
+  enableTownMigration: true
 };
 
 /** A document and the plan made from it for the map as it is now. */

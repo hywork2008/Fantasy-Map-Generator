@@ -2495,6 +2495,8 @@
       "generateProvincesTip": "都市が 2 つ以上ある国の土地を分ける",
       "generateMilitary": "新しい国に軍隊を作る",
       "generateMilitaryTip": "外すと、新しい国は連隊を持たずに始まる",
+      "enableTownMigration": "大都市の人口を移民で保つ",
+      "enableTownMigrationTip": "ファイルに都市の人口があれば、この地図の「集落の成長」を「巨大都市」に変える。農村の人が町へ移り、そのままでは少しずつ減る大都市の人口を保つ。後からシミュレーションの設定で変えられる。経済拡張が必要",
       "placing": "海岸・小さな国・都市の置き方",
       "unassigned": "どの国境にも入らない土地",
       "unassignedTip": "ファイルの海岸線は地図と少しずれるので、沿岸に隙間が残る",

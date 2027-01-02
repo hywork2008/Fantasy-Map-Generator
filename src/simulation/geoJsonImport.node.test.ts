@@ -121,6 +121,7 @@ it("puts the whole world back when the import fails halfway", async () => {
       Array.from(cells.state),
       routes.length,
       simulationContext.currentYear,
+      worldContext.options.ruralUrbanMigration,
       simulationContext.extensions.economy
     ]);
   };
@@ -138,6 +139,7 @@ it("replaces the states and keeps the world whole through time and a reload", as
   const { pack } = worldContext;
   const oldStates = pack.states.length;
   const townsBefore = pack.burgs.filter(burg => burg.i && !burg.removed).length;
+  worldContext.options.ruralUrbanMigration = "independent";
   const result = await run(createRequest());
   expect(result.issues).toEqual([]);
   expect(findContradictions()).toEqual([]);
@@ -172,12 +174,21 @@ it("replaces the states and keeps the world whole through time and a reload", as
   await loadWorld(host, await host.saveArchive());
   expect(findContradictions()).toEqual([]);
   expect(worldContext.pack.states[england.i].name).toBe("England");
+  // The file gives towns their people, so migrants keep them up, also after the reload.
+  expect(worldContext.options.ruralUrbanMigration).toBe("megacity");
 });
 
 it("founds a capital for a state left without a town", async () => {
+  worldContext.options.ruralUrbanMigration = "independent";
   const result = await run(
-    createRequest({ existingTowns: "remove", generateProvinces: false, generateMilitary: false })
+    createRequest({
+      existingTowns: "remove",
+      generateProvinces: false,
+      generateMilitary: false,
+      enableTownMigration: false
+    })
   );
+  expect(worldContext.options.ruralUrbanMigration).toBe("independent");
   const { burgs, states, provinces } = worldContext.pack;
   // Economy founds its mining towns anew afterwards.
   const towns = burgs.filter(burg => burg.i && !burg.removed && burg.group !== MINING_TOWN_GROUP);
