@@ -15,6 +15,32 @@
 
 地図の日付より後の出来事は予定として地図に保存され、時間を進めるとその日に年表へ加わる。開戦・休戦・条約の日には、`relation_after` のとおりに 2 国の関係も変わる。軍隊・人口・領土は変わらない。月までしか分からない出来事は、その月の 1 日に起こる。
 
+## 国境も取り込む使い方
+
+国境は Cliopatria（CC BY 4.0）から 1 年分を切り出して使う。元のデータも切り出した結果も、ここには置いていない。
+
+1. [Cliopatria v0.2.2](https://github.com/Seshat-Global-History-Databank/cliopatria/tree/v0.2.2) の `cliopatria.geojson.zip`（47 MB）を取得して展開する。
+2. `node scripts/buildHundredYearsWarBorders.mjs <cliopatria.geojson> --year 1337` を実行する。結果は Git 管理外の `docs/analytics/raw/hundred-years-war/borders-1337.geojson` に出る。1454 年も同じように作れる。
+3. 標高地図 `europe`、時代「中世後期」、同じ年、文化の組「ヨーロッパ」（`culturesSet: "european"`）、文化の数 15 で地図を作る。
+4. Tools の「GeoJSON を取り込む」でそのファイルを選ぶ。続けて年表の画面が開く。
+
+補正は次の表で行う。
+
+| ファイル | 内容 |
+| :--- | :--- |
+| [`polities.csv`](./polities.csv) | Cliopatria の国ごとの補正。表示する名前、宗主（`member_of`。`-` は無し）、首都、文化。`from_year`・`to_year` はその行を使う年で、空なら全ての年 |
+| [`seats.csv`](./seats.csv) | 年表に出ない首都と主要都市。座標は Wikidata（CC0 1.0） |
+| [`relations.csv`](./relations.csv) | 出典を確かめた 2 国の関係。無い組は中立になる |
+
+首都が国の図形から 50 km を超えて離れている時や、その年に無い国を `relations.csv` が指す時は、スクリプトが止まる。文化の名前は FMG の架空の文化（`Angshire` は英語、`Luari` はフランス語など）で、地図に同じ名前の文化が無いと使われない。
+
+### 国境の限界
+
+- Cliopatria の名前には、場所と合わないものがある。1337 年の `Kingdom of Arles` はブルゴーニュ公領、`Earldom of Desmond` はアルスター、1454 年の `Kalmar Union` はデンマークとノルウェー、`House of Oldenburg` はスウェーデンの位置にある。位置を確かめて名前を直した。
+- 神聖ローマ帝国の小国は 1 つの国にまとまっている。トリーアの図形は、史実に無いニュルンベルクの周りを含む。
+- ガスコーニュは、イングランドの飛び地として入っている。カスティヨンはペリゴールに入る。
+- 都市の人口は入れていない。自由に使える史料を選んでいないためで、ロンドンやパリも生成された値になる。
+
 ## 列
 
 | 列 | 意味 |

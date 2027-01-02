@@ -1,0 +1,109 @@
+cliopatria_name,from_year,to_year,name,member_of,capital_key,culture_key,notes
+Kingdom of England,,,,,london,Angshire,"Includes Gascony and Bayonne in 1337, as an exclave"
+Kingdom of France,,,,,paris,Luari,
+Kingdom of Arles,,1374,Duchy of Burgundy,,dijon,Luari,Lies on the duchy: holds Dijon and is a member of France
+Duchy of Burgundy,1375,,,,dijon,Luari,
+Free County of Burgundy,,,County of Franche-Comté,,besancon,Luari,Renamed so that it does not share the name Burgundy; Artois was held with it
+Duchy of Aquitaine,,1351,Kingdom of France,,,,"Lies in Limousin, not in the duchy of the English king; joined to France"
+County of Flanders,,,,,ghent,Shwazen,
+Duchy of Brittany,,,,,vannes,Keltan,
+House of Bourbon,,,Duchy of Bourbon,,moulins,Luari,
+County of Auvergne,,1351,,,clermont-ferrand,Luari,
+County of Auvergne,1352,,County of Boulogne,,,Luari,Lies round Boulogne in 1454: the same counts held both
+County of Foix,,,,,foix,Luari,
+County of Armagnac,,,,,auch,Luari,
+County of Périgord,,,,,perigueux,Luari,
+County of Blôis,,,County of Blois,,blois,Luari,Spelling
+Dauphiné,,,,,grenoble,Luari,
+Capetian House of Anjou,,,County of Provence,-,aix-en-provence,Luari,"Lies in Provence, held by the king of Naples; not a fief of France"
+House of Valois-Anjou,,,Duchy of Anjou,,angers,Luari,
+County of Maine,,,,,le-mans,Luari,
+County of Nevers,,,,,nevers,Luari,
+County of Touraine,,,,,limoges,Luari,Lies in Limousin; name kept
+Comtat Venaissin,,,,,avignon,Luari,"The popes resided in Avignon, which the area holds"
+Principality of Orange,,,,,orange,Luari,
+County of Savoy,,,,,chambery,Luari,
+Duchy of Savoy,,,,,chambery,Luari,
+Kingdom of Scotland,,,,,edinburgh,Keltan,
+Earldom of Desmond,1333,1343,Earldom of Ulster,,,Keltan,Lies in Ulster
+Crown of Castile,,,,,burgos,Astellian,
+Crown of Aragon,,,,,zaragoza,Astellian,
+Kingdom of Majorca,,,,,perpignan,Astellian,
+Kingdom of Navarre,,,,,pamplona,Euskati,
+Kingdom of Portugal,,,,,lisbon,Portuzian,
+Emirate of Granada,,,,,granada,,
+Kingdom of Naples,,,,,naples,Tallian,
+Kingdom of Sicily,,,,,palermo,Tallian,
+Papal States,,,,,rome,Tallian,
+Republic of Florence,,,,,florence,Tallian,
+Republic of Genoa,,,,,genoa,Tallian,
+Republic of Pisa,,,,,pisa,Tallian,
+Republic of Venice,,,,,venice,Tallian,
+Duchy of Milan,,,,,milan,Tallian,
+Giudicato of Arborea,,,,,oristano,Tallian,
+Patriarchate of Aquileia,,,,,udine,Tallian,
+Holy Roman Empire Minor States,,,,,,Shwazen,Hundreds of small states as one area; not split
+Swiss Confederation,,,,,lucerne,Shwazen,
+Kingdom of Bohemia,,,,,prague,Slovan,
+House of Habsburg,,1449,Duchy of Austria,,vienna,Shwazen,
+House of Habsburg,1450,,,,vienna,Shwazen,Also holds Bohemia and Hungary
+Margraviate of Brandenburg,,,,,berlin,Shwazen,
+Electorate of Brandenburg,,,,,berlin,Shwazen,
+House of Ascania,,,,,wittenberg,Shwazen,
+Electorate of Trier,,,,,trier,Shwazen,Also covers land round Nuremberg that was not Trier's
+House of Luxembourg,,1353,County of Luxembourg,,luxembourg-city,Shwazen,
+County of Brabant,,,Duchy of Brabant,,brussels,Shwazen,A duchy since the 12th century
+County of Holland,,,,,the-hague,Shwazen,
+Duchy of Bavaria,,,,,munich,Shwazen,
+Duchy of Lorraine,,,,,nancy,Luari,
+Kingdom of Poland,,,,,krakow,Slovan,
+Duchy of Masovia,,,,,plock,Slovan,
+House of Jagiellon,,,,,krakow,Slovan,
+Teutonic Order,,,,-,malbork,Shwazen,Not a vassal of a state on the map
+Livonian Conference,,,,,riga,Shwazen,
+Grand Duchy of Lithuania,,,,,vilnius,Slovan,
+Kingdom of Galicia-Volhynia,,,,,volodymyr,Slovan,
+Kingdom of Hungary,,,,,visegrad,Vengrian,
+Kingdom of Denmark,,,,,roskilde,Norse,
+Kingdom of Sweden,,,,,stockholm,Norse,
+Old Kingdom of Norway,,,Kingdom of Norway,,oslo,Norse,
+Kalmar Union,1450,1460,Kingdom of Denmark,-,copenhagen,Norse,Holds Copenhagen and Oslo but not Stockholm
+House of Oldenburg,1450,1460,Kingdom of Sweden,-,stockholm,Norse,Holds Stockholm; Sweden had its own king in 1454
+Novgorod Republic,,,,,veliky-novgorod,Slovan,
+Pskov Republic,,,,,pskov,Slovan,
+Grand Principality of Moscow,,,,,moscow,Slovan,
+Principality of Tver,,,,,tver,Slovan,
+Principality of Smolensk,,,,,smolensk,Slovan,
+Nizhny Novgorod,,,,,,Slovan,The area lies 59 km from the town
+Principality of Vladimir-Suzdal,,,,,vladimir,Slovan,
+Kingdom of Serbia,,,,,skopje,Slovan,
+Serbian Despots,,,Despotate of Serbia,,smederevo,Slovan,
+Banate of Bosnia,,,,,visoko,Slovan,
+Kingdom of Bosnia,,,,,jajce,Slovan,
+Republic of Ragusa,,,,,dubrovnik,Slovan,
+Second Bulgarian Empire,,,,,veliko-tarnovo,Slovan,
+Principality of Wallachia,,1351,,,curtea-de-arges,Romian,
+Principality of Wallachia,1352,,,,targoviste,Romian,
+Principality of Moldavia,,,,,suceava,Romian,
+Byzantine Empire,,,,,constantinople,Elladan,
+Despotate of Epirus,,,,,arta,Elladan,
+Empire of Trebizond,,,,,trabzon,Elladan,
+Catalan Company,,,,,thebes,Elladan,
+Kingdom of Cyprus,,,,,nicosia,Elladan,
+Principality of Theodoro,,,,,,Elladan,
+Ottoman Empire,,1368,,,bursa,Turchian,
+Ottoman Empire,1369,,,,edirne,Turchian,Court before the move to Constantinople
+Beylik of Karasi,,,,,balikesir,Turchian,
+Beylik of Saruhan,,,,,manisa,Turchian,
+Beylik of Aydin,,,,,birgi,Turchian,
+Beylik of Menteshe,,,,,milas,Turchian,
+Germiyanids,,,,,kutahya,Turchian,
+Beylik of Hamid,,,,,,Turchian,The area lies 52 km from Eğirdir
+Beylik of Teke,,,,,antalya,Turchian,
+Beylik of Karaman,,,,,karaman,Turchian,
+Kastamonu,,,,,kastamonu,Turchian,
+Ahi Republic,,,,,ankara,Turchian,
+Armenian Kingdom of Cilicia,,,,,kozan,,
+Kingdom of Georgia,,,,,tbilisi,,
+Hafsid Dynasty,,,,,tunis,,
+Zayyanid Dynasty,,,,,tlemcen,,

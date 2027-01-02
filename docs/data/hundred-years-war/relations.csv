@@ -1,0 +1,10 @@
+year,a,b,relation,source_ids,notes
+1337,Kingdom of England,Kingdom of France,Rival,WIKI-HYW,Before the confiscation of 24 May 1337; the chronicle turns it into Enemy
+1337,Kingdom of England,Kingdom of Scotland,Enemy,WIKI-SCOT2,War of 1332-1357
+1337,Kingdom of France,Kingdom of Scotland,Ally,WIKI-CORBEIL,Renewed in 1326
+1337,Kingdom of Majorca,Crown of Aragon,Vassal,WIKI-MAJORCA,Since 1279
+1337,Kingdom of Sweden,Kingdom of Norway,Ally,WIKI-MAGNUS,One king from 1319 to 1355
+1337,Kingdom of Poland,Kingdom of Hungary,Ally,WIKI-VISEGRAD,1335
+1337,Kingdom of Bohemia,Kingdom of Hungary,Ally,WIKI-VISEGRAD,1335
+1454,Kingdom of England,Kingdom of France,Enemy,WIKI-HYW,Fighting ended in 1453 without a peace
+1454,Duchy of Burgundy,Kingdom of France,Neutral,WIKI-ARRAS,The duke owed no homage after 1435
